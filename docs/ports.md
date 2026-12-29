@@ -82,4 +82,6 @@ src/Larik.Scripting.Hosting/ScriptHost.cs | 3439e9e99083b52c26e3546cd8987ebc719a
 src/Larik.Scripting.Jint/Interpreter.cs | 989f79b733ccaa713aa8949f35b8a3be91650e9e | H03 · Restricted engine and prelude with one bridge in Scripting.Worker/Interpreter.cs, with Enlight registration and requests
 src/Larik.Scripting.Worker/Program.cs | 84105b2e1995506c0aa3c2e7f64bc17b36dbdb50 | H03 · One JSON message on each line, as `--module` beside the F05 modes
 src/Larik.Plugin.Hosting/PluginHost.cs | 188dda17c7d76a1dd7971d7e2c54c19e139138f3 | H03 · Listeners with a bounded queue each, over declared contributions
+src/Larik.Desktop/Updates.cs | e6be7be24dee8e823b3b9f35003845ca69b14489 | H04 · Verify a copy before it takes its place, in Plugin.Hosting/ModuleStore.cs
+src/Larik.Desktop/ModulesView.cs | 883ec8e995bfc3a00269a6a55bbc33bb7b853da2 | H04 · Page of modules with search, adapted to versions, pins and approvals in Desktop/ModulesView.cs
 src/Larik.Scripting.Hosting/Grants.cs | c26dd4e67e691c1b7cdcefd6de3d14f9975e2fcf | H02 · Device-local grants bound to content and project in Plugin.Hosting/DeviceModules.cs. JSON file, folder in the key, a damaged file is an error

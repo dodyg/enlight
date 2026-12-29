@@ -6,8 +6,24 @@ namespace Enlight.Plugin.Hosting;
 /// What a dependency can ask for: one exact version, or <c>^x.y.z</c> for that release and the later ones
 /// that keep its first non-zero number. A prerelease is only met by asking for it exactly.
 /// </summary>
-internal static partial class ModuleVersions
+public static partial class ModuleVersions
 {
+    /// <summary>Releases by their numbers, each after its prereleases.</summary>
+    public static readonly IComparer<string> Order = Comparer<string>.Create((left, right) =>
+    {
+        static (System.Version Core, bool Release, string Text) Parts(string version)
+        {
+            var text = version.Split('+')[0];
+            var core = text.Split('-')[0];
+            return (System.Version.TryParse(core, out var parsed) ? parsed : new(), core == text, text);
+        }
+
+        var (a, b) = (Parts(left), Parts(right));
+        var order = a.Core.CompareTo(b.Core);
+        order = order != 0 ? order : a.Release.CompareTo(b.Release);
+        return order != 0 ? order : string.CompareOrdinal(a.Text, b.Text);
+    });
+
     public static bool IsVersion(string? text) => text is not null && Semantic().IsMatch(text);
 
     public static bool IsRequirement(string? text) =>

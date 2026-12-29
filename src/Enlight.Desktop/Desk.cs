@@ -45,6 +45,16 @@ internal sealed class Desk : IDisposable
     public bool ReadOnly => project is null;
     public string Reason { get; } = "";
 
+    /// <summary>The modules that the course locks.</summary>
+    public ModulePin[] Pins => view?.Pins ?? project!.Pins;
+
+    /// <summary>Replaces the lock in one transaction. It is not an edit of the course, so undo leaves it.</summary>
+    public void SetPins(IEnumerable<ModulePin> pins)
+    {
+        if (ReadOnly) throw new InvalidOperationException("Save a copy before changing modules.");
+        project!.SetPins(pins);
+    }
+
     /// <summary>When the changes since the last Save were written. Null once the author has chosen.</summary>
     public DateTimeOffset? Recovered { get; private set; }
 

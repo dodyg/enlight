@@ -58,3 +58,16 @@ The worker is started with `--module`. Each line of standard input and output is
 | Interpreter memory, process memory | 32 MiB, 256 MiB |
 
 If the sandbox cannot be set up, nothing runs.
+
+## Module manager
+
+H04. **Modules**, on the start screen and in a course, installs packages from a file into a store on this device, where versions live side by side. No step needs a network.
+
+| Action | Effect |
+| --- | --- |
+| Use a version | Locks it for the course with what it needs. Upgrade and rollback are the same action. |
+| Turn off | Turns off the module and all that need it, after listing them and the affected activities. Pins are kept. |
+| Uninstall | Removes one version from this device, after naming the recent courses that lock it. |
+| Block, approve, trust | Device decisions. They are not part of a course. |
+
+A change is shown before it is written, and is written in one transaction. It is refused when the course changed meanwhile, when a dependency cannot be met or when a version cannot read the stored activity data. The lock is not part of undo. A trusted course stays trusted through a change made here. A release build takes signed packages only.

@@ -25,8 +25,8 @@ try {
         npm.cmd --prefix src/Enlight.Player ci --ignore-scripts --no-audit --no-fund
         npm.cmd --prefix src/Enlight.Player run build
     }
-    # H03 runs packages in the worker as it is shipped.
-    if ($Full -or $Task -eq 'H03') {
+    # H03 and H04 run packages in the worker as it is shipped.
+    if ($Full -or $Task -in 'H03','H04') {
         dotnet publish src/Enlight.Scripting.Worker -r win-x64 -c Release --self-contained true -p:PublishSingleFile=true -p:DebugType=none -o artifacts/worker
         $env:ENLIGHT_WORKER = (Resolve-Path artifacts/worker/Enlight.Scripting.Worker.exe).Path
     }

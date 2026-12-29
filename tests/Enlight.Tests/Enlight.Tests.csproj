@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <None Include="../fixtures/player/*.json" CopyToOutputDirectory="PreserveNewest" LinkBase="fixtures/player" />
+    <None Include="../../sdk/checklist/**" CopyToOutputDirectory="PreserveNewest" LinkBase="sdk/checklist" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Enlight.Assets/Enlight.Assets.csproj" />

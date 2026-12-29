@@ -16,6 +16,14 @@ internal sealed class Launcher(string preferences, IPicker picker, ITimers timer
     public string Message { get; private set; } = "";
     public Recents Recent { get; } = new(preferences, time);
     public Desk? Desk { get; private set; }
+
+    /// <summary>A release build takes signed packages only.</summary>
+    public ModuleDesk Modules { get; } = new(preferences,
+#if DEBUG
+        releaseBuild: false);
+#else
+        releaseBuild: true);
+#endif
     public event Action? Changed;
 
     private static bool Usable(string name) =>
@@ -138,6 +146,40 @@ internal sealed class Launcher(string preferences, IPicker picker, ITimers timer
         });
     }
 
+    public async Task InstallModuleAsync()
+    {
+        if (await picker.OpenFileAsync("Choose a module package", "Enlight module", "enlplugin") is not { } file) return;
+        Try("Not installed", () =>
+        {
+            var package = Modules.Store.Install(file, Modules.Policy);
+            Say($"Installed {package.Manifest.Name} {package.Manifest.Version}. No course uses it until you choose it there.");
+        });
+    }
+
+    /// <summary>Accepts the packages of one publisher that are signed with the chosen key.</summary>
+    public async Task AddPublisherAsync(string publisher)
+    {
+        publisher = publisher.Trim();
+        if (publisher.Length == 0)
+        {
+            Say("Enter the publisher name as its packages state it.");
+            return;
+        }
+
+        if (await picker.OpenFileAsync("Choose the publisher's public key", "PEM public key", "pem") is not { } file) return;
+        Try("Key not added", () =>
+        {
+            var pem = File.ReadAllText(file);
+            using (var key = System.Security.Cryptography.ECDsa.Create())
+                key.ImportFromPem(pem);
+            // A private key has no business on an author's device.
+            if (pem.Contains("PRIVATE KEY", StringComparison.Ordinal))
+                throw new InvalidDataException("That file holds a private key. Ask the publisher for the public one.");
+            Modules.Device.TrustPublisher(new(publisher, pem));
+            Say($"Packages of {publisher} signed with this key can now be installed.");
+        });
+    }
+
     /// <summary>
     /// True when the course may be left. An edit that cannot be written keeps it open once; asking again
     /// discards that edit. Everything written before stays.
@@ -178,7 +220,7 @@ internal sealed class Launcher(string preferences, IPicker picker, ITimers timer
 
     private static bool Expected(Exception error) => error is IOException or UnauthorizedAccessException
         or InvalidDataException or SqliteException or JsonException or FormatException or InvalidOperationException
-        or ArgumentException;
+        or ArgumentException or System.Security.Cryptography.CryptographicException;
 
     public void Say(string message)
     {

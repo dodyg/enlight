@@ -13,6 +13,9 @@
     <Project Path="src/Enlight.Plugin.Abstractions/Enlight.Plugin.Abstractions.csproj" />
     <Project Path="src/Enlight.Plugin.Hosting/Enlight.Plugin.Hosting.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Enlight.ModuleHost/Enlight.ModuleHost.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Enlight.FaultHost/Enlight.FaultHost.csproj" />
     <Project Path="tests/Enlight.Tests/Enlight.Tests.csproj" />

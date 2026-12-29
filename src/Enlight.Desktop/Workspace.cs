@@ -65,6 +65,7 @@ internal sealed partial class Workspace : Cell
             topics = [.. (shown?.Pages ?? []).Select(_ => new ElementHandle())];
             draft = Page?.Title ?? "";
             titleError = null;
+            (managing, asked) = (false, null);
             ShowPreview(shown is null ? 0 : 1);
             Render();
         }
@@ -176,7 +177,7 @@ internal sealed partial class Workspace : Cell
         }
     }
 
-    protected override Blob Build() => shown is { } desk ? Editor(desk) : Start();
+    protected override Blob Build() => managing ? ModulesPage() : shown is { } desk ? Editor(desk) : Start();
 
     private Blob Editor(Desk desk)
     {
@@ -219,6 +220,7 @@ internal sealed partial class Workspace : Cell
         rows.Add(new Row(
             new ActionButton("Export", () => Run(launcher.ExportAsync), ButtonVariant.Outline),
             new ActionButton("Close course", Close, ButtonVariant.Outline)) { Gap = 8, FlexShrink = 0 });
+        rows.Add(new ActionButton("Modules", () => { if (ApplyTitle()) ShowModules(true); }, ButtonVariant.Outline));
         rows.Add(new Column { FlexGrow = 1 });
         rows.Add(new Text(shownStatus = desk.Status) { FontSize = 13 });
         rows.Add(new Text(previewState) { FontSize = 12 });
@@ -241,7 +243,8 @@ internal sealed partial class Workspace : Cell
             new ActionButton("Create blank course", () => Run(() => launcher.CreateAsync(Templates.Blank)),
                 ButtonVariant.Outline),
             new ActionButton("Open a course folder", () => Run(launcher.OpenAsync), ButtonVariant.Outline),
-            new ActionButton("Import an archive", () => Run(launcher.ImportAsync), ButtonVariant.Outline)
+            new ActionButton("Import an archive", () => Run(launcher.ImportAsync), ButtonVariant.Outline),
+            new ActionButton("Modules", () => ShowModules(true), ButtonVariant.Outline)
         };
         if (launcher.Message.Length > 0) rows.Add(new Banner(launcher.Message, Tone.Info));
         if (launcher.Recent.Projects.Count > 0) rows.Add(new Text("Recent courses") { FontSize = 15 });

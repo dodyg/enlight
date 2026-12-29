@@ -23,7 +23,6 @@ public sealed record PackageRuntime(
 /// Activation runs nothing: what is registered comes from the manifest, and a worker starts only when a
 /// contribution is used. Each use runs the code afresh, after the package is verified again.
 /// </summary>
-[SupportedOSPlatform("windows")]
 public static class PackagedModules
 {
     /// <summary>What a module can ask for. Each has to be approved for the project and package content.</summary>
@@ -34,6 +33,7 @@ public static class PackagedModules
     private const int MostNotes = 20;
 
     /// <summary>For <see cref="CourseModules.StartAsync"/>.</summary>
+    [SupportedOSPlatform("windows")]
     public static Func<PluginPackage, Func<IEnlightPlugin>?> Over(PackageRuntime runtime) =>
         package => () => new Proxy(runtime, package);
 
@@ -41,6 +41,7 @@ public static class PackagedModules
     public static string[] Unapproved(DeviceModules device, Guid projectId, PluginPackage package) =>
         [.. package.Manifest.Permissions.Where(p => !device.Approved(projectId, package.Digest, p))];
 
+    [SupportedOSPlatform("windows")]
     private sealed class Proxy(PackageRuntime runtime, PluginPackage package) : IEnlightPlugin
     {
         private CancellationToken lifetime;

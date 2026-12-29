@@ -1,0 +1,282 @@
+using System.Runtime.Versioning;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Enlight.Application;
+using Enlight.Contracts;
+using Enlight.Plugin.Abstractions;
+using Enlight.Plugin.Hosting;
+using Enlight.Storage;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Enlight.Tests.H04;
+
+// Drives the module manager behind the window, with the sample module of the SDK. No window or chooser.
+public sealed class ModuleManagerTests : IDisposable
+{
+    private const string Sample = "dev.enlight.sample.checklist";
+    private const string Extra = "dev.enlight.sample.extra";
+    private const string Payload = """{ "items": ["Helmet", "Gloves",   "Helmet"], "unknown": "kept é" }""";
+
+    private readonly string root = Directory.CreateTempSubdirectory("enlight-h04-").FullName;
+    private readonly ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+    private readonly Picker picker = new();
+    private readonly FakeTimeProvider clock = new();
+
+    public void Dispose()
+    {
+        key.Dispose();
+        Directory.Delete(root, true);
+    }
+
+    private sealed class Immediate : IUiDispatcher
+    {
+        public void Post(Action action) => action();
+    }
+
+    private sealed class Picker : IPicker
+    {
+        public Queue<string?> Answers { get; } = new();
+        private Task<string?> Next() => Task.FromResult(Answers.Dequeue());
+        public Task<string?> FolderAsync(string title) => Next();
+        public Task<string?> OpenFileAsync(string title, string label, string extensions, string? folder = null) => Next();
+        public Task<string?> SaveFileAsync(string title, string suggestedName) => Next();
+    }
+
+    private string At(params string[] parts) => Path.Combine([root, .. parts]);
+
+    /// <summary>A package of the sample, or of a module without code that needs it.</summary>
+    private string Package(string id, string version, int schema = 1, string? needs = null)
+    {
+        var source = At("source", $"{id}-{version}");
+        Directory.CreateDirectory(Path.Combine(source, "editor"));
+        var sample = Path.Combine(AppContext.BaseDirectory, "sdk", "checklist");
+        var manifest = JsonNode.Parse(File.ReadAllText(Path.Combine(sample, "manifest.json")))!.AsObject();
+        manifest["version"] = version;
+        if (id == Sample)
+        {
+            manifest["contributes"]![0]!["activity"]!["schemaVersion"] = schema;
+            File.Copy(Path.Combine(sample, "editor", "main.js"), Path.Combine(source, "editor", "main.js"), true);
+        }
+        else
+        {
+            manifest["id"] = id;
+            manifest["name"] = "Extra";
+            manifest["contributes"] = new JsonArray();
+            manifest.Remove("entry");
+            manifest.Remove("permissions");
+            manifest["dependencies"] = new JsonArray(new JsonObject { ["id"] = Sample, ["version"] = needs });
+        }
+
+        File.WriteAllText(Path.Combine(source, "manifest.json"), manifest.ToJsonString());
+        var file = At($"{id}-{version}.enlplugin");
+        ModuleStore.Pack(source, file, listing => key.SignData(listing, HashAlgorithmName.SHA256));
+        return file;
+    }
+
+    private Launcher Device() =>
+        new(At("device"), picker, new Reactive.Timers(clock, new Immediate()), clock);
+
+    private static CourseContent Course(string name)
+    {
+        var (course, page, article, block) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        return new(new(course, 0, name),
+        [
+            new(page, course, NodeKind.Page, "Safety", 0, [], [], [], null),
+            new(article, page, NodeKind.Article, "Article", 0, [], [], [], null),
+            new(block, article, NodeKind.Block, "Block", 0, [], [], [], null),
+            new(Guid.NewGuid(), block, NodeKind.Component, "Before you start", 0, [], [], [],
+                new(Sample, 1, true, "completed", System.Text.Encoding.UTF8.GetBytes(Payload))),
+        ], [], null);
+    }
+
+    private static CourseNode Checklist(CourseContent course) => course.Nodes.Single(n => n.Activity is not null);
+
+    private async Task<Desk> NewCourse(Launcher launcher)
+    {
+        launcher.Modules.Device.TrustPublisher(new("Sample", key.ExportSubjectPublicKeyInfoPem()));
+        picker.Answers.Enqueue(root);
+        launcher.Name = "Induction";
+        await launcher.CreateAsync(Course);
+        return launcher.Desk!;
+    }
+
+    private async Task Install(Launcher launcher, string file)
+    {
+        picker.Answers.Enqueue(file);
+        await launcher.InstallModuleAsync();
+        await Assert.That(launcher.Message).StartsWith("Installed");
+    }
+
+    private static void Apply(ModuleDesk modules, Desk desk, ModuleChange change)
+    {
+        if (!modules.Apply(desk, change))
+        {
+            throw new InvalidOperationException(change.Blocked ?? "The change was not applied.");
+        }
+    }
+
+    private static string Lock(Desk desk) => string.Join(' ', desk.Pins.Select(p =>
+        $"{p.ModuleId[(p.ModuleId.LastIndexOf('.') + 1)..]}:{p.Version}:{(p.Enabled ? "on" : "off")}"));
+
+    [Test]
+    public async Task Install_disable_cascade_upgrade_cancel_rollback_and_uninstall()
+    {
+        using var launcher = Device();
+        var desk = await NewCourse(launcher);
+        var modules = launcher.Modules;
+        await Install(launcher, Package(Sample, "1.0.0"));
+        await Install(launcher, Package(Extra, "1.0.0", needs: "^1.0.0"));
+        // Installing chooses nothing for a course.
+        await Assert.That(desk.Pins).IsEmpty();
+
+        // Turning on brings what is needed.
+        Apply(modules, desk, modules.Use(desk, Extra, "1.0.0"));
+        await Assert.That(Lock(desk)).IsEqualTo("checklist:1.0.0:on extra:1.0.0:on");
+        modules.Trust(desk, true);
+
+        // Shown and left is cancelled.
+        var disable = modules.Disable(desk, Sample);
+        await Assert.That(disable.Modules).IsEquivalentTo([Sample, Extra]);
+        await Assert.That(disable.Affected).IsEquivalentTo([Checklist(desk.Course).Id]);
+        await Assert.That(Lock(desk)).IsEqualTo("checklist:1.0.0:on extra:1.0.0:on");
+
+        Apply(modules, desk, disable);
+        await Assert.That(Lock(desk)).IsEqualTo("checklist:1.0.0:off extra:1.0.0:off");
+        // Made again from an older look at the course, it does nothing.
+        await Assert.That(modules.Apply(desk, disable)).IsFalse();
+        Apply(modules, desk, modules.Use(desk, Extra, "1.0.0"));
+        await Assert.That(Lock(desk)).IsEqualTo("checklist:1.0.0:on extra:1.0.0:on");
+
+        await Install(launcher, Package(Sample, "1.1.0"));
+        await Install(launcher, Package(Sample, "2.0.0", schema: 2));
+        Apply(modules, desk, modules.Use(desk, Sample, "1.1.0"));
+        await Assert.That(Lock(desk)).IsEqualTo("checklist:1.1.0:on extra:1.0.0:on");
+        await Assert.That(modules.IsTrusted(desk)).IsTrue();
+        // What would break a dependent or could not read the stored data is not offered.
+        await Assert.That(modules.Use(desk, Sample, "2.0.0").Blocked).IsNotNull();
+        Apply(modules, desk, modules.Disable(desk, Extra));
+        await Assert.That(modules.Use(desk, Sample, "2.0.0").Blocked).Contains("cannot read");
+
+        Apply(modules, desk, modules.Use(desk, Sample, "1.0.0"));
+        await Assert.That(Lock(desk)).IsEqualTo("checklist:1.0.0:on extra:1.0.0:off");
+
+        var row = modules.Rows(desk, "checklist").Single();
+        await Assert.That(row.Versions).IsEquivalentTo(["2.0.0", "1.1.0", "1.0.0"]);
+        await Assert.That(row.Activities).IsEqualTo(1);
+        await Assert.That(row.Unapproved).IsEquivalentTo(["course.read"]);
+
+        var old = row.Installed.Single(p => p.Manifest.Version == "1.0.0");
+        await Assert.That(ModuleDesk.UsedBy(old, [desk.Folder, At("nowhere")])).IsEquivalentTo([desk.Folder]);
+        modules.Store.Uninstall(old);
+        await Assert.That(modules.Rows(desk, "checklist").Single().State).Contains("not running");
+        await Assert.That(Lock(desk)).IsEqualTo("checklist:1.0.0:on extra:1.0.0:off");
+
+        // A second writer of the lock is not there in a course opened for reading.
+        var other = Device();
+        other.Open(desk.Folder);
+        await Assert.That(other.Desk!.ReadOnly).IsTrue();
+        await Assert.That(modules.Apply(other.Desk, modules.Disable(other.Desk, Sample))).IsFalse();
+        other.Dispose();
+    }
+
+    [Test]
+    public async Task A_missing_module_leaves_its_activity_and_data_alone()
+    {
+        using var launcher = Device();
+        var desk = await NewCourse(launcher);
+        var modules = launcher.Modules;
+        var file = Package(Sample, "1.0.0");
+        await Install(launcher, file);
+        Apply(modules, desk, modules.Use(desk, Sample, "1.0.0"));
+        var locked = desk.Pins;
+        modules.Store.Uninstall(modules.Rows(desk).Single().Installed.Single());
+
+        var folder = desk.Folder;
+        desk.TypeTitle(desk.Pages[0].Id, "Safety first");
+        await Assert.That(desk.Save()).IsTrue();
+        var archive = At("copy.enlight.zip");
+        desk.Export(archive);
+        launcher.Close();
+        Project.Restore(archive, At("restored.enlight"));
+
+        foreach (var kept in new[] { folder, At("restored.enlight") })
+        {
+            launcher.Open(kept);
+            var activity = Checklist(launcher.Desk!.Course).Activity!;
+            await Assert.That(System.Text.Encoding.UTF8.GetString(activity.Payload)).IsEqualTo(Payload);
+            await Assert.That(launcher.Desk!.Pins).IsEquivalentTo(locked);
+            await Assert.That(modules.Rows(launcher.Desk).Single().State).Contains("does not have the module");
+        }
+
+        await Install(launcher, file);
+        launcher.Open(folder);
+        modules.Trust(launcher.Desk!, true);
+        await Assert.That(modules.Rows(launcher.Desk).Single().State).IsEqualTo("On, 1.0.0");
+    }
+
+    private sealed class Bundled : IEnlightPlugin
+    {
+        public ValueTask ActivateAsync(IPluginContext context, CancellationToken cancellation)
+        {
+            static string[] Items(byte[] payload) =>
+                [.. JsonDocument.Parse(payload).RootElement.GetProperty("items").EnumerateArray().Select(i => i.GetString()!)];
+
+            context.Add(new ActivityContribution(Sample, 1, ["completed"], 200, activity =>
+                Items(activity.Payload) is [_, ..] items && items.All(i => i.Trim().Length > 0)
+                    ? []
+                    : [new(FindingSeverity.Error, "empty-item", null, "A checklist needs items with text.",
+                        "Write every item or remove it.")]));
+            context.Add(new ValidatorContribution(Sample + ".items", course =>
+                [.. course.Nodes.Where(n => n.Activity?.ModuleId == Sample &&
+                        Items(n.Activity.Payload).Distinct().Count() < Items(n.Activity.Payload).Length)
+                    .Select(n => new Finding(FindingSeverity.Warning, "repeated-item", n.Id,
+                        "An item is listed twice.", "Remove one of them."))]));
+            context.Add(new CommandContribution(Sample + ".count", () => { }));
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask DeactivateAsync() => ValueTask.CompletedTask;
+    }
+
+    [Test]
+    [SupportedOSPlatform("windows")]
+    public async Task The_sample_behaves_the_same_bundled_and_installed()
+    {
+        var worker = Environment.GetEnvironmentVariable("ENLIGHT_WORKER")
+            ?? throw new InvalidOperationException("Run these through tools/Invoke-Checks.ps1 -Task H04.");
+        var file = Package(Sample, "1.0.0");
+        var store = new ModuleStore(At("store"));
+        var device = new DeviceModules(At("device.json"));
+        device.TrustPublisher(new("Sample", key.ExportSubjectPublicKeyInfoPem()));
+        var policy = new SigningPolicy(device.Rules.Publishers, false, true);
+        var package = store.Install(file, policy);
+        var course = Course("Induction");
+        BundledPlugin[] bundled = [new(package.Manifest with { Entry = new() }, () => new Bundled())];
+
+        async Task<string> Check(IReadOnlyList<BundledPlugin> registry, AvailableModule module)
+        {
+            var id = course.Header.Id;
+            ModulePin[] pins = [ModuleChange.Pin(module)];
+            device.Trust(root, id, pins);
+            var plan = CourseModules.Plan(root, id, pins, registry, module.Package is null ? At("none") : store.Folder,
+                device, releaseBuild: true);
+            await using var host = await CourseModules.StartAsync(
+                plan, registry, PackagedModules.Over(new(worker, policy, device, id, () => course)));
+            device.Approve(id, package.Digest, "course.read");
+            var findings = await PublishCheck.RunAsync(plan, host, course);
+            await Assert.That(host.Failures).IsEmpty();
+            return string.Join('\n', findings.OrderBy(f => f.Code).Select(f => f.ToString()));
+        }
+
+        var installed = await Check([], new(package.Manifest, package));
+        await Assert.That(installed).Contains("repeated-item");
+        await Assert.That(await Check(bundled, new(bundled[0].Manifest))).IsEqualTo(installed);
+
+        // The same folder gives the same bytes before they are signed.
+        var source = At("source", $"{Sample}-1.0.0");
+        ModuleStore.Pack(source, At("one.enlplugin"));
+        ModuleStore.Pack(source, At("two.enlplugin"));
+        await Assert.That(File.ReadAllBytes(At("one.enlplugin"))).IsEquivalentTo(File.ReadAllBytes(At("two.enlplugin")));
+    }
+}
