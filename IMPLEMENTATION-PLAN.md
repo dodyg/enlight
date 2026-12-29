@@ -167,6 +167,8 @@ Each owner supplies fixtures or observations for its scenarios. These rows defin
 
 **Current state.** Resume with the [F04 hands-on checks](evidence/F04/result.md). F04, F06 and C06 stay open until they are observed. Physical x64 qualification, LMS access and signing remain pending.
 
+- **Merged build** · At 1b49aad, `./tools/Publish-Native.ps1 -Rid win-x64 -DeploymentOnly` passed both modes under ARM64 emulation with only the three accepted ILC diagnostics. The desktop does not reference the plugin host yet, so this does not show that H01 works under Native AOT.
+
 - **H01 built, box open** · 9/9 H01 checks passed. Added Plugin.Abstractions, the [manifest schema](src/Enlight.Plugin.Abstractions/plugin-manifest.schema.json) and a host over a static bundled registry, which ships no module yet. Manifest, help, API range and names are checked before module code runs, and a failed registration contributes nothing. Built ahead of its F06 dependency, which has not passed, so H01 stays unchecked. Modules with dependencies or conflicts are refused until H02. An activity uses its module ID. The shell is not connected to the host. No native publish run.
 
 - **L01 built, open** · 3/3 L01 tests, the TypeScript build and 18 valid and 30 invalid [shared fixtures](tests/fixtures/player) passed. The [player contract](docs/player-contract.md) and learner projection are defined. L01 was started ahead of its F04 dependency, so its box stays unchecked until F04 passes. Deferred: cross-revision resume (L02, B05), sender and revision checks on the bridge (L03), projections for other modules (H01, B01).
