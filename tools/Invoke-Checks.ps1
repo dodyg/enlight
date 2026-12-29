@@ -29,10 +29,11 @@ try {
     } else {
         '{"checks":[]}' | Set-Content "$reports/proofs.json"
     }
-    if ($Full -or $Task -eq 'F03') {
+    if ($Full -or $Task -in 'F03','L01') {
         npm.cmd --prefix src/Enlight.Player ci --ignore-scripts --no-audit --no-fund
         npm.cmd --prefix src/Enlight.Player run build
     }
+    if ($Full -or $Task -eq 'L01') { node src/Enlight.Player/test/contract.mjs }
     & "$PSScriptRoot/Check-Reports.ps1" -TestReport "$reports/tests.trx" -ProofReport "$reports/proofs.json" -Register "$reports/register.json"
     if ($LASTEXITCODE) { throw 'Report validation failed' }
     $reports | Set-Content "artifacts/reports/$name/latest.txt"

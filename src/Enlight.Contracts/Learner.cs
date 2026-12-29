@@ -1,0 +1,143 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+
+namespace Enlight.Contracts;
+
+// The player contract in docs/player-contract.md. Nothing here may carry authoring-only data.
+public static class LearnerContract
+{
+    public const int Version = 1;
+    public const string TextModule = "org.enlight.text";
+    public const string QuizModule = "org.enlight.quiz";
+}
+
+public sealed record LearnerCourse(int SchemaVersion, Guid CourseId, long Revision, string Title,
+    LearnerNode[] Nodes, LearnerAsset[] Assets, LearnerAssessment? Assessment);
+public sealed record LearnerNode(Guid Id, Guid ParentId, string Kind, string Title, int ReadingOrder,
+    Guid[] Prerequisites, Guid[] Links, Guid[] AssetIds, LearnerActivity? Activity);
+/// <param name="Data">A JSON object owned by the module, holding only what the learner may receive.</param>
+public sealed record LearnerActivity(string ModuleId, int SchemaVersion, bool Required, string Trigger, JsonElement Data);
+public sealed record LearnerAsset(Guid Id, string Path, string Sha256, string MediaType);
+public sealed record LearnerAssessment(Guid[] Questions, int PassPercent, int MaxSubmissions);
+
+public sealed record TextData(string Text, string Summary, string Detail);
+public sealed record QuestionData(string Question, string[] Choices, int[] Correct);
+
+public sealed record Bookmark(Guid PageId, Guid? NodeId);
+public sealed record Response(Guid ActivityId, int[] Selected);
+public sealed record GradedResponse(Guid ActivityId, int[] Selected, bool Correct);
+public sealed record ModuleState(Guid ActivityId, int SchemaVersion, JsonElement Data);
+public sealed record SessionState(int SchemaVersion, Guid CourseId, long Revision, Guid AttemptId, long Sequence,
+    Bookmark? Bookmark, string Completion, string Success, Guid[] CompletedActivities, Response[] Responses,
+    int Submissions, double? BestPercent, ModuleState[] ModuleStates);
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
+[JsonDerivedType(typeof(LocationChanged), "locationChanged")]
+[JsonDerivedType(typeof(ActivityCompleted), "activityCompleted")]
+[JsonDerivedType(typeof(AnswersSubmitted), "answersSubmitted")]
+[JsonDerivedType(typeof(ScoreChanged), "scoreChanged")]
+[JsonDerivedType(typeof(CompletionChanged), "completionChanged")]
+[JsonDerivedType(typeof(SuccessChanged), "successChanged")]
+[JsonDerivedType(typeof(Suspended), "suspended")]
+[JsonDerivedType(typeof(Resumed), "resumed")]
+[JsonDerivedType(typeof(Exited), "exited")]
+public abstract record LearnerEvent(int SchemaVersion, Guid CourseId, long Revision, Guid AttemptId, long Sequence);
+public sealed record LocationChanged(int SchemaVersion, Guid CourseId, long Revision, Guid AttemptId, long Sequence,
+    Bookmark Bookmark) : LearnerEvent(SchemaVersion, CourseId, Revision, AttemptId, Sequence);
+public sealed record ActivityCompleted(int SchemaVersion, Guid CourseId, long Revision, Guid AttemptId, long Sequence,
+    Guid ActivityId) : LearnerEvent(SchemaVersion, CourseId, Revision, AttemptId, Sequence);
+public sealed record AnswersSubmitted(int SchemaVersion, Guid CourseId, long Revision, Guid AttemptId, long Sequence,
+    int Submission, GradedResponse[] Answers) : LearnerEvent(SchemaVersion, CourseId, Revision, AttemptId, Sequence);
+public sealed record ScoreChanged(int SchemaVersion, Guid CourseId, long Revision, Guid AttemptId, long Sequence,
+    double Percent, double BestPercent) : LearnerEvent(SchemaVersion, CourseId, Revision, AttemptId, Sequence);
+public sealed record CompletionChanged(int SchemaVersion, Guid CourseId, long Revision, Guid AttemptId, long Sequence,
+    string Completion) : LearnerEvent(SchemaVersion, CourseId, Revision, AttemptId, Sequence);
+public sealed record SuccessChanged(int SchemaVersion, Guid CourseId, long Revision, Guid AttemptId, long Sequence,
+    string Success) : LearnerEvent(SchemaVersion, CourseId, Revision, AttemptId, Sequence);
+public sealed record Suspended(int SchemaVersion, Guid CourseId, long Revision, Guid AttemptId, long Sequence)
+    : LearnerEvent(SchemaVersion, CourseId, Revision, AttemptId, Sequence);
+public sealed record Resumed(int SchemaVersion, Guid CourseId, long Revision, Guid AttemptId, long Sequence)
+    : LearnerEvent(SchemaVersion, CourseId, Revision, AttemptId, Sequence);
+public sealed record Exited(int SchemaVersion, Guid CourseId, long Revision, Guid AttemptId, long Sequence)
+    : LearnerEvent(SchemaVersion, CourseId, Revision, AttemptId, Sequence);
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
+[JsonDerivedType(typeof(Start), "start")]
+[JsonDerivedType(typeof(Suspend), "suspend")]
+[JsonDerivedType(typeof(Ready), "ready")]
+[JsonDerivedType(typeof(Emitted), "event")]
+[JsonDerivedType(typeof(Saved), "state")]
+public abstract record PlayerMessage(int SchemaVersion, Guid CourseId, long Revision);
+public sealed record Start(int SchemaVersion, Guid CourseId, long Revision, LearnerCourse Course, SessionState? State)
+    : PlayerMessage(SchemaVersion, CourseId, Revision);
+public sealed record Suspend(int SchemaVersion, Guid CourseId, long Revision)
+    : PlayerMessage(SchemaVersion, CourseId, Revision);
+public sealed record Ready(int SchemaVersion, Guid CourseId, long Revision)
+    : PlayerMessage(SchemaVersion, CourseId, Revision);
+public sealed record Emitted(int SchemaVersion, Guid CourseId, long Revision, LearnerEvent Event)
+    : PlayerMessage(SchemaVersion, CourseId, Revision);
+public sealed record Saved(int SchemaVersion, Guid CourseId, long Revision, SessionState State)
+    : PlayerMessage(SchemaVersion, CourseId, Revision);
+
+[JsonSourceGenerationOptions(
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    RespectRequiredConstructorParameters = true,
+    RespectNullableAnnotations = true,
+    UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+    AllowOutOfOrderMetadataProperties = true,
+    AllowDuplicateProperties = false)]
+[JsonSerializable(typeof(LearnerCourse))]
+[JsonSerializable(typeof(LearnerEvent))]
+[JsonSerializable(typeof(SessionState))]
+[JsonSerializable(typeof(PlayerMessage))]
+public partial class LearnerJson : JsonSerializerContext
+{
+    /// <summary>Reads one contract document. Anything outside version 1 throws InvalidDataException.</summary>
+    public static T Read<T>(ReadOnlySpan<byte> json, JsonTypeInfo<T> type) where T : class
+    {
+        T? value;
+        try { value = JsonSerializer.Deserialize(json, type); }
+        catch (Exception e) when (e is JsonException or NotSupportedException)
+        {
+            throw new InvalidDataException("Not a player contract document.", e);
+        }
+        if (!Valid(value)) throw new InvalidDataException("Unsupported or invalid player contract document.");
+        return value!;
+    }
+
+    // What the serializer cannot express: versions, closed string sets, object data and null elements.
+    private static bool Valid(object? value) => value switch
+    {
+        LearnerCourse c => c.SchemaVersion == LearnerContract.Version && All(c.Nodes, Node) && All(c.Assets, _ => true),
+        SessionState s => s.SchemaVersion == LearnerContract.Version && Completion(s.Completion) && Success(s.Success)
+            && All(s.Responses, r => r.Selected is not null) && All(s.ModuleStates, m => Object(m.Data)),
+        LearnerEvent e => e.SchemaVersion == LearnerContract.Version && e switch
+        {
+            AnswersSubmitted a => All(a.Answers, r => r.Selected is not null),
+            CompletionChanged c => Completion(c.Completion),
+            SuccessChanged s => Success(s.Success),
+            _ => true,
+        },
+        PlayerMessage m => m.SchemaVersion == LearnerContract.Version && m switch
+        {
+            Start s => Valid(s.Course) && Same(s, s.Course.CourseId, s.Course.Revision)
+                && (s.State is null || Valid(s.State) && s.State.CourseId == s.CourseId),
+            Emitted e => Valid(e.Event) && Same(e, e.Event.CourseId, e.Event.Revision),
+            Saved s => Valid(s.State) && Same(s, s.State.CourseId, s.State.Revision),
+            _ => true,
+        },
+        _ => false,
+    };
+
+    private static bool All<T>(T[] items, Func<T, bool> valid) where T : class =>
+        items.All(item => item is not null && valid(item));
+    private static bool Node(LearnerNode n) =>
+        n.Kind is "group" or "page" or "article" or "block" or "component"
+        && (n.Activity is null || Object(n.Activity.Data));
+    private static bool Object(JsonElement data) => data.ValueKind == JsonValueKind.Object;
+    private static bool Completion(string value) => value is "incomplete" or "completed";
+    private static bool Success(string value) => value is "unknown" or "passed" or "failed";
+    private static bool Same(PlayerMessage m, Guid course, long revision) =>
+        m.CourseId == course && m.Revision == revision;
+}
