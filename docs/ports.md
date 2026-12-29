@@ -48,3 +48,12 @@ src/Larik.Core/Tree.fs | 8bca950277f0c91f4491ef404c05b39d5aad5383 | C02 · Adapt
 src/Larik.Storage/Larik.Storage.csproj | 3e048d977ea6a33b107826d89e8c0c5d193c3b6c | C03 · Reduced Storage project
 src/Larik.Storage/Open.cs | dae479df322ff078ae189e6205808cf1f9b0915f | C03 · Project checks in Storage/Project.cs
 src/Larik.Storage/Writer.cs | d8c21ddebc1080ba92f208243894d248e9fd1faf | C03 · Atomic update pattern in Storage/Project.cs
+src/Larik.Assets/Import.cs | 49511e1fb8ef075f25f49b2f143701303c89cde2 | C04 · Assets/Raster.cs extraction, adapted media detection in Library.cs
+src/Larik.Assets/Usage.cs | 73025d9259c936b3a4fb0cdf80328328fee824f5 | C04 · Assets/Library.cs, course node reference lookup
+src/Larik.Desktop/WorkspaceWindow.cs | e70bb631932da86c780fb67c40e6d325276cb4f0 | F04 · Workspace.cs, keyboard routing and explicit focus handles
+src/Larik.Search/Index.cs | d2f624e571baf613295c3801244876986d9ffce7 | C04 · Search/CourseIndex.cs, rebuild from course and asset fields
+src/Larik.Search/Matching.cs | 9a90d8bc4206b0af782285ed859ff5a15e550640 | C04 · Search/Matching.cs, namespace change only
+src/Larik.Storage/Archives.cs | 27a4f3b625b9711ad6157ce3c50e127818f1b285 | C05 · Storage/ArchiveChecks.cs and Transfer.cs, bounded extraction, pins and course history
+src/Larik.Storage/Intents.cs | baaafe100a14027d1f3bf9c7c0ff0f0e1d159cc7 | C04 · Storage/AssetFiles.cs, single-writer SQLite intent with staged originals
+src/Larik.Storage/Open.cs | dae479df322ff078ae189e6205808cf1f9b0915f | C04 · Storage/MappingRetry.cs, reused WAL mapping retry and narrowed lock retry
+src/Larik.Storage/StorageFiles.cs | 9f9fb863b6e9ba5f05b7cec6de1044503726d714 | C05 · Inventory records, SHA-256 and verified staging

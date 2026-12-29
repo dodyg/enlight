@@ -40,11 +40,9 @@ public sealed class SaveCoordinator(Project project, ITimers timers) : IDisposab
         }
     }
 
-    // C03 supports the course-only baseline. Refuse to create a broken copy of a media project.
     public Project SaveAs(string destination)
     {
         var current = project.Session.Snapshot();
-        if (current.Assets.Length > 0) throw new NotSupportedException("Media copy requires the asset transfer service.");
         if (draft != null)
         {
             var result = Core.Engine.Decide(current, draft);
@@ -58,7 +56,7 @@ public sealed class SaveCoordinator(Project project, ITimers timers) : IDisposab
             Nodes = current.Nodes.Select(node => node.ParentId == current.Header.Id
                 ? node with { ParentId = id } : node).ToArray()
         };
-        return Project.Create(destination, copy);
+        return project.Fork(destination, copy);
     }
 
     private void DisposeTimer()

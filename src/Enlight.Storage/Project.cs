@@ -6,7 +6,7 @@ using Microsoft.Data.Sqlite;
 namespace Enlight.Storage;
 
 // One owner and one synchronous commit path per session.
-public sealed class Project : IProjectStore, IDisposable
+public sealed partial class Project : IProjectStore, IDisposable
 {
     private readonly FileStream writer;
     private readonly SqliteConnection db;
@@ -21,8 +21,8 @@ public sealed class Project : IProjectStore, IDisposable
 
     private Project(string folder, bool create)
     {
-        writer = new FileStream(Path.Combine(folder, "writer.lock"), create ? FileMode.CreateNew : FileMode.OpenOrCreate,
-            FileAccess.ReadWrite, FileShare.None);
+        root = Path.GetFullPath(folder);
+        writer = Lock(folder, create);
         try
         {
             db = new SqliteConnection(new SqliteConnectionStringBuilder
@@ -36,7 +36,9 @@ public sealed class Project : IProjectStore, IDisposable
         catch { writer.Dispose(); throw; }
     }
 
-    public static Project Create(string folder, CourseContent initial)
+    public static Project Create(string folder, CourseContent initial) => CreateCopy(folder, initial, null);
+
+    private static Project CreateCopy(string folder, CourseContent initial, Project? source)
     {
         var manifest = new ProjectManifest("enlight", 1, 1, initial.Header.Id, []);
         manifest.RequireWritable(initial.Header.Id);
@@ -57,6 +59,11 @@ public sealed class Project : IProjectStore, IDisposable
                 ("$content", content));
             transaction.Commit();
             Directory.CreateDirectory(Path.Combine(folder, "assets", "originals"));
+            if (source != null)
+                foreach (var item in initial.Assets)
+                    File.Copy(source.Original(item), project.Original(item));
+            project.PrepareAssets(initial);
+            if (source != null) project.SetPins(source.Pins);
             using var file = new FileStream(Path.Combine(folder, "manifest.json"), FileMode.CreateNew);
             JsonSerializer.Serialize(file, manifest, ProjectJson.Default.ProjectManifest);
             file.Flush(true);
@@ -66,7 +73,9 @@ public sealed class Project : IProjectStore, IDisposable
         catch { project.Dispose(); throw; }
     }
 
-    public static Project Open(string folder)
+    public static Project Open(string folder) => WhileMappingLingers(() => OpenOnce(folder));
+
+    private static Project OpenOnce(string folder)
     {
         var manifest = JsonSerializer.Deserialize(File.ReadAllBytes(Path.Combine(folder, "manifest.json")),
             ProjectJson.Default.ProjectManifest) ?? throw new InvalidDataException("Missing manifest.");
@@ -86,6 +95,7 @@ public sealed class Project : IProjectStore, IDisposable
                 !JsonSerializer.SerializeToUtf8Bytes(recovered, Codec).SequenceEqual(stored))
                 throw new InvalidDataException("Course journal disagrees with the committed snapshot.");
             project.Configure();
+            project.PrepareAssets(recovered);
             return project;
         }
         catch { project.Dispose(); throw; }
@@ -106,6 +116,7 @@ public sealed class Project : IProjectStore, IDisposable
 
     void IProjectStore.Commit(ReadOnlyMemory<byte> journalEntry, CourseContent next)
     {
+        VerifyChanges(next);
         using var tx = db.BeginTransaction();
         long revision = next.Header.Revision;
         Write(tx, "INSERT INTO journal VALUES($revision,$entry)",
@@ -116,7 +127,14 @@ public sealed class Project : IProjectStore, IDisposable
             """, ("$revision", revision), ("$content", JsonSerializer.SerializeToUtf8Bytes(next, Codec)),
             ("$time", Now()), ("$id", next.Header.Id.ToString())) != 1)
             throw new InvalidDataException("Stale database revision.");
+        if (pending != null)
+        {
+            Write(tx, "DELETE FROM asset_intent WHERE singleton=1");
+            Reached?.Invoke("before-commit");
+        }
         tx.Commit();
+        catalog = next.Assets;
+        if (pending != null) Reached?.Invoke("after-commit");
     }
 
     public void Save()

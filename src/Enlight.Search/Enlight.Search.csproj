@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Enlight.Contracts/Enlight.Contracts.csproj" />
+    <PackageReference Include="LeanCorpus" />
+  </ItemGroup>
+</Project>

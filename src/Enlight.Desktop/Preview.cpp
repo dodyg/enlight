@@ -16,18 +16,31 @@ ComPtr<ICoreWebView2> view;
 int status;
 int page;
 bool initialized;
+bool returning;
+bool probing;
+double uiScale = 1.0;
+
+void ReturnToOutline() {
+    SetFocus(parent);
+    returning = true;
+}
+
+RECT PaneBounds() {
+    RECT bounds{};
+    GetClientRect(parent, &bounds);
+    bounds.left = MulDiv(static_cast<int>(280 * uiScale), GetDpiForWindow(parent), 96);
+    return bounds;
+}
 
 void Layout() {
     if (!controller) return;
-    RECT bounds{};
-    GetClientRect(parent, &bounds);
-    bounds.left = MulDiv(280, GetDpiForWindow(parent), 96);
-    controller->put_Bounds(bounds);
+    controller->put_Bounds(PaneBounds());
 }
 
 LRESULT CALLBACK Subclass(HWND window, UINT message, WPARAM w, LPARAM l, UINT_PTR, DWORD_PTR) {
+    auto result = DefSubclassProc(window, message, w, l);
     if (message == WM_SIZE || message == WM_DPICHANGED) Layout();
-    return DefSubclassProc(window, message, w, l);
+    return result;
 }
 
 void Render() {
@@ -46,9 +59,37 @@ summary{cursor:pointer;font-weight:600}summary:focus-visible{outline:3px solid #
     html += page == 0 ?
         L"<small>LESSON 01 / 02</small><h1>Safety equipment</h1><p>Check the signs at the warehouse entrance before you step onto the floor.</p><details><summary>What should I wear?</summary>Wear safety footwear and a high-visibility vest. Follow the posted requirements for each zone.</details>" :
         L"<small>LESSON 02 / 02</small><h1>Marked walkways</h1><p>Stay inside the marked pedestrian route when moving between work areas.</p><details><summary>What if the route is blocked?</summary>Stop and report the obstruction. Use a designated alternative route.</details>";
-    html += L"</main></html>";
+    html += L"<p><small>F6 returns to the course outline.</small></p></main></html>";
     auto hr = view->NavigateToString(html.c_str());
     if (FAILED(hr)) status = hr;
+}
+
+// Drive the disclosure in this probe's own hidden WebView. No OS key injection.
+void ProbeDisclosure() {
+    auto run = view->ExecuteScript(
+        LR"JS((()=>{const s=document.querySelector('summary');s.focus();
+            return !navigator.onLine && document.activeElement===s && !s.parentElement.open})())JS",
+        Callback<ICoreWebView2ExecuteScriptCompletedHandler>(
+            [](HRESULT hr, LPCWSTR result) {
+                if (FAILED(hr) || !result || wcscmp(result, L"true")) { status = E_FAIL; return S_OK; }
+                auto key = view->CallDevToolsProtocolMethod(L"Input.dispatchKeyEvent",
+                    LR"({"type":"keyDown","key":"Enter","code":"Enter","windowsVirtualKeyCode":13,"text":"\r"})",
+                    Callback<ICoreWebView2CallDevToolsProtocolMethodCompletedHandler>(
+                        [](HRESULT code, LPCWSTR) {
+                            if (FAILED(code)) { status = code; return S_OK; }
+                            auto check = view->ExecuteScript(L"document.querySelector('details').open",
+                                Callback<ICoreWebView2ExecuteScriptCompletedHandler>(
+                                    [](HRESULT r, LPCWSTR open) {
+                                        status = SUCCEEDED(r) && open && wcscmp(open, L"true") == 0 ? 1 : E_FAIL;
+                                        return S_OK;
+                                    }).Get());
+                            if (FAILED(check)) status = check;
+                            return S_OK;
+                        }).Get());
+                if (FAILED(key)) status = key;
+                return S_OK;
+            }).Get());
+    if (FAILED(run)) status = run;
 }
 
 HRESULT Ready(HRESULT hr, ICoreWebView2Controller* created) {
@@ -58,28 +99,81 @@ HRESULT Ready(HRESULT hr, ICoreWebView2Controller* created) {
     hr = controller->get_CoreWebView2(&view);
     if (FAILED(hr)) { status = hr; return S_OK; }
     EventRegistrationToken token{};
+    // The feasibility activity is entirely local. Deny external requests even if a
+    // future fixture accidentally adds a remote reference.
+    hr = view->AddWebResourceRequestedFilter(L"https://*", COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
+    if (SUCCEEDED(hr)) hr = view->AddWebResourceRequestedFilter(L"http://*", COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
+    if (SUCCEEDED(hr)) hr = view->add_WebResourceRequested(
+        Callback<ICoreWebView2WebResourceRequestedEventHandler>(
+            [](ICoreWebView2*, ICoreWebView2WebResourceRequestedEventArgs* args) {
+                ComPtr<ICoreWebView2Environment> env;
+                ComPtr<ICoreWebView2_2> extended;
+                ComPtr<ICoreWebView2WebResourceResponse> forbidden;
+                if (FAILED(view.As(&extended)) || FAILED(extended->get_Environment(&env))) return E_FAIL;
+                auto code = env->CreateWebResourceResponse(nullptr, 403, L"Offline", L"", &forbidden);
+                if (FAILED(code)) return code;
+                return args->put_Response(forbidden.Get());
+            }).Get(), &token);
+    if (FAILED(hr)) { status = hr; return S_OK; }
     view->add_NavigationCompleted(Callback<ICoreWebView2NavigationCompletedEventHandler>(
         [](ICoreWebView2*, ICoreWebView2NavigationCompletedEventArgs* args) {
             BOOL ok = FALSE;
             args->get_IsSuccess(&ok);
-            status = ok ? 1 : E_FAIL;
+            if (!ok || !probing) { status = ok ? 1 : E_FAIL; return S_OK; }
+            // Check the browser's accessible tree rather than inferring semantics from HTML.
+            auto request = view->CallDevToolsProtocolMethod(L"Accessibility.getFullAXTree", L"{}",
+                Callback<ICoreWebView2CallDevToolsProtocolMethodCompletedHandler>(
+                    [](HRESULT result, LPCWSTR json) {
+                        const wchar_t* heading = page == 0 ? L"Safety equipment" : L"Marked walkways";
+                        const wchar_t* disclosure = page == 0 ? L"What should I wear?" : L"What if the route is blocked?";
+                        if (SUCCEEDED(result) && json && wcsstr(json, heading) &&
+                            wcsstr(json, disclosure) && wcsstr(json, L"\"heading\"") &&
+                            wcsstr(json, L"\"expanded\"")) ProbeDisclosure();
+                        else status = E_FAIL;
+                        return S_OK;
+                    }).Get());
+            if (FAILED(request)) status = request;
             return S_OK;
         }).Get(), &token);
     controller->add_MoveFocusRequested(Callback<ICoreWebView2MoveFocusRequestedEventHandler>(
         [](ICoreWebView2Controller*, ICoreWebView2MoveFocusRequestedEventArgs* args) {
-            SetFocus(parent);
+            ReturnToOutline();
             args->put_Handled(TRUE);
+            return S_OK;
+        }).Get(), &token);
+    controller->add_AcceleratorKeyPressed(Callback<ICoreWebView2AcceleratorKeyPressedEventHandler>(
+        [](ICoreWebView2Controller*, ICoreWebView2AcceleratorKeyPressedEventArgs* args) {
+            UINT key{};
+            COREWEBVIEW2_KEY_EVENT_KIND kind{};
+            args->get_VirtualKey(&key);
+            args->get_KeyEventKind(&kind);
+            if (key == VK_F6 && kind == COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN) {
+                args->put_Handled(TRUE);
+                ReturnToOutline();
+            }
             return S_OK;
         }).Get(), &token);
     Layout();
     controller->put_IsVisible(TRUE);
-    Render();
+    if (!probing) Render();
+    else {
+        auto request = view->CallDevToolsProtocolMethod(L"Network.emulateNetworkConditions",
+            LR"({"offline":true,"latency":0,"downloadThroughput":-1,"uploadThroughput":-1})",
+            Callback<ICoreWebView2CallDevToolsProtocolMethodCompletedHandler>(
+                [](HRESULT result, LPCWSTR) {
+                    if (FAILED(result)) status = result;
+                    else Render();
+                    return S_OK;
+                }).Get());
+        if (FAILED(request)) status = request;
+    }
     return S_OK;
 }
 }
 
 #define API extern "C" __declspec(dllexport)
-API HRESULT OpenPreview(HWND window, const wchar_t* profile) {
+API HRESULT OpenPreview(HWND window, const wchar_t* profile, int probe) {
+    probing = probe != 0;
     auto hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     if (FAILED(hr)) return hr;
     initialized = true;
@@ -97,8 +191,19 @@ API HRESULT OpenPreview(HWND window, const wchar_t* profile) {
             }).Get());
 }
 API int PreviewStatus() { return status; }
+API int TakeFocusReturn() { bool requested = returning; returning = false; return requested; }
+API int ProbeScale(double scale, int expectedLeft) {
+    if (!controller) return 0;
+    uiScale = scale;
+    Layout();
+    RECT actual{}, client{};
+    GetClientRect(parent, &client);
+    return SUCCEEDED(controller->get_Bounds(&actual)) &&
+        abs(actual.left - expectedLeft) <= 1 &&
+        actual.right == client.right && actual.bottom == client.bottom && actual.right > actual.left;
+}
 API void SelectPage(int index) { page = index; Render(); }
-API void FocusPreview() { if (controller) controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC); }
+API void FocusPreview() { if (controller) controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_NEXT); }
 API void ClosePreview() {
     if (parent) RemoveWindowSubclass(parent, Subclass, 1);
     parent = nullptr;

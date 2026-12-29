@@ -1,5 +1,7 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Enlight.Assets/Enlight.Assets.csproj" />
+    <Project Path="src/Enlight.Search/Enlight.Search.csproj" />
     <Project Path="src/Enlight.Contracts/Enlight.Contracts.csproj" />
     <Project Path="src/Enlight.Core/Enlight.Core.fsproj" />
     <Project Path="src/Enlight.Application/Enlight.Application.csproj" />
@@ -10,6 +12,7 @@
     <Project Path="src/Enlight.Desktop/Enlight.Desktop.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Enlight.FaultHost/Enlight.FaultHost.csproj" />
     <Project Path="tests/Enlight.Tests/Enlight.Tests.csproj" />
     <Project Path="tests/Proofs/Enlight.Proofs.csproj" />
   </Folder>

@@ -3,6 +3,9 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup>
+    <PackageVersion Include="LeanCorpus" Version="4.2.2" />
+    <PackageVersion Include="SkiaSharp" Version="4.151.1" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Win32" Version="4.151.1" />
     <PackageVersion Include="FSharp.Core" Version="11.0.102" />
     <PackageVersion Include="TUnit" Version="1.95.10" />
     <PackageVersion Include="FsCheck" Version="3.6.0" />

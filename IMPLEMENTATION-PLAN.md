@@ -1,6 +1,6 @@
 # Enlight implementation plan
 
-**Status · C03 complete.** Next **F04 and C04**. Release is blocked until **R04** passes.
+**Status · C05 complete.** Next **F04**. Release is blocked until **R04** passes.
 
 Read the [product requirements](docs/requirements.md), [architecture](docs/architecture.md) and [Larik reuse inventory](docs/larik-reuse.md). This plan follows [Larik's implementation plan](https://github.com/dodyg/larik/blob/3682178c654e6845ea37c9014ed1756a4a1102b4/IMPLEMENTATION-PLAN.md) with explicit dependencies, failing examples, independent checks and a handoff. Enlight requirements control scope. Task IDs here are distinct from requirement IDs.
 
@@ -67,8 +67,8 @@ Full mode runs the complete registered .NET, proof and browser suites and valida
 - [x] **C01** (F03) Freeze the first schema and examples in `docs/project-format.md` and `docs/domain-invariants.md`. Define project and revision IDs, hierarchy, reading order, activity data, component versions, relative assets, extension namespaces, lockfile and separate presets. Round-trip unknown optional data byte-for-byte. Reject an incompatible required feature without writing.
 - [x] **C02** (C01) Implement Contracts, Core and Application/ProjectSession. Decide, apply and replay create, edit, move, duplicate, delete and undo batches. Remap internal references, preserve external IDs and reject cycles, illegal parents and stale revisions. Use FsCheck for replay equivalence, no partial rejection and stable ordering. Prove one bounded revision invariant.
 - [x] **C03** (C02) Implement Storage schema, manifest checks, single writer, append journal, current tables, checkpoint replay and save coordination. Advance committed state only after transaction success. Test competing writers, failed commit, disk full, timed 15-second recovery and preservation of the manual save. Provide Save As for a failed destination.
-- [ ] **C04** (C03) Implement Assets import, usage tracking, content-addressed originals, replacement and file intents. Add rebuildable LeanCorpus indexing. Kill the fault host before and after file promotion and database commit. Verify every referenced original, deduplication, safe removal and index rebuild without changing course content.
-- [ ] **C05** (C04) Add archive creation, migration on a backup, verified restore, Save As and lockfile reconciliation. Reject corrupt, oversized, escaping, duplicate and case-colliding entries. Restore into a fresh directory without local trust or credentials. Demonstrate cancellation and rollback after a failed migration.
+- [x] **C04** (C03) Implement Assets import, usage tracking, content-addressed originals, replacement and file intents. Add rebuildable LeanCorpus indexing. Kill the fault host before and after file promotion and database commit. Verify every referenced original, deduplication, safe removal and index rebuild without changing course content.
+- [x] **C05** (C04) Add archive creation, migration on a backup, verified restore, Save As and lockfile reconciliation. Reject corrupt, oversized, escaping, duplicate and case-colliding entries. Restore into a fresh directory without local trust or credentials. Demonstrate cancellation and rollback after a failed migration.
 - [ ] **C06** (C05, F06) Connect the shell to the session. Provide New, Recent, Open, Save, Save As and archive transfer. On two offline installations, edit a lesson and quiz fixture, interrupt saves, recover and compare canonical content and media digests. Exercise read-only recovery. Run the storage parts of T01, T02 and T18.
 
 ## H · Plugin host and extensibility
@@ -165,13 +165,17 @@ Each owner supplies fixtures or observations for its scenarios. These rows defin
 
 ## Handoff
 
-**Current state.** Resume at F04 and C04. Physical x64 qualification, LMS access and signing remain pending.
+**Current state.** Resume at F04. Physical x64 qualification, LMS access and signing remain pending.
 
-- **F04 in progress** · Native x64 preview probe loaded both local WebView2 lessons in a hidden Goo window. Scheduler checks passed 5/5. Verify keyboard selection, focus return, two display scales, screen reader behavior and disconnected launch before signing off. Review [native diagnostics](evidence/F04/result.md) at F06.
+- **F04 in progress** · Five scheduling tests passed. The hidden win-x64 probe verified offline browser navigation, accessible names and headings, Enter on disclosures, outline selection and preview bounds at two UI scales. Physical keyboard and focus return, actual monitor DPI, disconnected workstation launch and screen reader observations remain open. See [F04 evidence](evidence/F04/result.md). F06 depends on F04. C06 then joins the storage and desktop work.
 
 Append a short entry per session with the task, checks run, outstanding risks and next task. Link detailed evidence when available. Keep past failures and supersede them with linked rerun evidence.
 
-- **C03** SQLite session checks passed 2/2. Verified writer exclusion, 15-second draft deadline, preserved manual checkpoint, replay and rollback at SQLITE_FULL, then course-only Save As. Asset transfer is pending C04–C05.
+- **C05** 3/3 transfer tests passed. Verified archive round trip with media and undo, fresh-identity Save As, pin reconciliation, cancellation, failed migration recovery and invalid ZIP refusal. Rechecked C03 and C04 after transfer changes.
+
+- **C04** 4/4 asset tests and 2/2 affected storage tests passed. Real process kills before and after promotion and commit exposed transient WAL truncation and lock errors. Reused Larik’s bounded retries. Verified deduplication, shared use, replacement, undo, digest checks, raster validation and LeanCorpus rebuild.
+
+- **C03** SQLite session checks passed 2/2. Verified writer exclusion, 15-second draft deadline, preserved manual checkpoint, replay and rollback at SQLITE_FULL, then course-only Save As. C05 subsequently added media transfer.
 
 - **C02** 3/3 session cases passed with 50 generated edit sequences and both revision proof controls. Verified atomic rejection, stable ordering, commit failure, undo, copy mapping and replay gaps.
 

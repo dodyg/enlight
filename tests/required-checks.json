@@ -13,7 +13,14 @@
     "Enlight.Tests.C02.SessionTests.Reject_cycles_bad_parents_and_failed_commit",
     "Enlight.Tests.C02.SessionTests.Generated_edits_replay_in_order",
     "Enlight.Tests.C03.StorageTests.Autosave_keeps_manual_checkpoint_and_replays",
-    "Enlight.Tests.C03.StorageTests.Disk_full_retains_draft_for_new_destination"
+    "Enlight.Tests.C03.StorageTests.Disk_full_retains_draft_for_new_destination",
+    "Enlight.Tests.C04.AssetTests.Shared_assets_replace_undo_and_verify",
+    "Enlight.Tests.C04.AssetTests.Image_import_checks_content_and_preserves_bytes",
+    "Enlight.Tests.C04.AssetTests.Index_rebuild_preserves_content",
+    "Enlight.Tests.C04.AssetTests.Kill_at_promotion_and_commit_boundaries",
+    "Enlight.Tests.C05.TransferTests.Restore_preserves_history_and_fork_copies_media",
+    "Enlight.Tests.C05.TransferTests.Migration_failure_and_cancellation_keep_source",
+    "Enlight.Tests.C05.TransferTests.Invalid_archive_never_installs"
   ],
   "proofs": {
     "Enlight.Proofs.RevisionSpecs::AcceptedRevisionAdvances(Int64)Boolean": "proved",

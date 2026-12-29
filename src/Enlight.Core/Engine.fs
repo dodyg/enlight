@@ -13,9 +13,9 @@ module Engine =
         else
             state
 
-    let private commit (state: CourseContent) nodes =
+    let private commit (state: CourseContent) nodes assets =
         let header = Course(state.Header.Id, state.Header.Revision + 1L, state.Header.Title)
-        let next = CourseContent(header, nodes, state.Assets, state.Assessment)
+        let next = CourseContent(header, nodes, assets, state.Assessment)
         if Tree.valid next then Decision(next, Rejection.None)
         else Decision(state, Rejection.InvalidTree)
 
@@ -24,13 +24,26 @@ module Engine =
         elif not (CanAdvance state.Header.Revision batch.ExpectedRevision) then Decision(state, Rejection.StaleRevision)
         elif batch.Changes.Length = 0 then Decision(state, Rejection.InvalidEdit)
         else
+            let apply (nodes, assets: Asset array) (change: NodeEdit) =
+                match change with
+                | :? PutAsset as put ->
+                    let item = put.Asset
+                    let same (a: Asset) = a.Id = item.Id
+                    if assets |> Array.exists (fun a -> a.Sha256 = item.Sha256 && not (same a)) then None
+                    elif assets |> Array.exists same then
+                        Some(nodes, assets |> Array.map (fun a -> if same a then item else a))
+                    else Some(nodes, Array.append assets [|item|])
+                | :? RemoveAsset as remove ->
+                    let rest = assets |> Array.filter (fun a -> a.Id <> remove.Id)
+                    if rest.Length = assets.Length then None else Some(nodes, rest)
+                | _ -> Tree.change nodes change |> Option.map (fun updated -> updated, assets)
             let result = batch.Changes |> Array.fold (fun acc change ->
-                acc |> Option.bind (fun nodes -> Tree.change nodes change)) (Some state.Nodes)
+                acc |> Option.bind (fun pair -> apply pair change)) (Some(state.Nodes, state.Assets))
             match result with
             | None -> Decision(state, Rejection.InvalidEdit)
-            | Some nodes -> commit state nodes
+            | Some(nodes, assets) -> commit state nodes assets
 
     let Undo (state: CourseContent) (before: CourseContent) (expected: int64) =
         if state.Header.Id <> before.Header.Id then Decision(state, Rejection.WrongProject)
         elif not (CanAdvance state.Header.Revision expected) then Decision(state, Rejection.StaleRevision)
-        else commit state before.Nodes
+        else commit state before.Nodes before.Assets

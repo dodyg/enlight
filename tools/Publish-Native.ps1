@@ -1,4 +1,5 @@
-param([Parameter(Mandatory)][ValidateSet('win-x64','win-arm64')][string]$Rid)
+param([Parameter(Mandatory)][ValidateSet('win-x64','win-arm64')][string]$Rid,
+      [switch]$PreviewOnly)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $output = Join-Path $root "artifacts/$Rid"
@@ -27,6 +28,10 @@ try {
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 $exe = Get-Item "$output/Enlight.exe"
 Write-Host "$Rid executable bytes: $($exe.Length)"
+if ($PreviewOnly) {
+    & $exe.FullName probe-preview
+    exit $LASTEXITCODE
+}
 & $exe.FullName probe
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 dotnet publish "$root/src/Enlight.Scripting.Worker" -r $Rid -c Release --self-contained true -p:PublishSingleFile=true -p:DebugType=none -o "$output/scripts"
