@@ -1,0 +1,103 @@
+# Enlight player contract v1
+
+The data that crosses between the authoring host, the shared player, preview and the publishers (D05–D07). C# records are in [Learner.cs](../src/Enlight.Contracts/Learner.cs), TypeScript types and validators in [contract.ts](../src/Enlight.Player/src/contract.ts), and the examples both languages read in [tests/fixtures/player](../tests/fixtures/player). Change all of them together.
+
+## Reading rules
+
+A document is UTF-8 JSON with camel-case names. Read it with `LearnerJson.Read` in C# or `parse` in TypeScript. Both refuse it as a whole when:
+
+- `schemaVersion` is not 1;
+- a property is missing, unknown or of the wrong type, or an event or message `type` is unknown;
+- a value or array element is `null` where the tables below do not allow it;
+- a string from a closed set differs, including in case;
+- a message disagrees with the course or revision of what it carries.
+
+Every property is always written, with `null` for empty. IDs are hyphenated UUIDs. Counts and ordinals are 32-bit integers. `revision` and `sequence` are integers no larger than 2^53 − 1.
+
+Because unknown properties are refused, any addition needs a new `schemaVersion`. The two module-owned `data` objects are the exception: their contents belong to the module and its `schemaVersion`.
+
+Reading checks shape only. Ranges, references between IDs and grading rules are the player's (L02). The message bridge must also check the sender and compare the revision with the course it loaded (L03).
+
+## Learner course
+
+The immutable data for one revision. A player never edits it.
+
+| Property | Contents |
+| --- | --- |
+| `schemaVersion`, `courseId`, `revision`, `title` | Identity of the frozen revision. |
+| `nodes[]` | `id`, `parentId`, `kind` (`group`, `page`, `article`, `block`, `component`), `title`, `readingOrder`, `prerequisites[]`, `links[]`, `assetIds[]`, `activity` or `null`. Array position is the sibling order. |
+| `activity` | `moduleId`, `schemaVersion`, `required`, `trigger`, `data` (object). |
+| `assets[]` | `id`, `path` (`assets/<sha256>.<extension>`, relative to the player), `sha256`, `mediaType`. |
+| `assessment` or `null` | `questions[]` (component IDs), `passPercent`, `maxSubmissions`. |
+
+Bundled activity data, schema 1:
+
+| Module | `data` |
+| --- | --- |
+| `org.enlight.text` | `text`, `summary`, `detail` |
+| `org.enlight.quiz` | `question`, `choices[]`, `correct[]` (choice positions) |
+
+Answer keys are learner data. The player grades offline, so a learner who inspects the package can read them.
+
+### What the projection excludes
+
+`LearnerProjection.Create` builds this data from a course by copying named fields. It leaves out source history, review threads, local and project paths, credentials, publisher presets, module pins and extension values. It keeps only assets that a node names in `assetIds`.
+
+Activity payloads are author data, so they are never copied as they are. A bundled payload is read into the learner type above and written again, which drops every other property. A module or schema without a projection stops the build. H01 and B01 will let other modules supply their own.
+
+Titles, lesson text and other visible strings are copied as written. The projection does not search them for private content.
+
+## Events
+
+Every event has `type`, `schemaVersion`, `courseId`, `revision`, `attemptId` and `sequence`. `sequence` starts at 1 in a course attempt and increases by one. No event carries a learner identity.
+
+| `type` | Adds |
+| --- | --- |
+| `locationChanged` | `bookmark` |
+| `activityCompleted` | `activityId` |
+| `answersSubmitted` | `submission` (from 1), `answers[]` of `activityId`, `selected[]`, `correct` |
+| `scoreChanged` | `percent` (this submission, unrounded, 0–100), `bestPercent` |
+| `completionChanged` | `completion`: `incomplete`, `completed` |
+| `successChanged` | `success`: `unknown`, `passed`, `failed` |
+| `suspended`, `resumed`, `exited` | nothing |
+
+Completion and success are independent. Adapters map them to their target (S03).
+
+## Bookmarks
+
+`pageId` and `nodeId`, the second `null` at the top of a page. Both are stable node IDs, never positions. A publisher decides how to encode them for its target.
+
+## Session state
+
+The portable snapshot of one course attempt (S05).
+
+| Property | Contents |
+| --- | --- |
+| `schemaVersion`, `courseId`, `revision`, `attemptId` | What the attempt belongs to. |
+| `sequence` | Last event number, 0 for a new attempt. |
+| `bookmark` | A bookmark or `null`. |
+| `completion`, `success` | As in the events. |
+| `completedActivities[]` | Activity IDs. |
+| `responses[]` | `activityId`, `selected[]`. Includes unfinished answers. |
+| `submissions`, `bestPercent` | Submissions used and best score, `null` before the first. |
+| `moduleStates[]` | `activityId`, `schemaVersion`, `data` (object). |
+
+A state for another `courseId` is never restored. A state from another revision of the same course is valid input: restore what still resolves, start at the beginning when the bookmark does not, and keep the stored copy until the learner accepts the result. L02 and B05 implement and test that behavior.
+
+## Messages
+
+Every message has `type`, `schemaVersion`, `courseId` and `revision`.
+
+| `type` | Direction | Adds |
+| --- | --- | --- |
+| `ready` | player to host | nothing |
+| `start` | host to player | `course`, `state` or `null` |
+| `suspend` | host to player | nothing |
+| `event` | player to host | `event` |
+| `state` | player to host | `state` |
+
+`start.state` must have the same `courseId`. Its revision may differ. Editor-only messages, such as preview reset, are L03's and must stay out of delivery bundles.
+
+## Checks
+
+`./tools/Invoke-Checks.ps1 -Task L01` round-trips every valid fixture and refuses every entry of `invalid.json` in both languages, and compares the projection of a course holding private markers with `course.json`. C# also refuses duplicate properties. `JSON.parse` keeps the last one, so TypeScript cannot.

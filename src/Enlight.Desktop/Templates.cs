@@ -13,8 +13,8 @@ internal sealed partial class LessonJson : JsonSerializerContext;
 /// <summary>The blank course and the starter lessons. Each page gets its first article and block.</summary>
 internal static class Templates
 {
-    public const string TextModule = "org.enlight.text";
-    public const string QuizModule = "org.enlight.quiz";
+    public const string TextModule = LearnerContract.TextModule;
+    public const string QuizModule = LearnerContract.QuizModule;
 
     public static CourseContent Blank(string title)
     {

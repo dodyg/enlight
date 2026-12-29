@@ -1,0 +1,1957 @@
+[
+ {
+  "document": "course",
+  "why": "later schema version",
+  "json": {
+   "schemaVersion": 2,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "title": "Warehouse induction",
+   "nodes": [
+    {
+     "id": "00000000-0000-0000-0000-000000000002",
+     "parentId": "00000000-0000-0000-0000-000000000001",
+     "kind": "page",
+     "title": "Marked walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000003",
+     "parentId": "00000000-0000-0000-0000-000000000002",
+     "kind": "article",
+     "title": "Walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000004",
+     "parentId": "00000000-0000-0000-0000-000000000003",
+     "kind": "block",
+     "title": "Route",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000005",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Text",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [
+      "00000000-0000-0000-0000-000000000007"
+     ],
+     "activity": {
+      "moduleId": "org.enlight.text",
+      "schemaVersion": 1,
+      "required": false,
+      "trigger": "view",
+      "data": {
+       "text": "Stay inside the marked route.",
+       "summary": "What if it is blocked?",
+       "detail": "Stop and report it. مرحبا"
+      }
+     }
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000006",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Walkway check",
+     "readingOrder": 1,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": {
+      "moduleId": "org.enlight.quiz",
+      "schemaVersion": 1,
+      "required": true,
+      "trigger": "submit",
+      "data": {
+       "question": "The route is blocked. What do you do?",
+       "choices": [
+        "Stop and report it",
+        "Use the vehicle lane"
+       ],
+       "correct": [
+        0
+       ]
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "00000000-0000-0000-0000-000000000007",
+     "path": "assets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "mediaType": "image/png"
+    }
+   ],
+   "assessment": {
+    "questions": [
+     "00000000-0000-0000-0000-000000000006"
+    ],
+    "passPercent": 80,
+    "maxSubmissions": 2
+   }
+  }
+ },
+ {
+  "document": "course",
+  "why": "source history",
+  "json": {
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "title": "Warehouse induction",
+   "nodes": [
+    {
+     "id": "00000000-0000-0000-0000-000000000002",
+     "parentId": "00000000-0000-0000-0000-000000000001",
+     "kind": "page",
+     "title": "Marked walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000003",
+     "parentId": "00000000-0000-0000-0000-000000000002",
+     "kind": "article",
+     "title": "Walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000004",
+     "parentId": "00000000-0000-0000-0000-000000000003",
+     "kind": "block",
+     "title": "Route",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000005",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Text",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [
+      "00000000-0000-0000-0000-000000000007"
+     ],
+     "activity": {
+      "moduleId": "org.enlight.text",
+      "schemaVersion": 1,
+      "required": false,
+      "trigger": "view",
+      "data": {
+       "text": "Stay inside the marked route.",
+       "summary": "What if it is blocked?",
+       "detail": "Stop and report it. مرحبا"
+      }
+     }
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000006",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Walkway check",
+     "readingOrder": 1,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": {
+      "moduleId": "org.enlight.quiz",
+      "schemaVersion": 1,
+      "required": true,
+      "trigger": "submit",
+      "data": {
+       "question": "The route is blocked. What do you do?",
+       "choices": [
+        "Stop and report it",
+        "Use the vehicle lane"
+       ],
+       "correct": [
+        0
+       ]
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "00000000-0000-0000-0000-000000000007",
+     "path": "assets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "mediaType": "image/png"
+    }
+   ],
+   "assessment": {
+    "questions": [
+     "00000000-0000-0000-0000-000000000006"
+    ],
+    "passPercent": 80,
+    "maxSubmissions": 2
+   },
+   "sourceHistory": []
+  }
+ },
+ {
+  "document": "course",
+  "why": "review threads",
+  "json": {
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "title": "Warehouse induction",
+   "nodes": [
+    {
+     "id": "00000000-0000-0000-0000-000000000002",
+     "parentId": "00000000-0000-0000-0000-000000000001",
+     "kind": "page",
+     "title": "Marked walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000003",
+     "parentId": "00000000-0000-0000-0000-000000000002",
+     "kind": "article",
+     "title": "Walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000004",
+     "parentId": "00000000-0000-0000-0000-000000000003",
+     "kind": "block",
+     "title": "Route",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000005",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Text",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [
+      "00000000-0000-0000-0000-000000000007"
+     ],
+     "activity": {
+      "moduleId": "org.enlight.text",
+      "schemaVersion": 1,
+      "required": false,
+      "trigger": "view",
+      "data": {
+       "text": "Stay inside the marked route.",
+       "summary": "What if it is blocked?",
+       "detail": "Stop and report it. مرحبا"
+      }
+     }
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000006",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Walkway check",
+     "readingOrder": 1,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": {
+      "moduleId": "org.enlight.quiz",
+      "schemaVersion": 1,
+      "required": true,
+      "trigger": "submit",
+      "data": {
+       "question": "The route is blocked. What do you do?",
+       "choices": [
+        "Stop and report it",
+        "Use the vehicle lane"
+       ],
+       "correct": [
+        0
+       ]
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "00000000-0000-0000-0000-000000000007",
+     "path": "assets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "mediaType": "image/png"
+    }
+   ],
+   "assessment": {
+    "questions": [
+     "00000000-0000-0000-0000-000000000006"
+    ],
+    "passPercent": 80,
+    "maxSubmissions": 2
+   },
+   "reviewThreads": []
+  }
+ },
+ {
+  "document": "course",
+  "why": "publisher presets",
+  "json": {
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "title": "Warehouse induction",
+   "nodes": [
+    {
+     "id": "00000000-0000-0000-0000-000000000002",
+     "parentId": "00000000-0000-0000-0000-000000000001",
+     "kind": "page",
+     "title": "Marked walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000003",
+     "parentId": "00000000-0000-0000-0000-000000000002",
+     "kind": "article",
+     "title": "Walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000004",
+     "parentId": "00000000-0000-0000-0000-000000000003",
+     "kind": "block",
+     "title": "Route",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000005",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Text",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [
+      "00000000-0000-0000-0000-000000000007"
+     ],
+     "activity": {
+      "moduleId": "org.enlight.text",
+      "schemaVersion": 1,
+      "required": false,
+      "trigger": "view",
+      "data": {
+       "text": "Stay inside the marked route.",
+       "summary": "What if it is blocked?",
+       "detail": "Stop and report it. مرحبا"
+      }
+     }
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000006",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Walkway check",
+     "readingOrder": 1,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": {
+      "moduleId": "org.enlight.quiz",
+      "schemaVersion": 1,
+      "required": true,
+      "trigger": "submit",
+      "data": {
+       "question": "The route is blocked. What do you do?",
+       "choices": [
+        "Stop and report it",
+        "Use the vehicle lane"
+       ],
+       "correct": [
+        0
+       ]
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "00000000-0000-0000-0000-000000000007",
+     "path": "assets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "mediaType": "image/png"
+    }
+   ],
+   "assessment": {
+    "questions": [
+     "00000000-0000-0000-0000-000000000006"
+    ],
+    "passPercent": 80,
+    "maxSubmissions": 2
+   },
+   "presets": []
+  }
+ },
+ {
+  "document": "course",
+  "why": "credential on a node",
+  "json": {
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "title": "Warehouse induction",
+   "nodes": [
+    {
+     "id": "00000000-0000-0000-0000-000000000002",
+     "parentId": "00000000-0000-0000-0000-000000000001",
+     "kind": "page",
+     "title": "Marked walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null,
+     "credential": "x"
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000003",
+     "parentId": "00000000-0000-0000-0000-000000000002",
+     "kind": "article",
+     "title": "Walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000004",
+     "parentId": "00000000-0000-0000-0000-000000000003",
+     "kind": "block",
+     "title": "Route",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000005",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Text",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [
+      "00000000-0000-0000-0000-000000000007"
+     ],
+     "activity": {
+      "moduleId": "org.enlight.text",
+      "schemaVersion": 1,
+      "required": false,
+      "trigger": "view",
+      "data": {
+       "text": "Stay inside the marked route.",
+       "summary": "What if it is blocked?",
+       "detail": "Stop and report it. مرحبا"
+      }
+     }
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000006",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Walkway check",
+     "readingOrder": 1,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": {
+      "moduleId": "org.enlight.quiz",
+      "schemaVersion": 1,
+      "required": true,
+      "trigger": "submit",
+      "data": {
+       "question": "The route is blocked. What do you do?",
+       "choices": [
+        "Stop and report it",
+        "Use the vehicle lane"
+       ],
+       "correct": [
+        0
+       ]
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "00000000-0000-0000-0000-000000000007",
+     "path": "assets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "mediaType": "image/png"
+    }
+   ],
+   "assessment": {
+    "questions": [
+     "00000000-0000-0000-0000-000000000006"
+    ],
+    "passPercent": 80,
+    "maxSubmissions": 2
+   }
+  }
+ },
+ {
+  "document": "course",
+  "why": "local path on an asset",
+  "json": {
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "title": "Warehouse induction",
+   "nodes": [
+    {
+     "id": "00000000-0000-0000-0000-000000000002",
+     "parentId": "00000000-0000-0000-0000-000000000001",
+     "kind": "page",
+     "title": "Marked walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000003",
+     "parentId": "00000000-0000-0000-0000-000000000002",
+     "kind": "article",
+     "title": "Walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000004",
+     "parentId": "00000000-0000-0000-0000-000000000003",
+     "kind": "block",
+     "title": "Route",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000005",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Text",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [
+      "00000000-0000-0000-0000-000000000007"
+     ],
+     "activity": {
+      "moduleId": "org.enlight.text",
+      "schemaVersion": 1,
+      "required": false,
+      "trigger": "view",
+      "data": {
+       "text": "Stay inside the marked route.",
+       "summary": "What if it is blocked?",
+       "detail": "Stop and report it. مرحبا"
+      }
+     }
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000006",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Walkway check",
+     "readingOrder": 1,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": {
+      "moduleId": "org.enlight.quiz",
+      "schemaVersion": 1,
+      "required": true,
+      "trigger": "submit",
+      "data": {
+       "question": "The route is blocked. What do you do?",
+       "choices": [
+        "Stop and report it",
+        "Use the vehicle lane"
+       ],
+       "correct": [
+        0
+       ]
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "00000000-0000-0000-0000-000000000007",
+     "path": "assets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "mediaType": "image/png",
+     "sourcePath": "D:\\media\\a.png"
+    }
+   ],
+   "assessment": {
+    "questions": [
+     "00000000-0000-0000-0000-000000000006"
+    ],
+    "passPercent": 80,
+    "maxSubmissions": 2
+   }
+  }
+ },
+ {
+  "document": "course",
+  "why": "missing assessment property",
+  "json": {
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "title": "Warehouse induction",
+   "nodes": [
+    {
+     "id": "00000000-0000-0000-0000-000000000002",
+     "parentId": "00000000-0000-0000-0000-000000000001",
+     "kind": "page",
+     "title": "Marked walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000003",
+     "parentId": "00000000-0000-0000-0000-000000000002",
+     "kind": "article",
+     "title": "Walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000004",
+     "parentId": "00000000-0000-0000-0000-000000000003",
+     "kind": "block",
+     "title": "Route",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000005",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Text",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [
+      "00000000-0000-0000-0000-000000000007"
+     ],
+     "activity": {
+      "moduleId": "org.enlight.text",
+      "schemaVersion": 1,
+      "required": false,
+      "trigger": "view",
+      "data": {
+       "text": "Stay inside the marked route.",
+       "summary": "What if it is blocked?",
+       "detail": "Stop and report it. مرحبا"
+      }
+     }
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000006",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Walkway check",
+     "readingOrder": 1,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": {
+      "moduleId": "org.enlight.quiz",
+      "schemaVersion": 1,
+      "required": true,
+      "trigger": "submit",
+      "data": {
+       "question": "The route is blocked. What do you do?",
+       "choices": [
+        "Stop and report it",
+        "Use the vehicle lane"
+       ],
+       "correct": [
+        0
+       ]
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "00000000-0000-0000-0000-000000000007",
+     "path": "assets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "mediaType": "image/png"
+    }
+   ]
+  }
+ },
+ {
+  "document": "course",
+  "why": "missing activity property",
+  "json": {
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "title": "Warehouse induction",
+   "nodes": [
+    {
+     "id": "00000000-0000-0000-0000-000000000002",
+     "parentId": "00000000-0000-0000-0000-000000000001",
+     "kind": "page",
+     "title": "Marked walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": []
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000003",
+     "parentId": "00000000-0000-0000-0000-000000000002",
+     "kind": "article",
+     "title": "Walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000004",
+     "parentId": "00000000-0000-0000-0000-000000000003",
+     "kind": "block",
+     "title": "Route",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000005",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Text",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [
+      "00000000-0000-0000-0000-000000000007"
+     ],
+     "activity": {
+      "moduleId": "org.enlight.text",
+      "schemaVersion": 1,
+      "required": false,
+      "trigger": "view",
+      "data": {
+       "text": "Stay inside the marked route.",
+       "summary": "What if it is blocked?",
+       "detail": "Stop and report it. مرحبا"
+      }
+     }
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000006",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Walkway check",
+     "readingOrder": 1,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": {
+      "moduleId": "org.enlight.quiz",
+      "schemaVersion": 1,
+      "required": true,
+      "trigger": "submit",
+      "data": {
+       "question": "The route is blocked. What do you do?",
+       "choices": [
+        "Stop and report it",
+        "Use the vehicle lane"
+       ],
+       "correct": [
+        0
+       ]
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "00000000-0000-0000-0000-000000000007",
+     "path": "assets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "mediaType": "image/png"
+    }
+   ],
+   "assessment": {
+    "questions": [
+     "00000000-0000-0000-0000-000000000006"
+    ],
+    "passPercent": 80,
+    "maxSubmissions": 2
+   }
+  }
+ },
+ {
+  "document": "course",
+  "why": "null title",
+  "json": {
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "title": null,
+   "nodes": [
+    {
+     "id": "00000000-0000-0000-0000-000000000002",
+     "parentId": "00000000-0000-0000-0000-000000000001",
+     "kind": "page",
+     "title": "Marked walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000003",
+     "parentId": "00000000-0000-0000-0000-000000000002",
+     "kind": "article",
+     "title": "Walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000004",
+     "parentId": "00000000-0000-0000-0000-000000000003",
+     "kind": "block",
+     "title": "Route",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000005",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Text",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [
+      "00000000-0000-0000-0000-000000000007"
+     ],
+     "activity": {
+      "moduleId": "org.enlight.text",
+      "schemaVersion": 1,
+      "required": false,
+      "trigger": "view",
+      "data": {
+       "text": "Stay inside the marked route.",
+       "summary": "What if it is blocked?",
+       "detail": "Stop and report it. مرحبا"
+      }
+     }
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000006",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Walkway check",
+     "readingOrder": 1,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": {
+      "moduleId": "org.enlight.quiz",
+      "schemaVersion": 1,
+      "required": true,
+      "trigger": "submit",
+      "data": {
+       "question": "The route is blocked. What do you do?",
+       "choices": [
+        "Stop and report it",
+        "Use the vehicle lane"
+       ],
+       "correct": [
+        0
+       ]
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "00000000-0000-0000-0000-000000000007",
+     "path": "assets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "mediaType": "image/png"
+    }
+   ],
+   "assessment": {
+    "questions": [
+     "00000000-0000-0000-0000-000000000006"
+    ],
+    "passPercent": 80,
+    "maxSubmissions": 2
+   }
+  }
+ },
+ {
+  "document": "course",
+  "why": "null node",
+  "json": {
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "title": "Warehouse induction",
+   "nodes": [
+    null,
+    {
+     "id": "00000000-0000-0000-0000-000000000003",
+     "parentId": "00000000-0000-0000-0000-000000000002",
+     "kind": "article",
+     "title": "Walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000004",
+     "parentId": "00000000-0000-0000-0000-000000000003",
+     "kind": "block",
+     "title": "Route",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000005",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Text",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [
+      "00000000-0000-0000-0000-000000000007"
+     ],
+     "activity": {
+      "moduleId": "org.enlight.text",
+      "schemaVersion": 1,
+      "required": false,
+      "trigger": "view",
+      "data": {
+       "text": "Stay inside the marked route.",
+       "summary": "What if it is blocked?",
+       "detail": "Stop and report it. مرحبا"
+      }
+     }
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000006",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Walkway check",
+     "readingOrder": 1,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": {
+      "moduleId": "org.enlight.quiz",
+      "schemaVersion": 1,
+      "required": true,
+      "trigger": "submit",
+      "data": {
+       "question": "The route is blocked. What do you do?",
+       "choices": [
+        "Stop and report it",
+        "Use the vehicle lane"
+       ],
+       "correct": [
+        0
+       ]
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "00000000-0000-0000-0000-000000000007",
+     "path": "assets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "mediaType": "image/png"
+    }
+   ],
+   "assessment": {
+    "questions": [
+     "00000000-0000-0000-0000-000000000006"
+    ],
+    "passPercent": 80,
+    "maxSubmissions": 2
+   }
+  }
+ },
+ {
+  "document": "course",
+  "why": "unknown node kind",
+  "json": {
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "title": "Warehouse induction",
+   "nodes": [
+    {
+     "id": "00000000-0000-0000-0000-000000000002",
+     "parentId": "00000000-0000-0000-0000-000000000001",
+     "kind": "Page",
+     "title": "Marked walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000003",
+     "parentId": "00000000-0000-0000-0000-000000000002",
+     "kind": "article",
+     "title": "Walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000004",
+     "parentId": "00000000-0000-0000-0000-000000000003",
+     "kind": "block",
+     "title": "Route",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000005",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Text",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [
+      "00000000-0000-0000-0000-000000000007"
+     ],
+     "activity": {
+      "moduleId": "org.enlight.text",
+      "schemaVersion": 1,
+      "required": false,
+      "trigger": "view",
+      "data": {
+       "text": "Stay inside the marked route.",
+       "summary": "What if it is blocked?",
+       "detail": "Stop and report it. مرحبا"
+      }
+     }
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000006",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Walkway check",
+     "readingOrder": 1,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": {
+      "moduleId": "org.enlight.quiz",
+      "schemaVersion": 1,
+      "required": true,
+      "trigger": "submit",
+      "data": {
+       "question": "The route is blocked. What do you do?",
+       "choices": [
+        "Stop and report it",
+        "Use the vehicle lane"
+       ],
+       "correct": [
+        0
+       ]
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "00000000-0000-0000-0000-000000000007",
+     "path": "assets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "mediaType": "image/png"
+    }
+   ],
+   "assessment": {
+    "questions": [
+     "00000000-0000-0000-0000-000000000006"
+    ],
+    "passPercent": 80,
+    "maxSubmissions": 2
+   }
+  }
+ },
+ {
+  "document": "course",
+  "why": "activity data is not an object",
+  "json": {
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "title": "Warehouse induction",
+   "nodes": [
+    {
+     "id": "00000000-0000-0000-0000-000000000002",
+     "parentId": "00000000-0000-0000-0000-000000000001",
+     "kind": "page",
+     "title": "Marked walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000003",
+     "parentId": "00000000-0000-0000-0000-000000000002",
+     "kind": "article",
+     "title": "Walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000004",
+     "parentId": "00000000-0000-0000-0000-000000000003",
+     "kind": "block",
+     "title": "Route",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000005",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Text",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [
+      "00000000-0000-0000-0000-000000000007"
+     ],
+     "activity": {
+      "moduleId": "org.enlight.text",
+      "schemaVersion": 1,
+      "required": false,
+      "trigger": "view",
+      "data": "e30="
+     }
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000006",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Walkway check",
+     "readingOrder": 1,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": {
+      "moduleId": "org.enlight.quiz",
+      "schemaVersion": 1,
+      "required": true,
+      "trigger": "submit",
+      "data": {
+       "question": "The route is blocked. What do you do?",
+       "choices": [
+        "Stop and report it",
+        "Use the vehicle lane"
+       ],
+       "correct": [
+        0
+       ]
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "00000000-0000-0000-0000-000000000007",
+     "path": "assets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "mediaType": "image/png"
+    }
+   ],
+   "assessment": {
+    "questions": [
+     "00000000-0000-0000-0000-000000000006"
+    ],
+    "passPercent": 80,
+    "maxSubmissions": 2
+   }
+  }
+ },
+ {
+  "document": "course",
+  "why": "numeric text",
+  "json": {
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": "7",
+   "title": "Warehouse induction",
+   "nodes": [
+    {
+     "id": "00000000-0000-0000-0000-000000000002",
+     "parentId": "00000000-0000-0000-0000-000000000001",
+     "kind": "page",
+     "title": "Marked walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000003",
+     "parentId": "00000000-0000-0000-0000-000000000002",
+     "kind": "article",
+     "title": "Walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000004",
+     "parentId": "00000000-0000-0000-0000-000000000003",
+     "kind": "block",
+     "title": "Route",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000005",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Text",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [
+      "00000000-0000-0000-0000-000000000007"
+     ],
+     "activity": {
+      "moduleId": "org.enlight.text",
+      "schemaVersion": 1,
+      "required": false,
+      "trigger": "view",
+      "data": {
+       "text": "Stay inside the marked route.",
+       "summary": "What if it is blocked?",
+       "detail": "Stop and report it. مرحبا"
+      }
+     }
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000006",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Walkway check",
+     "readingOrder": 1,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": {
+      "moduleId": "org.enlight.quiz",
+      "schemaVersion": 1,
+      "required": true,
+      "trigger": "submit",
+      "data": {
+       "question": "The route is blocked. What do you do?",
+       "choices": [
+        "Stop and report it",
+        "Use the vehicle lane"
+       ],
+       "correct": [
+        0
+       ]
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "00000000-0000-0000-0000-000000000007",
+     "path": "assets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "mediaType": "image/png"
+    }
+   ],
+   "assessment": {
+    "questions": [
+     "00000000-0000-0000-0000-000000000006"
+    ],
+    "passPercent": 80,
+    "maxSubmissions": 2
+   }
+  }
+ },
+ {
+  "document": "course",
+  "why": "malformed id",
+  "json": {
+   "schemaVersion": 1,
+   "courseId": "not-an-id",
+   "revision": 7,
+   "title": "Warehouse induction",
+   "nodes": [
+    {
+     "id": "00000000-0000-0000-0000-000000000002",
+     "parentId": "00000000-0000-0000-0000-000000000001",
+     "kind": "page",
+     "title": "Marked walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000003",
+     "parentId": "00000000-0000-0000-0000-000000000002",
+     "kind": "article",
+     "title": "Walkways",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000004",
+     "parentId": "00000000-0000-0000-0000-000000000003",
+     "kind": "block",
+     "title": "Route",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": null
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000005",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Text",
+     "readingOrder": 0,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [
+      "00000000-0000-0000-0000-000000000007"
+     ],
+     "activity": {
+      "moduleId": "org.enlight.text",
+      "schemaVersion": 1,
+      "required": false,
+      "trigger": "view",
+      "data": {
+       "text": "Stay inside the marked route.",
+       "summary": "What if it is blocked?",
+       "detail": "Stop and report it. مرحبا"
+      }
+     }
+    },
+    {
+     "id": "00000000-0000-0000-0000-000000000006",
+     "parentId": "00000000-0000-0000-0000-000000000004",
+     "kind": "component",
+     "title": "Walkway check",
+     "readingOrder": 1,
+     "prerequisites": [],
+     "links": [],
+     "assetIds": [],
+     "activity": {
+      "moduleId": "org.enlight.quiz",
+      "schemaVersion": 1,
+      "required": true,
+      "trigger": "submit",
+      "data": {
+       "question": "The route is blocked. What do you do?",
+       "choices": [
+        "Stop and report it",
+        "Use the vehicle lane"
+       ],
+       "correct": [
+        0
+       ]
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "00000000-0000-0000-0000-000000000007",
+     "path": "assets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "mediaType": "image/png"
+    }
+   ],
+   "assessment": {
+    "questions": [
+     "00000000-0000-0000-0000-000000000006"
+    ],
+    "passPercent": 80,
+    "maxSubmissions": 2
+   }
+  }
+ },
+ {
+  "document": "event",
+  "why": "unknown type",
+  "json": {
+   "type": "teleported",
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "attemptId": "00000000-0000-0000-0000-000000000008",
+   "sequence": 7
+  }
+ },
+ {
+  "document": "event",
+  "why": "missing type",
+  "json": {
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "attemptId": "00000000-0000-0000-0000-000000000008",
+   "sequence": 7
+  }
+ },
+ {
+  "document": "event",
+  "why": "later schema version",
+  "json": {
+   "type": "suspended",
+   "schemaVersion": 2,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "attemptId": "00000000-0000-0000-0000-000000000008",
+   "sequence": 7
+  }
+ },
+ {
+  "document": "event",
+  "why": "missing sequence",
+  "json": {
+   "type": "suspended",
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "attemptId": "00000000-0000-0000-0000-000000000008"
+  }
+ },
+ {
+  "document": "event",
+  "why": "fractional sequence",
+  "json": {
+   "type": "suspended",
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "attemptId": "00000000-0000-0000-0000-000000000008",
+   "sequence": 1.5
+  }
+ },
+ {
+  "document": "event",
+  "why": "property of another event",
+  "json": {
+   "type": "suspended",
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "attemptId": "00000000-0000-0000-0000-000000000008",
+   "sequence": 7,
+   "activityId": "00000000-0000-0000-0000-000000000006"
+  }
+ },
+ {
+  "document": "event",
+  "why": "unknown success",
+  "json": {
+   "type": "successChanged",
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "attemptId": "00000000-0000-0000-0000-000000000008",
+   "sequence": 6,
+   "success": "Passed"
+  }
+ },
+ {
+  "document": "event",
+  "why": "null answer",
+  "json": {
+   "type": "answersSubmitted",
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "attemptId": "00000000-0000-0000-0000-000000000008",
+   "sequence": 3,
+   "submission": 1,
+   "answers": [
+    null
+   ]
+  }
+ },
+ {
+  "document": "state",
+  "why": "unknown completion",
+  "json": {
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "attemptId": "00000000-0000-0000-0000-000000000008",
+   "sequence": 7,
+   "bookmark": {
+    "pageId": "00000000-0000-0000-0000-000000000002",
+    "nodeId": "00000000-0000-0000-0000-000000000006"
+   },
+   "completion": "done",
+   "success": "passed",
+   "completedActivities": [
+    "00000000-0000-0000-0000-000000000006"
+   ],
+   "responses": [
+    {
+     "activityId": "00000000-0000-0000-0000-000000000006",
+     "selected": [
+      0
+     ]
+    }
+   ],
+   "submissions": 1,
+   "bestPercent": 100,
+   "moduleStates": [
+    {
+     "activityId": "00000000-0000-0000-0000-000000000005",
+     "schemaVersion": 1,
+     "data": {
+      "open": true
+     }
+    }
+   ]
+  }
+ },
+ {
+  "document": "state",
+  "why": "learner identity",
+  "json": {
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "attemptId": "00000000-0000-0000-0000-000000000008",
+   "sequence": 7,
+   "bookmark": {
+    "pageId": "00000000-0000-0000-0000-000000000002",
+    "nodeId": "00000000-0000-0000-0000-000000000006"
+   },
+   "completion": "completed",
+   "success": "passed",
+   "completedActivities": [
+    "00000000-0000-0000-0000-000000000006"
+   ],
+   "responses": [
+    {
+     "activityId": "00000000-0000-0000-0000-000000000006",
+     "selected": [
+      0
+     ]
+    }
+   ],
+   "submissions": 1,
+   "bestPercent": 100,
+   "moduleStates": [
+    {
+     "activityId": "00000000-0000-0000-0000-000000000005",
+     "schemaVersion": 1,
+     "data": {
+      "open": true
+     }
+    }
+   ],
+   "learnerName": "x"
+  }
+ },
+ {
+  "document": "state",
+  "why": "missing bookmark property",
+  "json": {
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "attemptId": "00000000-0000-0000-0000-000000000008",
+   "sequence": 7,
+   "completion": "completed",
+   "success": "passed",
+   "completedActivities": [
+    "00000000-0000-0000-0000-000000000006"
+   ],
+   "responses": [
+    {
+     "activityId": "00000000-0000-0000-0000-000000000006",
+     "selected": [
+      0
+     ]
+    }
+   ],
+   "submissions": 1,
+   "bestPercent": 100,
+   "moduleStates": [
+    {
+     "activityId": "00000000-0000-0000-0000-000000000005",
+     "schemaVersion": 1,
+     "data": {
+      "open": true
+     }
+    }
+   ]
+  }
+ },
+ {
+  "document": "state",
+  "why": "bookmark without a page",
+  "json": {
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "attemptId": "00000000-0000-0000-0000-000000000008",
+   "sequence": 7,
+   "bookmark": {
+    "pageId": null,
+    "nodeId": "00000000-0000-0000-0000-000000000006"
+   },
+   "completion": "completed",
+   "success": "passed",
+   "completedActivities": [
+    "00000000-0000-0000-0000-000000000006"
+   ],
+   "responses": [
+    {
+     "activityId": "00000000-0000-0000-0000-000000000006",
+     "selected": [
+      0
+     ]
+    }
+   ],
+   "submissions": 1,
+   "bestPercent": 100,
+   "moduleStates": [
+    {
+     "activityId": "00000000-0000-0000-0000-000000000005",
+     "schemaVersion": 1,
+     "data": {
+      "open": true
+     }
+    }
+   ]
+  }
+ },
+ {
+  "document": "message",
+  "why": "unknown type",
+  "json": {
+   "type": "hostCommand",
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7
+  }
+ },
+ {
+  "document": "message",
+  "why": "editor property",
+  "json": {
+   "type": "ready",
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "projectPath": "D:\\Course.enlight"
+  }
+ },
+ {
+  "document": "message",
+  "why": "event from a stale revision",
+  "json": {
+   "type": "event",
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 6,
+   "event": {
+    "type": "locationChanged",
+    "schemaVersion": 1,
+    "courseId": "00000000-0000-0000-0000-000000000001",
+    "revision": 7,
+    "attemptId": "00000000-0000-0000-0000-000000000008",
+    "sequence": 1,
+    "bookmark": {
+     "pageId": "00000000-0000-0000-0000-000000000002",
+     "nodeId": "00000000-0000-0000-0000-000000000006"
+    }
+   }
+  }
+ },
+ {
+  "document": "message",
+  "why": "state for another course",
+  "json": {
+   "type": "start",
+   "schemaVersion": 1,
+   "courseId": "00000000-0000-0000-0000-000000000001",
+   "revision": 7,
+   "course": {
+    "schemaVersion": 1,
+    "courseId": "00000000-0000-0000-0000-000000000001",
+    "revision": 7,
+    "title": "Warehouse induction",
+    "nodes": [
+     {
+      "id": "00000000-0000-0000-0000-000000000002",
+      "parentId": "00000000-0000-0000-0000-000000000001",
+      "kind": "page",
+      "title": "Marked walkways",
+      "readingOrder": 0,
+      "prerequisites": [],
+      "links": [],
+      "assetIds": [],
+      "activity": null
+     },
+     {
+      "id": "00000000-0000-0000-0000-000000000003",
+      "parentId": "00000000-0000-0000-0000-000000000002",
+      "kind": "article",
+      "title": "Walkways",
+      "readingOrder": 0,
+      "prerequisites": [],
+      "links": [],
+      "assetIds": [],
+      "activity": null
+     },
+     {
+      "id": "00000000-0000-0000-0000-000000000004",
+      "parentId": "00000000-0000-0000-0000-000000000003",
+      "kind": "block",
+      "title": "Route",
+      "readingOrder": 0,
+      "prerequisites": [],
+      "links": [],
+      "assetIds": [],
+      "activity": null
+     },
+     {
+      "id": "00000000-0000-0000-0000-000000000005",
+      "parentId": "00000000-0000-0000-0000-000000000004",
+      "kind": "component",
+      "title": "Text",
+      "readingOrder": 0,
+      "prerequisites": [],
+      "links": [],
+      "assetIds": [
+       "00000000-0000-0000-0000-000000000007"
+      ],
+      "activity": {
+       "moduleId": "org.enlight.text",
+       "schemaVersion": 1,
+       "required": false,
+       "trigger": "view",
+       "data": {
+        "text": "Stay inside the marked route.",
+        "summary": "What if it is blocked?",
+        "detail": "Stop and report it. مرحبا"
+       }
+      }
+     },
+     {
+      "id": "00000000-0000-0000-0000-000000000006",
+      "parentId": "00000000-0000-0000-0000-000000000004",
+      "kind": "component",
+      "title": "Walkway check",
+      "readingOrder": 1,
+      "prerequisites": [],
+      "links": [],
+      "assetIds": [],
+      "activity": {
+       "moduleId": "org.enlight.quiz",
+       "schemaVersion": 1,
+       "required": true,
+       "trigger": "submit",
+       "data": {
+        "question": "The route is blocked. What do you do?",
+        "choices": [
+         "Stop and report it",
+         "Use the vehicle lane"
+        ],
+        "correct": [
+         0
+        ]
+       }
+      }
+     }
+    ],
+    "assets": [
+     {
+      "id": "00000000-0000-0000-0000-000000000007",
+      "path": "assets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mediaType": "image/png"
+     }
+    ],
+    "assessment": {
+     "questions": [
+      "00000000-0000-0000-0000-000000000006"
+     ],
+     "passPercent": 80,
+     "maxSubmissions": 2
+    }
+   },
+   "state": {
+    "schemaVersion": 1,
+    "courseId": "00000000-0000-0000-0000-000000000099",
+    "revision": 7,
+    "attemptId": "00000000-0000-0000-0000-000000000008",
+    "sequence": 7,
+    "bookmark": {
+     "pageId": "00000000-0000-0000-0000-000000000002",
+     "nodeId": "00000000-0000-0000-0000-000000000006"
+    },
+    "completion": "completed",
+    "success": "passed",
+    "completedActivities": [
+     "00000000-0000-0000-0000-000000000006"
+    ],
+    "responses": [
+     {
+      "activityId": "00000000-0000-0000-0000-000000000006",
+      "selected": [
+       0
+      ]
+     }
+    ],
+    "submissions": 1,
+    "bestPercent": 100,
+    "moduleStates": [
+     {
+      "activityId": "00000000-0000-0000-0000-000000000005",
+      "schemaVersion": 1,
+      "data": {
+       "open": true
+      }
+     }
+    ]
+   }
+  }
+ }
+]

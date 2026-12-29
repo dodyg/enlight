@@ -1,0 +1,93 @@
+[
+ {
+  "type": "locationChanged",
+  "schemaVersion": 1,
+  "courseId": "00000000-0000-0000-0000-000000000001",
+  "revision": 7,
+  "attemptId": "00000000-0000-0000-0000-000000000008",
+  "sequence": 1,
+  "bookmark": {
+   "pageId": "00000000-0000-0000-0000-000000000002",
+   "nodeId": "00000000-0000-0000-0000-000000000006"
+  }
+ },
+ {
+  "type": "activityCompleted",
+  "schemaVersion": 1,
+  "courseId": "00000000-0000-0000-0000-000000000001",
+  "revision": 7,
+  "attemptId": "00000000-0000-0000-0000-000000000008",
+  "sequence": 2,
+  "activityId": "00000000-0000-0000-0000-000000000006"
+ },
+ {
+  "type": "answersSubmitted",
+  "schemaVersion": 1,
+  "courseId": "00000000-0000-0000-0000-000000000001",
+  "revision": 7,
+  "attemptId": "00000000-0000-0000-0000-000000000008",
+  "sequence": 3,
+  "submission": 1,
+  "answers": [
+   {
+    "activityId": "00000000-0000-0000-0000-000000000006",
+    "selected": [
+     0
+    ],
+    "correct": true
+   }
+  ]
+ },
+ {
+  "type": "scoreChanged",
+  "schemaVersion": 1,
+  "courseId": "00000000-0000-0000-0000-000000000001",
+  "revision": 7,
+  "attemptId": "00000000-0000-0000-0000-000000000008",
+  "sequence": 4,
+  "percent": 66.66666666666667,
+  "bestPercent": 100
+ },
+ {
+  "type": "completionChanged",
+  "schemaVersion": 1,
+  "courseId": "00000000-0000-0000-0000-000000000001",
+  "revision": 7,
+  "attemptId": "00000000-0000-0000-0000-000000000008",
+  "sequence": 5,
+  "completion": "completed"
+ },
+ {
+  "type": "successChanged",
+  "schemaVersion": 1,
+  "courseId": "00000000-0000-0000-0000-000000000001",
+  "revision": 7,
+  "attemptId": "00000000-0000-0000-0000-000000000008",
+  "sequence": 6,
+  "success": "passed"
+ },
+ {
+  "type": "suspended",
+  "schemaVersion": 1,
+  "courseId": "00000000-0000-0000-0000-000000000001",
+  "revision": 7,
+  "attemptId": "00000000-0000-0000-0000-000000000008",
+  "sequence": 7
+ },
+ {
+  "type": "resumed",
+  "schemaVersion": 1,
+  "courseId": "00000000-0000-0000-0000-000000000001",
+  "revision": 7,
+  "attemptId": "00000000-0000-0000-0000-000000000008",
+  "sequence": 8
+ },
+ {
+  "type": "exited",
+  "schemaVersion": 1,
+  "courseId": "00000000-0000-0000-0000-000000000001",
+  "revision": 7,
+  "attemptId": "00000000-0000-0000-0000-000000000008",
+  "sequence": 9
+ }
+]

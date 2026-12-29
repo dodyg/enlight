@@ -67,3 +67,6 @@ src/Larik.Desktop/CombinedProbe.cs | 024ebe27b036775dbf9db13654d05b2779f63ff9 | 
 src/Larik.Desktop/EditorBench.cs | de1510671c827ece4ca0119bbd6fed6be0d1c55b | F06 · Exercise real Goo text editing and verify retained input
 installer/Install.ps1 | b82e379cdb78deba6b5f53060738d1b4f1f7ad07 | F06 · Temporary per-user version directories without shortcuts
 installer/New-ReleaseManifest.ps1 | 69d1a2942565da45421c83dacef1bc8da7d62f77 | F06 · Local payload digest verification only. Signing remains R03.
+src/Larik.Protocol/Protocol.cs | 8ca7d2933138e26c5e102a305ddef2bb2583863c | L01 · Strict source-generated options in Contracts/Learner.cs, adds refusal of unknown and duplicate properties
+src/Larik.Contracts/Events.cs | 4ddc9034ed94370077ab985eefc3d164d3a29e9f | L01 · Discriminated record pattern only, learner events and messages in Contracts/Learner.cs
+tests/Larik.Tests/L03/SyncTests.cs | 3c0663722e82578ec11f926845ee6313aed3385e | L01 · Shared fixture comparison pattern only, L01/PlayerContractTests.cs and Player/test/contract.mjs

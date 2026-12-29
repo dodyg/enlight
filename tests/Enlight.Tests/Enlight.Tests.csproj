@@ -4,6 +4,9 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="../fixtures/player/*.json" CopyToOutputDirectory="PreserveNewest" LinkBase="fixtures/player" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../src/Enlight.Assets/Enlight.Assets.csproj" />
     <ProjectReference Include="../../src/Enlight.Desktop/Enlight.Desktop.csproj" />
     <ProjectReference Include="../../src/Enlight.Search/Enlight.Search.csproj" />
