@@ -8,6 +8,15 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        if (OperatingSystem.IsWindows() && args is ["probe-deployment", var directory, "timeout" or "missing"])
+        {
+            if (Directory.Exists(directory) && Directory.EnumerateFileSystemEntries(directory).Any())
+            {
+                Console.Error.WriteLine("Use a new or empty probe directory.");
+                return 2;
+            }
+            return Workspace.Run(true, Path.GetFullPath(directory), args[2] == "missing");
+        }
         if (OperatingSystem.IsWindows() && args is [] or ["preview"] or ["probe-preview"])
             return Workspace.Run(args is ["probe-preview"]);
         if (OperatingSystem.IsWindows() && args is ["probe-worker"])

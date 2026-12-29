@@ -30,6 +30,25 @@ internal static class WorkerProbe
         }
     }
 
+    public static bool CheckRecovery(bool missing)
+    {
+        if (missing)
+        {
+            if (File.Exists(Worker)) return false;
+            try { Exchange([], "'unexpected'"); }
+            catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException ||
+                e is System.ComponentModel.Win32Exception { NativeErrorCode: 2 or 3 })
+            {
+                return true;
+            }
+            return false;
+        }
+        if (Exchange([], "'ready'") != "ready") return false;
+        try { Exchange(["--hang"], "", 500); return false; }
+        catch (TimeoutException) { }
+        return Exchange([], "'recovered'") == "recovered";
+    }
+
     public static int Run()
     {
         if (Exchange([], "'lesson-' + (3 + 2)") != "lesson-5") return 10;

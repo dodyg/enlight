@@ -57,3 +57,8 @@ src/Larik.Storage/Archives.cs | 27a4f3b625b9711ad6157ce3c50e127818f1b285 | C05 �
 src/Larik.Storage/Intents.cs | baaafe100a14027d1f3bf9c7c0ff0f0e1d159cc7 | C04 · Storage/AssetFiles.cs, single-writer SQLite intent with staged originals
 src/Larik.Storage/Open.cs | dae479df322ff078ae189e6205808cf1f9b0915f | C04 · Storage/MappingRetry.cs, reused WAL mapping retry and narrowed lock retry
 src/Larik.Storage/StorageFiles.cs | 9f9fb863b6e9ba5f05b7cec6de1044503726d714 | C05 · Inventory records, SHA-256 and verified staging
+src/Larik.Desktop/Binder.cs | fed9885e3b69a8874b40eb4dccddd18c25de464b | F04 · Adapted accessible title input and submit handling in Workspace.cs
+src/Larik.Desktop/CombinedProbe.cs | 024ebe27b036775dbf9db13654d05b2779f63ff9 | F06 · Per-stage time and allocation evidence in a nonblocking window probe
+src/Larik.Desktop/EditorBench.cs | de1510671c827ece4ca0119bbd6fed6be0d1c55b | F06 · Exercise real Goo text editing and verify retained input
+installer/Install.ps1 | b82e379cdb78deba6b5f53060738d1b4f1f7ad07 | F06 · Temporary per-user version directories without shortcuts
+installer/New-ReleaseManifest.ps1 | 69d1a2942565da45421c83dacef1bc8da7d62f77 | F06 · Local payload digest verification only. Signing remains R03.

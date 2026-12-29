@@ -15,10 +15,11 @@ ComPtr<ICoreWebView2Controller> controller;
 ComPtr<ICoreWebView2> view;
 int status;
 int page;
+std::wstring heading = L"Safety equipment";
 bool initialized;
 bool returning;
 bool probing;
-double uiScale = 1.0;
+int testDpi;
 
 void ReturnToOutline() {
     SetFocus(parent);
@@ -28,7 +29,7 @@ void ReturnToOutline() {
 RECT PaneBounds() {
     RECT bounds{};
     GetClientRect(parent, &bounds);
-    bounds.left = MulDiv(static_cast<int>(280 * uiScale), GetDpiForWindow(parent), 96);
+    bounds.left = MulDiv(280, testDpi ? testDpi : GetDpiForWindow(parent), 96);
     return bounds;
 }
 
@@ -56,9 +57,19 @@ h1{font-size:clamp(2rem,5vw,3rem);line-height:1.12}
 details{background:white;padding:1.2em;border-left:4px solid #16806e;margin-top:2em}
 summary{cursor:pointer;font-weight:600}summary:focus-visible{outline:3px solid #126455}
 </style><main>)html";
+    html += page == 0 ? L"<small>LESSON 01 / 02</small>" : L"<small>LESSON 02 / 02</small>";
+    html += L"<h1>";
+    for (auto ch : heading) {
+        switch (ch) {
+            case L'&': html += L"&amp;"; break;
+            case L'<': html += L"&lt;"; break;
+            case L'>': html += L"&gt;"; break;
+            default: html += ch;
+        }
+    }
     html += page == 0 ?
-        L"<small>LESSON 01 / 02</small><h1>Safety equipment</h1><p>Check the signs at the warehouse entrance before you step onto the floor.</p><details><summary>What should I wear?</summary>Wear safety footwear and a high-visibility vest. Follow the posted requirements for each zone.</details>" :
-        L"<small>LESSON 02 / 02</small><h1>Marked walkways</h1><p>Stay inside the marked pedestrian route when moving between work areas.</p><details><summary>What if the route is blocked?</summary>Stop and report the obstruction. Use a designated alternative route.</details>";
+        L"</h1><p>Check the signs at the warehouse entrance before you step onto the floor.</p><details><summary>What should I wear?</summary>Wear safety footwear and a high-visibility vest. Follow the posted requirements for each zone.</details>" :
+        L"</h1><p>Stay inside the marked pedestrian route when moving between work areas.</p><details><summary>What if the route is blocked?</summary>Stop and report the obstruction. Use a designated alternative route.</details>";
     html += L"<p><small>F6 returns to the course outline.</small></p></main></html>";
     auto hr = view->NavigateToString(html.c_str());
     if (FAILED(hr)) status = hr;
@@ -124,9 +135,8 @@ HRESULT Ready(HRESULT hr, ICoreWebView2Controller* created) {
             auto request = view->CallDevToolsProtocolMethod(L"Accessibility.getFullAXTree", L"{}",
                 Callback<ICoreWebView2CallDevToolsProtocolMethodCompletedHandler>(
                     [](HRESULT result, LPCWSTR json) {
-                        const wchar_t* heading = page == 0 ? L"Safety equipment" : L"Marked walkways";
                         const wchar_t* disclosure = page == 0 ? L"What should I wear?" : L"What if the route is blocked?";
-                        if (SUCCEEDED(result) && json && wcsstr(json, heading) &&
+                        if (SUCCEEDED(result) && json && wcsstr(json, heading.c_str()) &&
                             wcsstr(json, disclosure) && wcsstr(json, L"\"heading\"") &&
                             wcsstr(json, L"\"expanded\"")) ProbeDisclosure();
                         else status = E_FAIL;
@@ -192,18 +202,79 @@ API HRESULT OpenPreview(HWND window, const wchar_t* profile, int probe) {
 }
 API int PreviewStatus() { return status; }
 API int TakeFocusReturn() { bool requested = returning; returning = false; return requested; }
-API int ProbeScale(double scale, int expectedLeft) {
-    if (!controller) return 0;
-    uiScale = scale;
-    Layout();
+API int ProbeScale(int dpi, int expectedLeft) {
+    if (!probing || !controller) return 0;
+    ComPtr<ICoreWebView2Controller3> scaling;
+    if (FAILED(controller.As(&scaling))) return 0;
+    if (dpi != testDpi) {
+        if (FAILED(scaling->put_ShouldDetectMonitorScaleChanges(FALSE)) ||
+            FAILED(scaling->put_RasterizationScale(dpi / 96.0))) return 0;
+        testDpi = dpi;
+        Layout();
+    }
+    double actualScale = 0;
+    if (FAILED(scaling->get_RasterizationScale(&actualScale)) || actualScale != dpi / 96.0) return 0;
     RECT actual{}, client{};
     GetClientRect(parent, &client);
     return SUCCEEDED(controller->get_Bounds(&actual)) &&
         abs(actual.left - expectedLeft) <= 1 &&
         actual.right == client.right && actual.bottom == client.bottom && actual.right > actual.left;
 }
-API void SelectPage(int index) { page = index; Render(); }
-API void FocusPreview() { if (controller) controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_NEXT); }
+// SDL 3.4.22 keyboard layout. Events stay on Goo's process-local queue.
+API int ProbeKey(int scan) {
+    if (!probing || !parent) return 0;
+    auto sdl = GetModuleHandleW(L"SDL3.dll");
+    if (!sdl) return 0;
+    auto list = reinterpret_cast<void** (*)(int*)>(GetProcAddress(sdl, "SDL_GetWindows"));
+    auto id = reinterpret_cast<UINT (*)(void*)>(GetProcAddress(sdl, "SDL_GetWindowID"));
+    auto release = reinterpret_cast<void (*)(void*)>(GetProcAddress(sdl, "SDL_free"));
+    auto push = reinterpret_cast<bool (*)(void*)>(GetProcAddress(sdl, "SDL_PushEvent"));
+    if (!list || !id || !release || !push) return 0;
+    int count = 0;
+    void** windows = list(&count);
+    if (!windows) return 0;
+    UINT target = count == 1 ? id(windows[0]) : 0;
+    release(windows);
+    if (!target) return 0;
+    struct KeyEvent {
+        UINT type, reserved;
+        UINT64 timestamp;
+        UINT window, keyboard, scancode, key;
+        USHORT modifiers, raw;
+        bool down, repeat;
+        BYTE unused[90];
+    };
+    static_assert(sizeof(KeyEvent) == 128);
+    for (UINT type : {0x300u, 0x301u}) {
+        KeyEvent e{};
+        e.type = type;
+        e.window = target;
+        e.scancode = scan;
+        e.key = scan == 40 ? 13 : 0x40000000u | scan;
+        e.down = type == 0x300;
+        if (!push(&e)) return 0;
+    }
+    return 1;
+}
+API void SelectPage(int index, const wchar_t* title) {
+    if (index < 0 || index > 1 || !title) return;
+    heading = title;
+    page = index;
+    Render();
+}
+API HRESULT ProbeTab() {
+    if (!probing || !view) return E_UNEXPECTED;
+    return view->CallDevToolsProtocolMethod(L"Input.dispatchKeyEvent",
+        LR"({"type":"rawKeyDown","key":"Tab","code":"Tab","windowsVirtualKeyCode":9})",
+        Callback<ICoreWebView2CallDevToolsProtocolMethodCompletedHandler>(
+            [](HRESULT hr, LPCWSTR) {
+                if (FAILED(hr)) status = hr;
+                return S_OK;
+            }).Get());
+}
+API HRESULT FocusPreview() {
+    return controller ? controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_NEXT) : E_UNEXPECTED;
+}
 API void ClosePreview() {
     if (parent) RemoveWindowSubclass(parent, Subclass, 1);
     parent = nullptr;

@@ -71,7 +71,20 @@ Follow [Larik's publishing plan](https://github.com/dodyg/larik/blob/3682178c654
 
 Use TypeScript compiled to local JavaScript, HTML and CSS for the shared player. This is an Enlight-specific addition. The editor owns the content model. The player owns learner-session behavior under D07. Generate or validate browser message types against versioned contracts and run shared grading fixtures against preview and delivery.
 
-Prototype a WebView2 surface inside the Goo workspace for the live canvas. Verify focus traversal, screen reader navigation, DPI changes, browser isolation and offline runtime availability in the published Native AOT build. If embedding fails, use a native block canvas with a separate local browser preview of the same player. Record any resulting A02 limitation before committing to the fallback. Never expose a general desktop command bridge to learner content.
+### F04 and F06 desktop decisions
+
+Use the embedded WebView2 surface inside Goo. The native shell owns the outline and title field. A small C++ bridge attaches the WebView2 controller to the Goo window, escapes edited titles before adding them to the HTML, blocks HTTP and HTTPS activity requests and restores focus on Tab or F6. The current pages are temporary fixtures. L01–L03 will supply the shared player. Never expose a general desktop command bridge to learner content.
+
+| Dependency | Development pin and distribution |
+| --- | --- |
+| Desktop | .NET SDK 11.0.101, win-x64 Native AOT, Goo 0.34.2, Goo.Widgets 0.25.0, R3 1.3.1. Ship SDL3 3.4.22 and the Goo rendering libraries with the executable. The test keyboard adapter targets that SDL event layout. |
+| Accessibility | Goo.Accessibility 0.34.2 provides AccessKit C 0.23.0. Include the native DLL and MIT notice. Require the UI Automation probe to see controls in both panes. |
+| WebView2 | Microsoft.Web.WebView2 SDK 1.0.4402.50. Link the loader statically into Enlight.Preview.dll and include the SDK notice. Use the installed Evergreen runtime, tested with 159.0.4402.78. For disconnected workstations, provision the runtime from an offline installer before launch. No runtime download from the editor. Validate clean machine provisioning at R03. |
+| Worker | Self-contained single-file .NET process with Jint 4.18.2. Keep the executable under scripts, outside the AOT image. Each invocation uses a fresh AppContainer-confined process with a 256 MiB job limit and no child processes. |
+
+The feasibility protocol sends one UTF-8 script over standard input and closes the pipe. Input and string output are each limited to 4,096 UTF-16 code units. Jint allows 10,000 statements, recursion depth 32, a 4,000,000-byte interpreter memory budget and a one-second execution timeout. The host bounds the exchange to ten seconds and kills the job on timeout. The deliberate hang fixture uses 500 ms. The shell stays available if the worker cannot launch. H03 must introduce the versioned broker protocol before installing external code.
+
+See [preview observations](../evidence/F04/result.md) and [deployment evidence](../evidence/F06/result.md) for verification scope. These are prototype pins. Shipping qualification remains open.
 
 ## 6. Implementation order and evidence
 

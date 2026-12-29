@@ -1,0 +1,109 @@
+using System.Diagnostics;
+using System.Runtime.Versioning;
+using Goo;
+
+internal sealed partial class Workspace
+{
+    // Larik's combined probe, advanced on the UI dispatcher so WebView2 keeps pumping.
+    [SupportedOSPlatform("windows")]
+    private sealed class CombinedProbe(bool deployment, bool missingWorker)
+    {
+        private readonly Stopwatch elapsed = Stopwatch.StartNew();
+        private Task<bool>? worker;
+        private Task<int>? reader;
+        private int dpi = 96;
+        // SDL scancodes (USB HID keyboard usage IDs).
+        private const int Up = 82, Down = 81, F2 = 59, F6 = 63, Enter = 40;
+        private long allocated = GC.GetTotalAllocatedBytes();
+        private const string Edited = "Safety & equipment";
+        public string Stage { get; private set; } = "initial preview";
+
+        private int Next(string stage)
+        {
+            var now = GC.GetTotalAllocatedBytes();
+            Console.WriteLine($"passed {Stage} ms={elapsed.ElapsedMilliseconds} allocated={now - allocated}");
+            allocated = now;
+            elapsed.Restart();
+            Stage = stage;
+            return 0;
+        }
+
+        internal int Advance(Window window, Workspace root)
+        {
+            if (ProbeScale(dpi, (int)Math.Round(window.PixelScale * 280)) == 0) return -1;
+            switch (Stage)
+            {
+                case "initial preview":
+                    return Next("Windows UI Automation");
+                case "Windows UI Automation":
+                    if (reader == null)
+                    {
+                        var handle = window.NativeHandle.Handle;
+                        reader = Task.Run(() => ProbeAccessibility(handle));
+                        return 0;
+                    }
+                    if (!reader.IsCompleted) return 0;
+                    if (reader.Result != 63)
+                    {
+                        if (elapsed.ElapsedMilliseconds < 3000) { reader = null; return 0; }
+                        Console.WriteLine($"UIA control mask {reader.Result}, expected 63");
+                        return -11;
+                    }
+                    dpi = 144;
+                    window.UiScale *= 1.5;
+                    window.Size = new LayoutSize(860, 540);
+                    if (ProbeKey(Down) == 0) return -2;
+                    return Next("second lesson at 150%");
+                case "second lesson at 150%":
+                    if (root.selection != 1) return -2;
+                    if (ProbeKey(Up) == 0) return -3;
+                    return Next("first lesson");
+                case "first lesson":
+                    if (root.selection != 0) return -3;
+                    if (ProbeKey(F6) == 0) return -4;
+                    return Next("preview focus");
+                case "preview focus":
+                    if (root.previewTransfers == 0) return 0;
+                    if (ProbeTab() < 0) return -4;
+                    return Next("tab to outline");
+                case "tab to outline":
+                    if (root.focusReturns == 0 || !root.topics[0].IsFocused) return 0;
+                    if (!deployment) { Next("done"); return 1; }
+                    if (ProbeKey(F2) == 0) return -5;
+                    return Next("editor focus");
+                case "editor focus":
+                    if (!root.titleBox.IsFocused || !window.Input.EditsText) return 0;
+                    window.Input.SetSelection(0, root.draft.Length);
+                    window.Input.Execute(TextCommand.Insert(Edited));
+                    return Next("text input");
+                case "text input":
+                    if (root.draft != Edited) return -5;
+                    if (ProbeKey(Enter) == 0) return -6;
+                    return Next("edited preview");
+                case "edited preview":
+                    if (root.titles[0] != Edited) return -6;
+                    worker = Task.Run(() => WorkerProbe.CheckRecovery(missingWorker));
+                    return Next(missingWorker ? "worker unavailable" : "worker timeout and restart");
+                case "worker unavailable":
+                case "worker timeout and restart":
+                    if (!worker!.IsCompleted) return 0;
+                    if (!worker.IsCompletedSuccessfully || !worker.Result)
+                    {
+                        Console.Error.WriteLine(worker.Exception?.GetBaseException().GetType().Name);
+                        return -7;
+                    }
+                    if (ProbeKey(Down) == 0) return -8;
+                    return Next("navigation after worker failure");
+                case "navigation after worker failure":
+                    if (root.selection != 1) return -8;
+                    if (ProbeKey(Up) == 0) return -9;
+                    return Next("retained edit after worker failure");
+                case "retained edit after worker failure":
+                    if (root.selection != 0 || root.draft != Edited) return -9;
+                    Next("done");
+                    return 1;
+                default: return -10;
+            }
+        }
+    }
+}

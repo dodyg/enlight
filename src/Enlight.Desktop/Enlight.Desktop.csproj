@@ -10,6 +10,7 @@
   <ItemGroup>
     <ProjectReference Include="../Enlight.Core/Enlight.Core.fsproj" />
     <PackageReference Include="Goo" />
+    <PackageReference Include="Goo.Accessibility" GeneratePathProperty="true" />
     <PackageReference Include="Goo.Widgets" />
     <PackageReference Include="Microsoft.Web.WebView2" ExcludeAssets="all" GeneratePathProperty="true" />
     <ProjectReference Include="../Enlight.Reactive/Enlight.Reactive.csproj" />
