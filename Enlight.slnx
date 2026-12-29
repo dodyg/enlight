@@ -10,6 +10,8 @@
     <Project Path="src/Enlight.Scripting.Hosting/Enlight.Scripting.Hosting.csproj" />
     <Project Path="src/Enlight.Scripting.Worker/Enlight.Scripting.Worker.csproj" />
     <Project Path="src/Enlight.Desktop/Enlight.Desktop.csproj" />
+    <Project Path="src/Enlight.Plugin.Abstractions/Enlight.Plugin.Abstractions.csproj" />
+    <Project Path="src/Enlight.Plugin.Hosting/Enlight.Plugin.Hosting.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Enlight.FaultHost/Enlight.FaultHost.csproj" />

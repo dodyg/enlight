@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Enlight plugin manifest, version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifestVersion", "id", "name", "publisher", "license", "version", "hostApi"],
+  "properties": {
+    "manifestVersion": { "const": 1 },
+    "id": { "$ref": "#/$defs/id" },
+    "name": { "$ref": "#/$defs/line" },
+    "publisher": { "$ref": "#/$defs/line" },
+    "license": { "$ref": "#/$defs/line" },
+    "version": { "type": "string", "description": "Semantic version 2.0.0." },
+    "hostApi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max"],
+      "properties": { "min": { "type": "integer", "minimum": 1 }, "max": { "type": "integer", "minimum": 1 } }
+    },
+    "optional": { "type": "boolean", "default": false, "description": "Left out in safe mode." },
+    "contributes": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "id", "title"],
+        "properties": {
+          "kind": { "enum": ["Command", "Field", "Validator", "Activity", "Theme", "Navigation", "Publisher"] },
+          "id": { "$ref": "#/$defs/id", "description": "The module ID, or the module ID followed by dot-separated names. An activity uses the module ID." },
+          "title": { "$ref": "#/$defs/line" },
+          "shortcut": { "type": ["string", "null"], "maxLength": 40, "description": "Commands only." }
+        }
+      }
+    },
+    "help": {
+      "type": "array",
+      "maxItems": 20,
+      "description": "Titles differ from each other.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "markdown"],
+        "properties": {
+          "title": { "$ref": "#/$defs/line" },
+          "markdown": { "type": "string", "minLength": 1, "maxLength": 50000 }
+        }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "editor": { "type": ["string", "null"] }, "player": { "type": ["string", "null"] } }
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "version"],
+        "properties": { "id": { "$ref": "#/$defs/id" }, "version": { "$ref": "#/$defs/line" } }
+      }
+    },
+    "conflicts": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+    "permissions": { "type": "array", "items": { "$ref": "#/$defs/line" } },
+    "targets": { "type": "array", "items": { "$ref": "#/$defs/line" } },
+    "dataSchemaVersion": { "type": "integer", "minimum": 0 },
+    "migrations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "to"],
+        "properties": { "from": { "type": "integer", "minimum": 1 }, "to": { "type": "integer", "minimum": 2 } }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "maxLength": 100, "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*){2,}$" },
+    "line": { "type": "string", "minLength": 1, "maxLength": 80 }
+  }
+}

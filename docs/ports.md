@@ -67,3 +67,9 @@ src/Larik.Desktop/CombinedProbe.cs | 024ebe27b036775dbf9db13654d05b2779f63ff9 | 
 src/Larik.Desktop/EditorBench.cs | de1510671c827ece4ca0119bbd6fed6be0d1c55b | F06 · Exercise real Goo text editing and verify retained input
 installer/Install.ps1 | b82e379cdb78deba6b5f53060738d1b4f1f7ad07 | F06 · Temporary per-user version directories without shortcuts
 installer/New-ReleaseManifest.ps1 | 69d1a2942565da45421c83dacef1bc8da7d62f77 | F06 · Local payload digest verification only. Signing remains R03.
+src/Larik.Plugin.Abstractions/Larik.Plugin.Abstractions.csproj | 35e3d8428b7cfcc172d63391c605ca228f0e4703 | H01 · Plugin.Abstractions project, adds the Contracts reference
+src/Larik.Plugin.Abstractions/Modules.cs | 2800c577f4f335ff65f674386922095245cc8912 | H01 · HelpTopic unchanged. API level, command, field, context and plugin contracts adapted to declared contributions, new validator, activity, theme, navigation and publisher kinds. Manuscript contributions, events, settings and extension data left out
+src/Larik.Plugin.Hosting/Larik.Plugin.Hosting.csproj | 22afa1d705c7163f127c9194a8275741b593aad1 | H01 · Enlight project names
+src/Larik.Plugin.Hosting/HelpRules.cs | e9d95e5d61090219c0a0112fe28c55c8b6d0fa25 | H01 · Namespace change only
+src/Larik.Plugin.Hosting/PluginHost.cs | 188dda17c7d76a1dd7971d7e2c54c19e139138f3 | H01 · Atomic registration, limits, failure record and release over a bundled registry. Manifest checks and name reservation before module code runs. Listeners, settings and data access left out
+tests/Larik.Tests/D11/PluginTests.cs | 379564d1b23ade42e09633f19f918422d25c5f4d | H01 · Registration, help, API range, safe mode, time limit and failure cases rewritten in H01/PluginTests.cs

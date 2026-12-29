@@ -15,5 +15,6 @@
     <ProjectReference Include="../../src/Enlight.Core/Enlight.Core.fsproj" />
     <ProjectReference Include="../../src/Enlight.Application/Enlight.Application.csproj" />
     <ProjectReference Include="../../src/Enlight.Storage/Enlight.Storage.csproj" />
+    <ProjectReference Include="../../src/Enlight.Plugin.Hosting/Enlight.Plugin.Hosting.csproj" />
   </ItemGroup>
 </Project>
