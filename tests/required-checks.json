@@ -37,7 +37,12 @@
     "Enlight.Tests.H01.PluginTests.Safe_mode_leaves_optional_modules_off",
     "Enlight.Tests.H01.PluginTests.A_module_that_does_not_start_or_come_back_in_time_is_dropped",
     "Enlight.Tests.H01.PluginTests.Failures_in_a_row_turn_a_module_off_and_a_success_between_them_does_not",
-    "Enlight.Tests.H01.PluginTests.A_manifest_is_read_strictly_and_matches_its_schema"
+    "Enlight.Tests.H01.PluginTests.A_manifest_is_read_strictly_and_matches_its_schema",
+    "Enlight.Tests.H02.PackageTests.Only_packages_with_matching_checksums_and_a_trusted_signature_are_discovered",
+    "Enlight.Tests.H02.PackageTests.Cycles_conflicts_and_missing_modules_are_refused_with_a_trace",
+    "Enlight.Tests.H02.PackageTests.Dependencies_start_first_and_dependents_stop_first",
+    "Enlight.Tests.H02.PackageTests.Two_courses_load_their_own_pinned_versions",
+    "Enlight.Tests.H02.PackageTests.An_untrusted_archive_is_inspected_without_running_a_module"
   ],
   "proofs": {
     "Enlight.Proofs.RevisionSpecs::AcceptedRevisionAdvances(Int64)Boolean": "proved",

@@ -28,7 +28,7 @@ public sealed partial class Project
         Write(tx, "DELETE FROM module_pin");
         foreach (var pin in values)
         {
-            if (string.IsNullOrWhiteSpace(pin.ModuleId) || !Version.TryParse(pin.Version, out _) ||
+            if (string.IsNullOrWhiteSpace(pin.ModuleId) || !PinVersion().IsMatch(pin.Version) ||
                 pin.Sha256.Length != 64 || !pin.Sha256.All(char.IsAsciiHexDigitLower))
                 throw new InvalidDataException("Invalid module resolution.");
             Write(tx, "INSERT INTO module_pin VALUES($id,$version,$hash,$enabled)",
@@ -36,6 +36,10 @@ public sealed partial class Project
         }
         tx.Commit();
     }
+
+    // Modules use semantic versions, prereleases included.
+    [System.Text.RegularExpressions.GeneratedRegex(@"\A[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?\z")]
+    private static partial System.Text.RegularExpressions.Regex PinVersion();
 
     private static string Digest(string file)
     {

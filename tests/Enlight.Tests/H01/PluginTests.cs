@@ -168,7 +168,7 @@ public sealed class PluginTests
                 Bundle(Manifest(inner, Declare(ContributionKind.Command, inner + ".run")), two),
                 Bundle(Manifest(keys, Declare(ContributionKind.Command, keys + ".run", "ctrl+k")), three),
                 Bundle(Manifest("dev.enlight.old") with { HostApi = new(2, 3) }, old),
-                Bundle(Manifest("dev.enlight.future") with { Dependencies = [new(first, "1.0.0")] }, future),
+                Bundle(Manifest("dev.enlight.future") with { Dependencies = [new(first, "2.0.0")] }, future),
             ],
             safeMode: false);
         await Assert.That(await host.ActivateAsync(first)).IsTrue();

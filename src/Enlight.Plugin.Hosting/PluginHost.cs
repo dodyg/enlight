@@ -14,7 +14,7 @@ public sealed record Registered<T>(string ModuleId, ContributionDeclaration Decl
 /// Activates the bundled modules. What a manifest says is checked before any code of its module runs.
 /// A module's registrations appear all together or not at all and a failure in it stays in it. None of
 /// its code runs on the caller's thread. A module that keeps failing or does not come back in time is
-/// turned off.
+/// turned off. A module starts only after the modules it needs and stops before them.
 /// </summary>
 public sealed class PluginHost : IAsyncDisposable
 {
@@ -70,7 +70,7 @@ public sealed class PluginHost : IAsyncDisposable
         }
     }
 
-    /// <summary>A module was turned off because it failed. Raised on any thread.</summary>
+    /// <summary>A module was turned off because it or one that it needs failed. Raised on any thread.</summary>
     public event Action<string>? TurnedOff;
 
     public IReadOnlyList<string> Active
@@ -134,12 +134,6 @@ public sealed class PluginHost : IAsyncDisposable
                 $"It needs API {manifest.HostApi.Min} to {manifest.HostApi.Max}; this is {PluginApi.Current}.");
         }
 
-        // Until H02 resolves them, a module that needs or excludes another is not started without that.
-        if (manifest.Dependencies.Length > 0 || manifest.Conflicts.Length > 0)
-        {
-            return Refuse(moduleId, "incompatible", "Dependencies and conflicts cannot be resolved yet.");
-        }
-
         if (safeMode && manifest.Optional)
         {
             return Refuse(moduleId, "safe-mode", "Optional modules are off in safe mode.");
@@ -153,6 +147,11 @@ public sealed class PluginHost : IAsyncDisposable
             if (conflict is not null)
             {
                 return Refuse(moduleId, "conflict", conflict);
+            }
+
+            if (Unmet(manifest) is { } unmet)
+            {
+                return Refuse(moduleId, "incompatible", unmet);
             }
 
             // Turned on again, it starts with a clean record.
@@ -178,6 +177,8 @@ public sealed class PluginHost : IAsyncDisposable
                 ?? Mismatch(manifest, added);
             lock (gate)
             {
+                // What it needs may have been turned off while it started.
+                problem ??= Unmet(manifest);
                 if (problem is null && !disposed)
                 {
                     modules.Add(moduleId, module);
@@ -271,18 +272,16 @@ public sealed class PluginHost : IAsyncDisposable
             "The command failed.").ConfigureAwait(false);
     }
 
+    /// <summary>Turns a module off, and before it every active module that needs it.</summary>
     public async Task DisableAsync(string moduleId)
     {
-        Module? module;
+        var taken = new List<Module>();
         lock (gate)
         {
-            if (!modules.Remove(moduleId, out module))
-            {
-                return;
-            }
+            Take(moduleId, taken);
         }
 
-        await ReleaseAsync(module).ConfigureAwait(false);
+        await ReleaseInTurnAsync(taken).ConfigureAwait(false);
     }
 
     public async ValueTask DisposeAsync()
@@ -292,8 +291,69 @@ public sealed class PluginHost : IAsyncDisposable
             disposed = true;
         }
 
-        // Together, so that several slow ones take no longer than one.
-        await Task.WhenAll(Active.Select(DisableAsync)).ConfigureAwait(false);
+        // Those that nothing needs go together, so that several slow ones take no longer than one.
+        while (true)
+        {
+            string[] free;
+            lock (gate)
+            {
+                free = [.. modules.Keys.Where(id => !modules.Values.Any(m => Needs(m.Manifest, id)))];
+            }
+
+            if (free.Length == 0)
+            {
+                return;
+            }
+
+            await Task.WhenAll(free.Select(DisableAsync)).ConfigureAwait(false);
+        }
+    }
+
+    private static bool Needs(PluginManifest manifest, string id) => manifest.Dependencies.Any(d => d.Id == id);
+
+    /// <summary>Removes a module and, ahead of it, those that need it. Called under the lock.</summary>
+    private void Take(string id, List<Module> taken)
+    {
+        if (!modules.ContainsKey(id))
+        {
+            return;
+        }
+
+        foreach (var dependent in modules.Values.Where(m => Needs(m.Manifest, id)).Select(m => m.Id).ToArray())
+        {
+            Take(dependent, taken);
+        }
+
+        if (modules.Remove(id, out var module))
+        {
+            taken.Add(module);
+        }
+    }
+
+    private async Task ReleaseInTurnAsync(IReadOnlyList<Module> taken)
+    {
+        foreach (var module in taken)
+        {
+            await ReleaseAsync(module).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>A module that it needs and that is not active, or one that excludes it. Called under the lock.</summary>
+    private string? Unmet(PluginManifest candidate)
+    {
+        foreach (var needed in candidate.Dependencies)
+        {
+            if (!modules.TryGetValue(needed.Id, out var active) ||
+                !ModuleVersions.Satisfies(active.Manifest.Version, needed.Version))
+            {
+                return $"It needs {needed.Id} {needed.Version}, which is not active.";
+            }
+        }
+
+        var excluded = modules.Values.Select(m => m.Manifest).Concat(starting.Values)
+            .FirstOrDefault(other => other.Id != candidate.Id &&
+                (candidate.Conflicts.Contains(other.Id) || other.Conflicts.Contains(candidate.Id)));
+        return excluded is null ? null : $"It and {excluded.Id} exclude each other.";
     }
 
     /// <summary>A name that an active or starting module has already, or null.</summary>
@@ -336,6 +396,7 @@ public sealed class PluginHost : IAsyncDisposable
 
     private void Fail(Module module, Contribution source, string category, string detail, bool off = false)
     {
+        var taken = new List<Module>();
         lock (gate)
         {
             Record(module.Id, category, detail);
@@ -345,11 +406,14 @@ public sealed class PluginHost : IAsyncDisposable
                 return;
             }
 
-            modules.Remove(module.Id);
+            Take(module.Id, taken);
         }
 
-        _ = ReleaseAsync(module);
-        TurnedOff?.Invoke(module.Id);
+        _ = ReleaseInTurnAsync(taken);
+        foreach (var stopped in taken)
+        {
+            TurnedOff?.Invoke(stopped.Id);
+        }
     }
 
     private void Record(string id, string category, string detail)

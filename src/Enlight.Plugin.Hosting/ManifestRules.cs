@@ -54,7 +54,7 @@ public static partial class ManifestRules
             return "The name, publisher and license are each one short line.";
         }
 
-        if (manifest.Version is null || !SemanticVersion().IsMatch(manifest.Version))
+        if (!ModuleVersions.IsVersion(manifest.Version))
         {
             return "The version is not a semantic version.";
         }
@@ -124,6 +124,18 @@ public static partial class ManifestRules
             return "A dependency or conflict does not name a module.";
         }
 
+        if (manifest.Dependencies.Any(d => !ModuleVersions.IsRequirement(d.Version)))
+        {
+            return "A dependency asks for an exact version or ^x.y.z.";
+        }
+
+        if (manifest.Dependencies.Any(d => d.Id == manifest.Id || manifest.Conflicts.Contains(d.Id)) ||
+            manifest.Conflicts.Contains(manifest.Id) ||
+            manifest.Dependencies.DistinctBy(d => d.Id).Count() < manifest.Dependencies.Length)
+        {
+            return "It names a dependency twice, needs what it excludes or names itself.";
+        }
+
         if (manifest.Permissions.Concat(manifest.Targets).Any(value => !IsLine(value)))
         {
             return "A permission or target is not one short line.";
@@ -154,7 +166,4 @@ public static partial class ManifestRules
 
     [GeneratedRegex(@"\A[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*){2,}\z")]
     private static partial Regex ReverseDomain();
-
-    [GeneratedRegex(@"\A(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?\z")]
-    private static partial Regex SemanticVersion();
 }
