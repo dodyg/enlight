@@ -57,7 +57,7 @@ internal sealed partial class Workspace : Cell
         {
             shown = launcher.Desk;
             Forget();
-            (managing, asked) = (false, null);
+            (managing, browsing, asked) = (false, false, null);
             ShowPreview(shown is null ? 0 : 1);
             Render();
         }
@@ -105,7 +105,8 @@ internal sealed partial class Workspace : Cell
         if (FocusPreview() >= 0) previewTransfers++;
     }
 
-    protected override Blob Build() => managing ? ModulesPage() : shown is { } desk ? Editor(desk) : Start();
+    protected override Blob Build() => managing ? ModulesPage()
+        : shown is { } desk ? browsing ? LibraryPage(desk) : Editor(desk) : Start();
 
     private Blob Start()
     {

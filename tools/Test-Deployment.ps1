@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $source = Join-Path (Split-Path $PSScriptRoot) "artifacts/$Rid"
 $payload = @(
     'Enlight.exe', 'Enlight.Preview.dll', 'SDL3.dll', 'e_sqlite3.dll',
-    'goo-accesskit-0.23.dll', 'AccessKit-LICENSE.txt',
+    'goo-accesskit-0.23.dll', 'AccessKit-LICENSE.txt', 'libSkiaSharp.dll', 'SkiaSharp-LICENSE.txt', 'SkiaSharp-NOTICES.txt',
     'goo-harfbuzz.dll', 'goo-harfbuzz-gpu.dll', 'Vulkan/Runtime/HarfBuzz-COPYING.txt',
     'WebView2-LICENSE.txt', 'scripts/Enlight.Scripting.Worker.exe'
 )

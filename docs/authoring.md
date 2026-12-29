@@ -26,3 +26,23 @@ Dragging a row's mark drops it before, after or into another row. Every such mov
 A field edit is pending until you leave the node, press Enter or Apply, make a structural change, or 15 seconds pass. Undo then takes back that edit and the structural change one at a time. A value that cannot be written, such as a question with one choice, is reported and not applied.
 
 Moving keeps a node's ID, so links and prerequisites still point to it. Undo selects what it brought back. Delete is refused for the last lesson, a graded question, and anything another node links to or waits for. Redo lasts until the next edit or until the course is closed.
+
+## Media library
+
+**Library** (beside **Modules**, or Ctrl+K) lists every file the course holds, what kind it is, how often it is used and on which lessons. A file has no name of its own and goes by the first component that shows it. Ctrl+K also inserts an image, audio or video straight from a file.
+
+- The same content is stored once. **Replace** gives a file new content of the same kind, and every component that shows it follows.
+- **Remove** of a file in use names the lessons and asks. Unlinking takes captions off their audio or video and removes a component with nothing else to show. Undo brings both back.
+- Images ask for alternative text unless marked decorative. Audio and video take a caption, a transcript and one WebVTT caption file.
+
+## Formatted text
+
+Text is stored as typed. The player shows `**bold**` and `*italic*`, makes a list of a block whose lines all start `- ` or `1. `, and starts a paragraph after a blank line. Nothing in it is read as HTML.
+
+## Block templates
+
+Select a block, or an article to take all its blocks, and save it from the library page. Templates live in this device's preferences folder, with their own copy of every file, and are searched by name and contents.
+
+Inserting makes an independent copy after the selected block: new IDs, links among the copied nodes pointed at the copies, and files stored once in the course. A link or prerequisite that pointed outside the selection is left out and listed for repair. A module the course cannot show is named before anything changes, and you can cancel. A damaged template changes nothing. Undo removes the inserted blocks but leaves their files in the library.
+
+There is no window control to create a link or prerequisite yet.

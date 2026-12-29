@@ -17,6 +17,11 @@ internal sealed class Launcher(string preferences, IPicker picker, ITimers timer
     public Recents Recent { get; } = new(preferences, time);
     public Desk? Desk { get; private set; }
 
+    public TemplateStore Templates { get; } = new(Path.Combine(preferences, "templates"));
+
+    public Task<string?> ChooseFileAsync(string title, string label, string extensions) =>
+        picker.OpenFileAsync(title, label, extensions);
+
     /// <summary>A release build takes signed packages only.</summary>
     public ModuleDesk Modules { get; } = new(preferences,
 #if DEBUG

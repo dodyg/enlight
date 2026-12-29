@@ -68,7 +68,12 @@
     "Enlight.Tests.U01.AuthoringTests.A_block_crosses_lessons_and_returns_with_its_identity_and_references",
     "Enlight.Tests.U01.AuthoringTests.Insert_duplicate_and_delete_are_undone_and_redone",
     "Enlight.Tests.U01.AuthoringTests.Typing_waits_and_is_undone_apart_from_the_structure",
-    "Enlight.Tests.U01.AuthoringTests.A_drag_places_a_node_and_unsafe_edits_are_refused"
+    "Enlight.Tests.U01.AuthoringTests.A_drag_places_a_node_and_unsafe_edits_are_refused",
+    "Enlight.Tests.U02.LibraryTests.A_shared_file_is_stored_once_replaced_everywhere_and_removed_only_when_unlinked",
+    "Enlight.Tests.U02.LibraryTests.Captions_transcripts_and_descriptions_reach_the_preview",
+    "Enlight.Tests.U02.LibraryTests.A_template_inserted_twice_makes_independent_copies_that_outlive_their_source",
+    "Enlight.Tests.U02.LibraryTests.A_missing_dependency_is_told_first_and_a_damaged_template_changes_nothing",
+    "Enlight.Tests.U02.LibraryTests.Formatted_text_becomes_lists_and_emphasis_and_never_markup"
   ],
   "proofs": {
     "Enlight.Proofs.RevisionSpecs::AcceptedRevisionAdvances(Int64)Boolean": "proved",

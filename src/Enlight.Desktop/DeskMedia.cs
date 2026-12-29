@@ -1,0 +1,152 @@
+using System.Text.Json;
+using Enlight.Assets;
+using Enlight.Contracts;
+using Microsoft.Data.Sqlite;
+
+/// <summary>One file in the course's library and the components that show it.</summary>
+internal sealed record LibraryItem(Asset Asset, CourseNode[] Uses)
+{
+    public string Kind => Asset.MediaType switch
+    {
+        "text/vtt" => "Captions",
+        "text/plain" => "Transcript",
+        var type => char.ToUpperInvariant(type[0]) + type[1..type.IndexOf('/')],
+    };
+
+    /// <summary>A file has no name of its own, so it goes by the first component that shows it.</summary>
+    public string Name => Uses is [var first, ..] ? first.Title : Asset.Sha256[..8];
+}
+
+/// <summary>The course's media: one stored file, shown by any number of components.</summary>
+internal sealed partial class Desk
+{
+    public LibraryItem[] Media =>
+        [.. course.Assets.Select(a => new LibraryItem(a, Enlight.Assets.Library.Uses(course, a.Id)))];
+
+    public Asset? FindAsset(Guid id) => course.Assets.FirstOrDefault(a => a.Id == id);
+
+    public static string? ModuleFor(string mediaType) => mediaType switch
+    {
+        _ when mediaType.StartsWith("image/", StringComparison.Ordinal) => LearnerContract.ImageModule,
+        _ when mediaType.StartsWith("audio/", StringComparison.Ordinal) => LearnerContract.AudioModule,
+        _ when mediaType.StartsWith("video/", StringComparison.Ordinal) => LearnerContract.VideoModule,
+        _ => null,
+    };
+
+    /// <summary>Copies a file into the course. The same content is stored once. Returns the asset's ID.</summary>
+    public Edited Import(string path) => Store(path, null);
+
+    /// <summary>Gives the asset a new file, which every component that shows it then uses.</summary>
+    public Edited Replace(Guid asset, string path) => Store(path, asset);
+
+    private Edited Store(string path, Guid? replace)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        try
+        {
+            var stored = Enlight.Assets.Library.Import(project!, path, replace);
+            redo.Clear();
+            return new(stored.Id, null);
+        }
+        catch (Exception error) when (Storage(error) || error is InvalidOperationException or ArgumentException)
+        {
+            return Edited.Refused(error.Message);
+        }
+        finally { Refresh(); }
+    }
+
+    /// <summary>A component that shows the asset, after the selection. An image starts with its name as its description.</summary>
+    public Edited InsertMedia(Guid asset, Guid selected, string name)
+    {
+        if (FindAsset(asset) is not { } file || ModuleFor(file.MediaType) is not { } module)
+            return Edited.Refused("Choose an image, audio or video file.");
+        var title = UsableTitle(name) ? name.Trim() : "Media";
+        var payload = module == LearnerContract.ImageModule
+            ? JsonSerializer.SerializeToUtf8Bytes(new ImageData(title, false, ""), LessonJson.Default.ImageData)
+            : JsonSerializer.SerializeToUtf8Bytes(new MediaData("", ""), LessonJson.Default.MediaData);
+        return InsertComponent(selected, title, new(module, 1, false, "view", payload), [asset]);
+    }
+
+    /// <summary>Attaches a caption file to audio or video in place of any it had, or takes it away.</summary>
+    public Edited SetCaptions(Guid component, Guid? captions)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        if (Find(component) is not { Activity.ModuleId: LearnerContract.AudioModule or LearnerContract.VideoModule } node)
+            return Edited.Refused("Only audio and video take captions.");
+        if (captions is { } id && FindAsset(id)?.MediaType != "text/vtt")
+            return Edited.Refused("Captions are a WebVTT (.vtt) file.");
+        var rest = node.AssetIds.Where(a => FindAsset(a)?.MediaType != "text/vtt");
+        return Apply(component, new EditNode(node with
+            { AssetIds = [.. rest, .. captions is { } added ? new[] { added } : []] }));
+    }
+
+    /// <summary>The lessons that show the asset.</summary>
+    public CourseNode[] LessonsShowing(Guid asset) => [.. Enlight.Assets.Library.Uses(course, asset)
+        .Select(n => PageOf(n.Id)).Distinct().Select(page => Find(page!.Value)!)];
+
+    /// <summary>
+    /// Takes a file out of the library. One in use needs <paramref name="unlink"/>: captions are taken off their
+    /// media, and a component that has nothing left to show is removed.
+    /// </summary>
+    public Edited RemoveMedia(Guid asset, bool unlink)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        if (FindAsset(asset) is null) return Edited.Refused("That file is not in the library.");
+        var uses = Enlight.Assets.Library.Uses(course, asset);
+        if (uses.Length > 0 && !unlink)
+            return Edited.Refused($"It is shown on {string.Join(", ", LessonsShowing(asset).Select(p => p.Title))}. "
+                + "Replace it, or unlink it.");
+        bool Primary(CourseNode node) => ModuleFor(FindAsset(asset)!.MediaType) == node.Activity?.ModuleId;
+        var gone = uses.Where(Primary).Select(n => n.Id).ToHashSet();
+        if (course.Nodes.Any(n => !gone.Contains(n.Id) && n.Links.Concat(n.Prerequisites).Any(gone.Contains)))
+            return Edited.Refused("Something links to a component that shows it, or waits for it.");
+        // Edits go first: a removal renumbers the components that follow it.
+        NodeEdit[] changes =
+        [
+            .. uses.Where(n => !gone.Contains(n.Id))
+                .Select(n => new EditNode(n with { AssetIds = [.. n.AssetIds.Where(a => a != asset)] })),
+            .. gone.Select(id => new DeleteNode(id)),
+            new RemoveAsset(asset),
+        ];
+        return Apply(asset, changes);
+    }
+
+    /// <summary>Adds a template's blocks as one change, after copying in the files the course does not have.</summary>
+    public Edited InsertBlocks(BlockTemplate template, Func<Asset, string> file, Guid selected)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        var line = Line(selected).ToArray();
+        var page = line.FirstOrDefault(n => n.Kind == NodeKind.Page);
+        var article = line.FirstOrDefault(n => n.Kind == NodeKind.Article)
+            ?? (page is null ? null : Children(page.Id).LastOrDefault());
+        if (article is null) return Edited.Refused("Select where it should go first.");
+        var assets = new Dictionary<Guid, Guid>();
+        foreach (var asset in template.Assets)
+        {
+            var stored = Import(file(asset));
+            if (stored.Node is not { } id) return stored;
+            assets[asset.Id] = id;
+        }
+        var ids = template.Nodes.ToDictionary(n => n.Id, _ => Guid.NewGuid());
+        var blocks = Children(article.Id);
+        var after = line.FirstOrDefault(n => n.Kind == NodeKind.Block);
+        var at = after is null ? blocks.Length : Array.FindIndex(blocks, n => n.Id == after.Id) + 1;
+        var changes = new List<NodeEdit>();
+        Guid? first = null;
+        foreach (var node in template.Nodes)
+        {
+            var block = node.Kind == NodeKind.Block;
+            var copy = node with
+            {
+                Id = ids[node.Id],
+                ParentId = block ? article.Id : ids[node.ParentId],
+                Links = [.. node.Links.Select(link => ids[link])],
+                Prerequisites = [.. node.Prerequisites.Select(wanted => ids[wanted])],
+                AssetIds = [.. node.AssetIds.Select(asset => assets[asset])],
+            };
+            changes.Add(new InsertNode(copy, block ? at++ : node.ReadingOrder));
+            first ??= copy.Id;
+        }
+        return Apply(first!.Value, [.. changes]);
+    }
+}

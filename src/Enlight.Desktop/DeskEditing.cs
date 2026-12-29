@@ -8,7 +8,8 @@ internal enum Place { Before, After, Into }
 
 /// <summary>What the inspector's fields hold for one node.</summary>
 internal sealed record Fields(string Title, string Text = "", string Summary = "", string Detail = "",
-    string Question = "", string Choices = "", string Correct = "");
+    string Question = "", string Choices = "", string Correct = "",
+    string Alt = "", bool Decorative = false, string Caption = "", string Transcript = "");
 
 /// <summary>What a structural edit did: the node to select, or why nothing changed.</summary>
 internal readonly record struct Edited(Guid? Node, string? Problem)
@@ -74,6 +75,12 @@ internal sealed partial class Desk
                         Question = quiz.Question, Choices = string.Join('\n', quiz.Choices),
                         Correct = string.Join(", ", quiz.Correct.Select(i => (i + 1).ToString(CultureInfo.InvariantCulture))),
                     };
+                case LearnerContract.ImageModule
+                    when JsonSerializer.Deserialize(node.Activity.Payload, LessonJson.Default.ImageData) is { } image:
+                    return fields with { Alt = image.Alt, Decorative = image.Decorative, Caption = image.Caption };
+                case LearnerContract.AudioModule or LearnerContract.VideoModule
+                    when JsonSerializer.Deserialize(node.Activity.Payload, LessonJson.Default.MediaData) is { } media:
+                    return fields with { Caption = media.Caption, Transcript = media.Transcript };
             }
         }
         catch (JsonException) { }
@@ -105,6 +112,16 @@ internal sealed partial class Desk
                 var quiz = new QuizQuestion(fields.Question, choices, correct);
                 return (node with { Activity = node.Activity with
                     { Payload = JsonSerializer.SerializeToUtf8Bytes(quiz, LessonJson.Default.QuizQuestion) } }, null);
+            case LearnerContract.ImageModule:
+                if (!fields.Decorative && string.IsNullOrWhiteSpace(fields.Alt))
+                    return (null, "Describe the image, or mark it decorative.");
+                var image = new ImageData(fields.Decorative ? "" : fields.Alt.Trim(), fields.Decorative, fields.Caption);
+                return (node with { Activity = node.Activity with
+                    { Payload = JsonSerializer.SerializeToUtf8Bytes(image, LessonJson.Default.ImageData) } }, null);
+            case LearnerContract.AudioModule or LearnerContract.VideoModule:
+                var media = new MediaData(fields.Caption, fields.Transcript);
+                return (node with { Activity = node.Activity with
+                    { Payload = JsonSerializer.SerializeToUtf8Bytes(media, LessonJson.Default.MediaData) } }, null);
             default:
                 return (node, null);
         }
@@ -175,6 +192,24 @@ internal sealed partial class Desk
                 return Edited.Refused("Select where it should go first.");
         }
         return Apply(made.Id, [.. changes]);
+    }
+
+    // At the end of the block the selection is in, or after the selected component.
+    private Edited InsertComponent(Guid selected, string title, Activity activity, Guid[] assets)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        var line = Line(selected).ToArray();
+        var page = line.FirstOrDefault(n => n.Kind == NodeKind.Page);
+        var article = line.FirstOrDefault(n => n.Kind == NodeKind.Article)
+            ?? (page is null ? null : Children(page.Id).LastOrDefault());
+        var block = line.FirstOrDefault(n => n.Kind == NodeKind.Block)
+            ?? (article is null ? null : Children(article.Id).LastOrDefault());
+        if (block is null) return Edited.Refused("Select where it should go first.");
+        var siblings = Children(block.Id);
+        var after = line.FirstOrDefault(n => n.Kind == NodeKind.Component);
+        var at = after is null ? siblings.Length : Array.FindIndex(siblings, n => n.Id == after.Id) + 1;
+        var node = new CourseNode(Guid.NewGuid(), block.Id, NodeKind.Component, title, at, [], [], assets, activity);
+        return Apply(node.Id, new InsertNode(node, at));
     }
 
     public Edited Duplicate(Guid id)

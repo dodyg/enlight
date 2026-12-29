@@ -72,7 +72,7 @@ internal sealed partial class Workspace
     // The preview is a native window laid over the canvas.
     private void Place(double scale)
     {
-        if (!canvas.IsMounted) return;
+        if (!canvas.IsMounted || browsing || managing) return;
         var box = canvas.BorderBox;
         var next = ((int)Math.Round(box.X * scale), (int)Math.Round(box.Y * scale),
             (int)Math.Round(box.Width * scale), (int)Math.Round(box.Height * scale));
@@ -281,7 +281,10 @@ internal sealed partial class Workspace
         column.Add(new Row(
             new ActionButton("Export", () => Run(launcher.ExportAsync), ButtonVariant.Outline),
             new ActionButton("Close course", Close, ButtonVariant.Outline)) { Gap = 8, FlexShrink = 0 });
-        column.Add(new ActionButton("Modules", () => { if (Apply()) ShowModules(true); }, ButtonVariant.Outline));
+        column.Add(new Row(
+            new ActionButton("Library", () => ShowLibrary(true), ButtonVariant.Outline),
+            new ActionButton("Modules", () => { if (Apply()) ShowModules(true); }, ButtonVariant.Outline))
+            { Gap = 8, FlexShrink = 0 });
         column.Add(new Column { FlexGrow = 1 });
         column.Add(new Text(shownStatus = desk.Status) { FontSize = 13 });
         column.Add(new Text(previewState) { FontSize = 12 });
@@ -299,6 +302,9 @@ internal sealed partial class Workspace
         {
             Templates.TextModule => "Text",
             Templates.QuizModule => "Question",
+            LearnerContract.ImageModule => "Image",
+            LearnerContract.AudioModule => "Audio",
+            LearnerContract.VideoModule => "Video",
             { } module => module,
             null => node.Kind.ToString(),
         }) { FontSize = 17 });
@@ -324,6 +330,8 @@ internal sealed partial class Workspace
             {
                 case Templates.TextModule:
                     column.Add(Area("Text", fields.Text, text => fields with { Text = text }));
+                    column.Add(new Text("**bold**, *italic*; lines starting “- ” or “1. ” make a list; a blank line "
+                        + "starts a paragraph.") { FontSize = 12 });
                     column.Add(Line("Disclosure heading", fields.Summary, text => fields with { Summary = text }));
                     column.Add(Area("Disclosure text", fields.Detail, text => fields with { Detail = text }));
                     break;
@@ -331,6 +339,25 @@ internal sealed partial class Workspace
                     column.Add(Area("Question", fields.Question, text => fields with { Question = text }));
                     column.Add(Area("Choices, one on each line", fields.Choices, text => fields with { Choices = text }));
                     column.Add(Line("Correct choice number", fields.Correct, text => fields with { Correct = text }));
+                    break;
+                case LearnerContract.ImageModule:
+                    column.Add(new Checkbox(fields.Decorative,
+                        value => { Type(fields with { Decorative = value }); Rebuild(); }, "Decorative, no description"));
+                    if (!fields.Decorative)
+                        column.Add(Area("Description (alternative text)", fields.Alt, text => fields with { Alt = text }));
+                    column.Add(Line("Caption", fields.Caption, text => fields with { Caption = text }));
+                    MediaButtons(column, node);
+                    break;
+                case LearnerContract.AudioModule or LearnerContract.VideoModule:
+                    column.Add(Line("Caption", fields.Caption, text => fields with { Caption = text }));
+                    column.Add(Area("Transcript", fields.Transcript, text => fields with { Transcript = text }));
+                    var captioned = node.AssetIds.Any(id => desk.FindAsset(id)?.MediaType == "text/vtt");
+                    column.Add(new Text(captioned ? "Captions attached." : "No captions.") { FontSize = 13 });
+                    column.Add(new ActionButton("Choose a caption file", ChooseCaptions, ButtonVariant.Outline));
+                    if (captioned)
+                        column.Add(new ActionButton("Remove captions",
+                            () => Act(d => d.SetCaptions(selected, null)), ButtonVariant.Outline));
+                    MediaButtons(column, node);
                     break;
             }
             column.Add(new ActionButton("Apply", Submit, ButtonVariant.Outline));
@@ -346,12 +373,23 @@ internal sealed partial class Workspace
         return new Column([.. column]) { Padding = 16, Gap = 10, FlexGrow = 1, OverflowY = Overflow.Scroll };
     }
 
+    private void MediaButtons(List<Blob> column, CourseNode node)
+    {
+        var shows = node.AssetIds.FirstOrDefault(id =>
+            shown?.FindAsset(id) is { } asset && Desk.ModuleFor(asset.MediaType) == node.Activity!.ModuleId);
+        if (shows != default)
+            column.Add(new ActionButton("Replace file everywhere", () => Choose("Choose the new file", MediaFiles,
+                path => Act(d => d.Replace(shows, path) is { Problem: { } why } ? global::Edited.Refused(why) : new(node.Id, null))),
+                ButtonVariant.Outline));
+    }
+
     private Blob Commands(Desk desk)
     {
         var commands = new Dictionary<string, (string Label, string Shortcut, Action Run)>
         {
             ["save"] = ("Save", "Ctrl+S", Save),
             ["preview"] = ("Focus preview", "F6", EnterPreview),
+            ["library"] = ("Open the library and templates", "", () => ShowLibrary(true)),
         };
         if (!desk.ReadOnly)
         {
@@ -360,6 +398,11 @@ internal sealed partial class Workspace
                 var name = kind == Insertable.Page ? "lesson" : kind.ToString().ToLowerInvariant();
                 commands[$"insert-{kind}"] = ($"Insert {name}", "", () => Act(d => d.Insert(kind, selected)));
             }
+            commands["image"] = ("Insert image…", "", () => InsertFile("an image", "png;jpg;jpeg;webp"));
+            commands["audio"] = ("Insert audio…", "", () => InsertFile("audio", "mp3;wav"));
+            commands["video"] = ("Insert video…", "", () => InsertFile("a video", "mp4"));
+            if (Selected is { Kind: NodeKind.Block or NodeKind.Article })
+                commands["template"] = ("Save as block template", "", () => ShowLibrary(true));
             commands["duplicate"] = ("Duplicate", "Ctrl+D", () => Act(d => d.Duplicate(selected)));
             commands["delete"] = ("Delete", "Del", () => Act(d => d.Delete(selected)));
             commands["up"] = ("Move up", "Alt+Up", () => Act(d => d.Shift(selected, -1)));

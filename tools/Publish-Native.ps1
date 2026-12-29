@@ -29,6 +29,12 @@ try {
     if ($LASTEXITCODE -or !$access) { throw "Goo.Accessibility unavailable" }
     Copy-Item "$access/LICENSE-MIT" "$output/AccessKit-LICENSE.txt"
     Copy-Item "$web/LICENSE.txt" "$output/WebView2-LICENSE.txt"
+    $skia = dotnet msbuild "$root/src/Enlight.Assets/Enlight.Assets.csproj" -getProperty:NuGetPackageRoot
+    if ($LASTEXITCODE -or !$skia) { throw "SkiaSharp package unavailable" }
+    $packages = [xml](Get-Content "$root/Directory.Packages.props")
+    $version = ($packages.Project.ItemGroup.PackageVersion | Where-Object Include -eq 'SkiaSharp.NativeAssets.Win32').Version
+    Copy-Item "$skia/skiasharp.nativeassets.win32/$version/LICENSE.txt" "$output/SkiaSharp-LICENSE.txt"
+    Copy-Item "$skia/skiasharp.nativeassets.win32/$version/THIRD-PARTY-NOTICES.txt" "$output/SkiaSharp-NOTICES.txt"
     # The preview serves the same player that a delivery package carries, from beside the executable.
     if (!(Test-Path "$root/src/Enlight.Player/node_modules")) { npm ci --prefix "$root/src/Enlight.Player"; if ($LASTEXITCODE) { exit $LASTEXITCODE } }
     npm run build --prefix "$root/src/Enlight.Player"

@@ -41,6 +41,8 @@ Bundled activity data, schema 1:
 | `org.enlight.image` | `alt`, `decorative`, `caption` |
 | `org.enlight.audio`, `org.enlight.video` | `caption`, `transcript` |
 
+A text module's `text` is plain text. A blank line starts a new block; a block whose lines all start `- `, or all `1. `, is a list; `**bold**` and `*italic*` are emphasis where the marks touch the words. The player builds elements from it and never reads it as HTML.
+
 Each module is one kind of activity, so each question type has its own module ID. Image, audio and video take their file from the node's `assetIds`, by media type. A `text/vtt` asset on an audio or video node is its captions.
 
 Answer keys are learner data. The player grades offline, so a learner who inspects the package can read them.

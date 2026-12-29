@@ -8,6 +8,8 @@ internal sealed record QuizQuestion(string Question, string[] Choices, int[] Cor
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(LessonText))]
 [JsonSerializable(typeof(QuizQuestion))]
+[JsonSerializable(typeof(ImageData))]
+[JsonSerializable(typeof(MediaData))]
 internal sealed partial class LessonJson : JsonSerializerContext;
 
 /// <summary>The blank course and the starter lessons. Each page gets its first article and block.</summary>

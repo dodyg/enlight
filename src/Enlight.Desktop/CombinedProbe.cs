@@ -23,6 +23,26 @@ internal sealed partial class Workspace
         using var copy = Project.Open(restored);
         if (!Bytes(copy).SequenceEqual(Bytes(original))) return 1;
         Console.WriteLine("passed reopen and archive restore");
+        return CheckLibrary(archive, scratch);
+    }
+
+    // The image decoder is a native library and templates are read back from JSON, so the published build proves both.
+    private static int CheckLibrary(string archive, string scratch)
+    {
+        var folder = Path.Combine(scratch, "library.enlight");
+        Project.Restore(archive, folder);
+        var picture = Path.Combine(scratch, "picture.png");
+        using (var bitmap = new SkiaSharp.SKBitmap(4, 4))
+        using (var data = bitmap.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100))
+            File.WriteAllBytes(picture, data.ToArray());
+        using var desk = Desk.Open(folder, new Enlight.Reactive.Timers(TimeProvider.System, new GooDispatcher()));
+        var page = desk.Pages[0].Id;
+        var block = desk.Children(desk.Children(page)[0].Id)[0].Id;
+        if (desk.Import(picture).Node is not { } asset || desk.InsertMedia(asset, block, "Picture").Node is null) return 1;
+        var store = new TemplateStore(Path.Combine(scratch, "templates"));
+        store.Save(desk, block, "Probe");
+        if (store.Insert(desk, store.List().Single(), page).Problem is not null || desk.Media.Single().Uses.Length != 2) return 1;
+        Console.WriteLine("passed media and block template");
         return 0;
     }
 

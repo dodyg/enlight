@@ -60,9 +60,20 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, attributes: Attr
 const button = (label: string, click: () => void, attributes: Attributes = {}) =>
     element('button', { type: 'button', click, ...attributes }, label);
 
-// Blank lines separate paragraphs. Each takes its own direction from its first strong character.
-const prose = (text: string) =>
-    text.split(/\n\s*\n/).filter(p => p.trim()).map(p => element('p', { dir: 'auto' }, p));
+// **bold** and *italic*, only where the marks hug the words, so "2 * 3 * 4" stays as typed.
+const marks = /(\*\*[^*\s](?:[^*]*[^*\s])?\*\*|\*[^*\s](?:[^*]*[^*\s])?\*)/;
+const inline = (text: string): (Node | string)[] => text.split(marks).map((part, at) => at % 2 === 0 ? part
+    : part.startsWith('**') ? element('strong', {}, part.slice(2, -2)) : element('em', {}, part.slice(1, -1)));
+
+// Blank lines separate paragraphs and lists. A block is a list when every line starts "- " or "1. ". Each
+// block and list item takes its own direction from its first strong character. Nothing is read as markup.
+const prose = (text: string): HTMLElement[] => text.split(/\n\s*\n/).filter(p => p.trim()).map(block => {
+    const lines = block.split('\n').filter(line => line.trim());
+    for (const [tag, start] of [['ul', /^\s*-\s+/], ['ol', /^\s*\d+[.)]\s+/]] as const)
+        if (lines.every(line => start.test(line)))
+            return element(tag, {}, ...lines.map(line => element('li', { dir: 'auto' }, ...inline(line.replace(start, '')))));
+    return element('p', { dir: 'auto' }, ...inline(block));
+});
 
 let players = 0;
 
