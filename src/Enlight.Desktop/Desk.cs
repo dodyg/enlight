@@ -8,7 +8,7 @@ using Microsoft.Data.Sqlite;
 /// One open course, writable or read-only. Every window control acts through here, so tests can drive
 /// the same actions without a window. All calls come from the window's thread.
 /// </summary>
-internal sealed class Desk : IDisposable
+internal sealed partial class Desk : IDisposable
 {
     private readonly Project? project;
     private readonly SaveCoordinator? saves;
@@ -77,11 +77,9 @@ internal sealed class Desk : IDisposable
     /// <summary>Holds what is in the title field, so that it is written within the recovery deadline.</summary>
     public void TypeTitle(Guid page, string typed)
     {
-        if (ReadOnly) return;
         var node = course.Nodes.Single(n => n.Id == page);
         var title = typed.Trim();
-        if (!UsableTitle(title) || title == node.Title) saves!.Discard();
-        else saves!.Edited(new(course.Header.Id, course.Header.Revision, [new EditNode(node with { Title = title })]));
+        Type(UsableTitle(title) ? node with { Title = title } : node);
     }
 
     /// <summary>Writes the pending edit. False keeps it pending.</summary>
@@ -136,24 +134,6 @@ internal sealed class Desk : IDisposable
         if (ReadOnly) throw new InvalidOperationException("Save a copy before exporting.");
         if (!Flush()) throw new IOException("The last edit could not be saved, so nothing was exported.");
         project!.Archive(archive);
-    }
-
-    /// <summary>The text shown for a page, from its first text activity.</summary>
-    public LessonText Lesson(Guid page)
-    {
-        var parents = new HashSet<Guid> { page };
-        // Nodes are not stored parent first, so walk down one level at a time: article, block, component.
-        for (int level = 0; level < 2; level++)
-            parents = course.Nodes.Where(n => parents.Contains(n.ParentId)).Select(n => n.Id).ToHashSet();
-        var text = course.Nodes.Where(n => parents.Contains(n.ParentId) && n.Activity?.ModuleId == Templates.TextModule)
-            .FirstOrDefault()?.Activity;
-        if (text is null) return new("", "", "");
-        try
-        {
-            var lesson = JsonSerializer.Deserialize(text.Payload, LessonJson.Default.LessonText);
-            return new(lesson?.Text ?? "", lesson?.Summary ?? "", lesson?.Detail ?? "");
-        }
-        catch (JsonException) { return new("This text cannot be previewed.", "", ""); }
     }
 
     private void Refresh()

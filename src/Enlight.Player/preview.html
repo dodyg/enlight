@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src https://player.enlight.invalid">
+<title>Lesson preview</title>
+<style>
+html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;font:14px/1.4 system-ui,sans-serif;background:#eef1f4;color:#1a1d23}
+header{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;padding:.5rem .75rem;background:#fff;border-bottom:1px solid #c6ccd5}
+#stage{flex:1;overflow:auto;display:flex;justify-content:safe center}
+iframe{border:0;background:#fff;height:100%;flex:none}
+</style>
+</head>
+<body>
+<header>
+<label>Width <select id="width"><option value="100%">Fit</option><option value="360px">360 px</option><option value="768px">768 px</option><option value="1280px">1280 px</option></select></label>
+<button type="button" id="suspend">Suspend</button>
+<button type="button" id="reset">Reset attempt</button>
+<span id="status" role="status"></span>
+<span>F6 returns to the course outline.</span>
+</header>
+<div id="stage"></div>
+<script type="module" src="dist/preview/host.js"></script>
+</body>
+</html>

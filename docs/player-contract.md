@@ -122,7 +122,21 @@ Every message has `type`, `schemaVersion`, `courseId` and `revision`.
 | `event` | player to host | `event` |
 | `state` | player to host | `state` |
 
-`start.state` must have the same `courseId`. Its revision may differ. Editor-only messages, such as preview reset, are L03's and must stay out of delivery bundles.
+`start.state` must have the same `courseId`. Its revision may differ.
+
+## Hosted frames
+
+`player.html` is the player in a frame of its own. The page that holds it passes `course`, `revision` and `host` (its origin) in the address. The player reads a message only when it comes from that page at that origin and names that course and revision. It sends `ready`, then a `state` as soon as the course is on screen.
+
+A module other than the bundled seven supplies `modules/<moduleId>.js`, listed in `modules/index.json`. Its code runs in `component.html`, in a frame sandboxed to `allow-scripts` alone, so it has no origin and reaches neither the player, the host nor an LMS API. It registers with `enlightComponent(activity => …)` and receives `root`, `data`, `state`, `complete()` and `save(state)`. The player accepts only those two requests and a height, only from the frame it made, and keeps at most 4096 characters of state. `completed` is the trigger for such an activity, besides `view` and `acknowledge`. A course that names a module without code is refused.
+
+## Editor preview
+
+`preview.html` and `dist/preview/` belong to the editor and are not part of a delivery package. They hold the width choice (360, 768, 1280 px or fit), suspend and resume, and reset. These act through `window.enlightPreview`, not through new messages, so the contract has no editor-only message. Resume launches the player again with the last saved state, as a learner's next visit does.
+
+The editor serves these files to its WebView2 from `player/` beside the executable, at `preview.enlight.invalid` and `player.enlight.invalid`. Every other request is refused, and web messages and host objects are turned off.
+
+Not done: an installed package cannot yet declare code for the player or a learner projection, so only test components use the component frame.
 
 ## Checks
 

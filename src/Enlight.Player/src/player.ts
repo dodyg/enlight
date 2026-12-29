@@ -28,6 +28,8 @@ export type PlayerOptions = {
     onState?: (state: SessionState) => void;
     assetUrl?: (asset: CourseAsset) => string;
     newId?: () => string;
+    /** Modules that have their own code at modules/<id>.js. */
+    components?: ReadonlySet<string>;
 };
 
 export type Player = {
@@ -65,7 +67,7 @@ const prose = (text: string) =>
 let players = 0;
 
 export function createPlayer(root: HTMLElement, options: PlayerOptions): Player {
-    const course = loadCourse(options.course);
+    const course = loadCourse(options.course, options.components);
     const session = new Session(course, options.state ?? null,
         { event: options.onEvent, state: options.onState }, options.newId);
     const url = options.assetUrl ?? ((asset: CourseAsset) => asset.path);
@@ -249,6 +251,9 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             case 'question':
                 question(activity, box);
                 break;
+            case 'component':
+                box.append(isolated(activity));
+                break;
         }
         box.append(...links(node));
         completionRow(activity, box);
@@ -277,11 +282,43 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
         return element('div', {}, header, panel);
     }
 
+    // Another module's code never shares a document with the player: it has a frame without an origin, and
+    // what it sends is checked here.
+    const frames = new Map<Window, Activity>();
+    function isolated(activity: Activity): HTMLIFrameElement {
+        const { module, id, node } = activity;
+        if (module.kind !== 'component') throw new Error('Not a component.');
+        const frame = element('iframe', {
+            class: 'enl-frame', sandbox: 'allow-scripts', title: node.title,
+            src: `component.html?module=${encodeURIComponent(module.moduleId)}`,
+        });
+        frame.addEventListener('load', () => {
+            const inside = frame.contentWindow!;
+            frames.set(inside, activity);
+            inside.postMessage({ type: 'init', data: module.data, state: session.data(id).component ?? null }, '*');
+        });
+        return frame;
+    }
+    function heard(event: MessageEvent) {
+        const activity = frames.get(event.source as Window);
+        const frame = [...main.querySelectorAll('iframe')].find(f => f.contentWindow === event.source);
+        if (!activity || !frame || event.origin !== 'null') return;
+        const message = event.data;
+        if (message?.type === 'complete') session.completed(activity.id);
+        else if (message?.type === 'save') {
+            const state = message.state;
+            if (state && typeof state === 'object' && !Array.isArray(state) && JSON.stringify(state).length <= 4096)
+                session.keep(activity.id, state);
+        } else if (message?.type === 'size' && Number.isFinite(message.height))
+            frame.style.height = `${Math.min(2000, Math.max(40, message.height))}px`;
+    }
+    addEventListener('message', heard);
+
     function completionRow(activity: Activity, box: HTMLElement) {
         const { id, trigger, required, graded, module } = activity;
         if (module.kind === 'question' || !required) return;
         const hint = {
-            view: '', acknowledge: '', ended: `Play the ${module.kind} to the end to complete this.`,
+            view: '', acknowledge: '', completed: '', ended: `Play the ${module.kind} to the end to complete this.`,
             open: 'Open every section to complete this.', submit: '',
         }[trigger];
         const state = element('p', { class: 'enl-state', role: 'status' });
@@ -435,6 +472,6 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             session.restart();
             open(false);
         },
-        destroy: () => { unsubscribe(); root.replaceChildren(); },
+        destroy: () => { removeEventListener('message', heard); unsubscribe(); root.replaceChildren(); },
     };
 }

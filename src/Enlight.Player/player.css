@@ -84,3 +84,4 @@
 @media (prefers-reduced-motion: reduce) {
     .enl-player * { scroll-behavior: auto !important; transition: none !important; }
 }
+.enl-frame { width: 100%; border: 0; height: 8rem; background: #fff; color-scheme: light; }

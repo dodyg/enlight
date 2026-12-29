@@ -51,6 +51,11 @@
     "Enlight.Tests.H04.ModuleManagerTests.Install_disable_cascade_upgrade_cancel_rollback_and_uninstall",
     "Enlight.Tests.H04.ModuleManagerTests.A_missing_module_leaves_its_activity_and_data_alone",
     "Enlight.Tests.H04.ModuleManagerTests.The_sample_behaves_the_same_bundled_and_installed",
+    "Enlight.Tests.L03.PreviewTests.Widths_reset_and_suspend_keep_the_preview_attempt",
+    "Enlight.Tests.L03.PreviewTests.Unknown_senders_and_stale_revisions_are_refused_at_both_ends",
+    "Enlight.Tests.L03.PreviewTests.A_third_party_component_reaches_nothing_outside_its_frame",
+    "Enlight.Tests.L03.PreviewTests.A_module_without_its_code_is_refused",
+    "Enlight.Tests.L03.PreviewTests.A_delivery_package_carries_nothing_of_the_editor",
     "Enlight.Tests.L02.PlayerTests.Three_of_five_fails_and_four_of_five_passes_keeping_the_best_score",
     "Enlight.Tests.L02.PlayerTests.An_early_pass_waits_for_outstanding_activities",
     "Enlight.Tests.L02.PlayerTests.An_ungraded_course_completes_without_a_score",
@@ -59,7 +64,11 @@
     "Enlight.Tests.L02.PlayerTests.Progress_from_another_revision_waits_for_the_learner",
     "Enlight.Tests.L02.PlayerTests.The_keyboard_and_a_narrow_screen_reach_everything",
     "Enlight.Tests.L02.PlayerTests.A_course_that_cannot_be_completed_is_refused",
-    "Enlight.Tests.L02.PlayerTests.The_projection_delivers_every_bundled_module_as_the_player_reads_it"
+    "Enlight.Tests.L02.PlayerTests.The_projection_delivers_every_bundled_module_as_the_player_reads_it",
+    "Enlight.Tests.U01.AuthoringTests.A_block_crosses_lessons_and_returns_with_its_identity_and_references",
+    "Enlight.Tests.U01.AuthoringTests.Insert_duplicate_and_delete_are_undone_and_redone",
+    "Enlight.Tests.U01.AuthoringTests.Typing_waits_and_is_undone_apart_from_the_structure",
+    "Enlight.Tests.U01.AuthoringTests.A_drag_places_a_node_and_unsafe_edits_are_refused"
   ],
   "proofs": {
     "Enlight.Proofs.RevisionSpecs::AcceptedRevisionAdvances(Int64)Boolean": "proved",

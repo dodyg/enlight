@@ -8,6 +8,8 @@ $payload = @(
     'goo-harfbuzz.dll', 'goo-harfbuzz-gpu.dll', 'Vulkan/Runtime/HarfBuzz-COPYING.txt',
     'WebView2-LICENSE.txt', 'scripts/Enlight.Scripting.Worker.exe'
 )
+$payload += Get-ChildItem -LiteralPath (Join-Path $source 'player') -Recurse -File |
+    ForEach-Object { [IO.Path]::GetRelativePath($source, $_.FullName).Replace('\', '/') }
 $manifest = foreach ($name in $payload) {
     $path = Join-Path $source $name
     if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing published file $name" }

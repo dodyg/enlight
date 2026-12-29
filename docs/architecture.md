@@ -73,7 +73,7 @@ Use TypeScript compiled to local JavaScript, HTML and CSS for the shared player.
 
 ### F04 and F06 desktop decisions
 
-Use the embedded WebView2 surface inside Goo. The native shell owns the outline and title field. A small C++ bridge attaches the WebView2 controller to the Goo window, escapes edited titles before adding them to the HTML, blocks HTTP and HTTPS activity requests and restores focus on Tab or F6. The current pages are temporary fixtures. L01–L03 will supply the shared player. Never expose a general desktop command bridge to learner content.
+Use the embedded WebView2 surface inside Goo. The native shell owns the outline and title field. A small C++ bridge attaches the WebView2 controller to the Goo window, escapes edited titles before adding them to the HTML, blocks HTTP and HTTPS activity requests and restores focus on Tab or F6. The preview shows the [shared player](player-contract.md#editor-preview), served from local files. Never expose a general desktop command bridge to learner content.
 
 | Dependency | Development pin and distribution |
 | --- | --- |

@@ -1,9 +1,10 @@
-// F04 feasibility surface. Only the two built-in fixtures can be loaded.
+// The lesson preview: the published player in a WebView2, served from two local folders. Nothing is read from
+// a network, and the pages are given no way to call the editor.
 #define NOMINMAX
 #include <windows.h>
-#include <commctrl.h>
 #include <wrl.h>
 #include <WebView2.h>
+#include <shlwapi.h>
 #include <string>
 
 using Microsoft::WRL::Callback;
@@ -14,97 +15,160 @@ HWND parent;
 ComPtr<ICoreWebView2Controller> controller;
 ComPtr<ICoreWebView2> view;
 int status;
-// The shell supplies the text of the selected lesson. All of it is escaped before it is shown.
-std::wstring eyebrow, heading, body, summary, detail;
+ComPtr<ICoreWebView2Environment> environment;
+ComPtr<ICoreWebView2Frame2> playerFrame;
+// The player's files, and the originals of the open course's assets.
+std::wstring playerRoot, assetRoot;
+// The call that shows the current course, kept until the page is there to take it.
+std::wstring script;
+bool loaded;
+int step;
+bool waiting;
 bool initialized;
 bool returning;
 bool probing;
 bool shown;
 int testDpi;
+// Where the shell's canvas is, in window pixels.
+RECT pane{};
 
 void ReturnToOutline() {
     SetFocus(parent);
     returning = true;
 }
 
-RECT PaneBounds() {
-    RECT bounds{};
-    GetClientRect(parent, &bounds);
-    bounds.left = MulDiv(280, testDpi ? testDpi : GetDpiForWindow(parent), 96);
-    return bounds;
+constexpr wchar_t PreviewOrigin[] = L"https://preview.enlight.invalid/";
+constexpr wchar_t PlayerOrigin[] = L"https://player.enlight.invalid/";
+
+bool Starts(const std::wstring& text, const std::wstring& start) { return text.rfind(start, 0) == 0; }
+bool Ends(const std::wstring& text, const std::wstring& end) {
+    return text.size() >= end.size() && text.compare(text.size() - end.size(), end.size(), end) == 0;
 }
 
-void Layout() {
-    if (!controller) return;
-    controller->put_Bounds(PaneBounds());
+const wchar_t* TypeOf(const std::wstring& path) {
+    static constexpr std::pair<const wchar_t*, const wchar_t*> types[] = {
+        {L".html", L"text/html; charset=utf-8"}, {L".js", L"text/javascript; charset=utf-8"},
+        {L".css", L"text/css; charset=utf-8"}, {L".json", L"application/json"}, {L".png", L"image/png"},
+        {L".jpg", L"image/jpeg"}, {L".webp", L"image/webp"}, {L".mp3", L"audio/mpeg"}, {L".mp4", L"video/mp4"},
+        {L".wav", L"audio/wav"}, {L".vtt", L"text/vtt; charset=utf-8"}, {L".txt", L"text/plain; charset=utf-8"}};
+    for (auto& [extension, type] : types)
+        if (Ends(path, extension)) return type;
+    return L"application/octet-stream";
 }
 
-LRESULT CALLBACK Subclass(HWND window, UINT message, WPARAM w, LPARAM l, UINT_PTR, DWORD_PTR) {
-    auto result = DefSubclassProc(window, message, w, l);
-    if (message == WM_SIZE || message == WM_DPICHANGED) Layout();
-    return result;
-}
-
-std::wstring Escape(const std::wstring& text) {
-    std::wstring html;
-    for (auto ch : text) {
-        switch (ch) {
-            case L'&': html += L"&amp;"; break;
-            case L'<': html += L"&lt;"; break;
-            case L'>': html += L"&gt;"; break;
-            default: html += ch;
-        }
+// The local file behind an address, or empty. The editor's own page is not served to the player's origin.
+std::wstring FileFor(const std::wstring& uri, bool& local) {
+    bool editor = Starts(uri, PreviewOrigin);
+    local = editor || Starts(uri, PlayerOrigin);
+    if (!local) return L"";
+    auto path = uri.substr(wcslen(editor ? PreviewOrigin : PlayerOrigin));
+    path = path.substr(0, path.find_first_of(L"?#"));
+    if (path.empty() || path.find(L"..") != std::wstring::npos || path[0] == L'/') return L"";
+    for (auto ch : path)
+        if (!(iswascii(ch) && (iswalnum(ch) || ch == L'.' || ch == L'/' || ch == L'-' || ch == L'_'))) return L"";
+    bool editorOnly = path == L"preview.html" || Starts(path, L"dist/preview/");
+    if (editor ? !(editorOnly || path == L"dist/contract.js") : editorOnly) return L"";
+    if (Starts(path, L"assets/")) {
+        auto name = path.substr(7);
+        return assetRoot.empty() || name.find(L'/') != std::wstring::npos ? L"" : assetRoot + L"\\" + name;
     }
-    return html;
+    return playerRoot + L"\\" + path;
 }
 
-void Render() {
-    if (!view) return;
-    status = 0;
-    std::wstring html = LR"html(<!doctype html><html lang="en"><meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<title>Lesson preview</title>
-<style>
-body{font:18px/1.6 system-ui;color:#173b39;background:#f2f6f4;margin:0}
-main{max-width:36em;padding:10% 8%} small{color:#24675c;letter-spacing:.13em;font-weight:bold}
-h1{font-size:clamp(2rem,5vw,3rem);line-height:1.12} p{white-space:pre-wrap}
-details{background:white;padding:1.2em;border-left:4px solid #16806e;margin-top:2em}
-summary{cursor:pointer;font-weight:600}summary:focus-visible{outline:3px solid #126455}
-</style><main>)html";
-    html += L"<small>" + Escape(eyebrow) + L"</small><h1>" + Escape(heading) + L"</h1><p>" + Escape(body) + L"</p>";
-    if (!summary.empty())
-        html += L"<details><summary>" + Escape(summary) + L"</summary>" + Escape(detail) + L"</details>";
-    html += L"<p><small>F6 returns to the course outline.</small></p></main></html>";
-    auto hr = view->NavigateToString(html.c_str());
-    if (FAILED(hr)) status = hr;
+HRESULT Serve(ICoreWebView2WebResourceRequestedEventArgs* args) {
+    ComPtr<ICoreWebView2WebResourceRequest> request;
+    LPWSTR uri = nullptr;
+    if (FAILED(args->get_Request(&request)) || FAILED(request->get_Uri(&uri))) return E_FAIL;
+    bool local = false;
+    auto file = FileFor(uri, local);
+    CoTaskMemFree(uri);
+    ComPtr<IStream> stream;
+    if (!file.empty() && FAILED(SHCreateStreamOnFileEx(file.c_str(), STGM_READ | STGM_SHARE_DENY_WRITE,
+                                                       FILE_ATTRIBUTE_NORMAL, FALSE, nullptr, &stream)))
+        stream.Reset();
+    std::wstring headers = L"Cache-Control: no-store\r\nX-Content-Type-Options: nosniff";
+    if (stream) headers += std::wstring(L"\r\nContent-Type: ") + TypeOf(file);
+    ComPtr<ICoreWebView2WebResourceResponse> response;
+    auto hr = environment->CreateWebResourceResponse(stream.Get(), stream ? 200 : local ? 404 : 403,
+        stream ? L"OK" : local ? L"Not Found" : L"Offline", headers.c_str(), &response);
+    return FAILED(hr) ? hr : args->put_Response(response.Get());
 }
 
-// Drive the disclosure in this probe's own hidden WebView. No OS key injection.
-void ProbeDisclosure() {
-    auto run = view->ExecuteScript(
-        LR"JS((()=>{const s=document.querySelector('summary');s.focus();
-            return !navigator.onLine && document.activeElement===s && !s.parentElement.open})())JS",
-        Callback<ICoreWebView2ExecuteScriptCompletedHandler>(
-            [](HRESULT hr, LPCWSTR result) {
-                if (FAILED(hr) || !result || wcscmp(result, L"true")) { status = E_FAIL; return S_OK; }
-                auto key = view->CallDevToolsProtocolMethod(L"Input.dispatchKeyEvent",
-                    LR"({"type":"keyDown","key":"Enter","code":"Enter","windowsVirtualKeyCode":13,"text":"\r"})",
-                    Callback<ICoreWebView2CallDevToolsProtocolMethodCompletedHandler>(
-                        [](HRESULT code, LPCWSTR) {
-                            if (FAILED(code)) { status = code; return S_OK; }
-                            auto check = view->ExecuteScript(L"document.querySelector('details').open",
-                                Callback<ICoreWebView2ExecuteScriptCompletedHandler>(
-                                    [](HRESULT r, LPCWSTR open) {
-                                        status = SUCCEEDED(r) && open && wcscmp(open, L"true") == 0 ? 1 : E_FAIL;
-                                        return S_OK;
-                                    }).Get());
-                            if (FAILED(check)) status = check;
-                            return S_OK;
-                        }).Get());
-                if (FAILED(key)) status = key;
+void Show() {
+    if (view && loaded && !script.empty()) view->ExecuteScript(script.c_str(), nullptr);
+}
+
+// The probe drives its own hidden WebView through the real player. No OS key injection.
+using Then = void (*)(const std::wstring&);
+
+void Ask(HRESULT started) {
+    if (FAILED(started)) status = started;
+    else waiting = true;
+}
+
+void Run(bool inPlayer, const wchar_t* code, Then then) {
+    auto done = Callback<ICoreWebView2ExecuteScriptCompletedHandler>(
+        [then](HRESULT hr, LPCWSTR result) {
+            waiting = false;
+            if (FAILED(hr) || !result) status = E_FAIL;
+            else then(result);
+            return S_OK;
+        });
+    Ask(inPlayer ? playerFrame->ExecuteScript(code, done.Get()) : view->ExecuteScript(code, done.Get()));
+}
+
+void Protocol(const wchar_t* method, const wchar_t* parameters, Then then) {
+    Ask(view->CallDevToolsProtocolMethod(method, parameters,
+        Callback<ICoreWebView2CallDevToolsProtocolMethodCompletedHandler>(
+            [then](HRESULT hr, LPCWSTR json) {
+                waiting = false;
+                if (FAILED(hr) || !json) status = E_FAIL;
+                else then(json);
                 return S_OK;
-            }).Get());
-    if (FAILED(run)) status = run;
+            }).Get()));
+}
+
+void Probe() {
+    if (!probing || status != 0 || waiting || !loaded) return;
+    switch (step) {
+        case 0:
+            Run(false, L"!!window.enlightPreview && window.enlightPreview.ready", [](const std::wstring& ready) {
+                if (ready == L"true" && playerFrame) step = 1;
+            });
+            break;
+        case 1:
+            Protocol(L"Page.getFrameTree", L"{}", [](const std::wstring& json) {
+                // Check the browser's accessible tree of the player's frame rather than inferring it from HTML.
+                auto url = json.find(L"\"url\":\"https://player.enlight.invalid/");
+                auto id = url == std::wstring::npos ? url : json.rfind(L"\"id\":\"", url);
+                if (id == std::wstring::npos) { status = E_FAIL; return; }
+                id += 6;
+                auto parameters = L"{\"frameId\":\"" + json.substr(id, json.find(L'"', id) - id) + L"\"}";
+                Protocol(L"Accessibility.getFullAXTree", parameters.c_str(), [](const std::wstring& tree) {
+                    for (auto needed : {L"\"Safety equipment\"", L"\"What should I wear?\"", L"\"heading\"", L"\"expanded\""})
+                        if (tree.find(needed) == std::wstring::npos) { status = E_FAIL; return; }
+                    step = 2;
+                });
+            });
+            break;
+        case 2:
+            Run(false, L"document.querySelector('iframe').focus()", [](const std::wstring&) { step = 3; });
+            break;
+        case 3:
+            Run(true, LR"JS((()=>{const s=document.querySelector('.enl-disclosure');s.focus();
+                return !navigator.onLine && document.activeElement===s && s.getAttribute('aria-expanded')==='false'})())JS",
+                [](const std::wstring& focused) { if (focused == L"true") step = 4; else status = E_FAIL; });
+            break;
+        case 4:
+            Protocol(L"Input.dispatchKeyEvent",
+                LR"({"type":"keyDown","key":"Enter","code":"Enter","windowsVirtualKeyCode":13,"text":"\r"})",
+                [](const std::wstring&) { step = 5; });
+            break;
+        case 5:
+            Run(true, L"document.querySelector('.enl-disclosure').getAttribute('aria-expanded')==='true'",
+                [](const std::wstring& open) { status = open == L"true" ? 1 : E_FAIL; });
+            break;
+    }
 }
 
 HRESULT Ready(HRESULT hr, ICoreWebView2Controller* created) {
@@ -114,38 +178,46 @@ HRESULT Ready(HRESULT hr, ICoreWebView2Controller* created) {
     hr = controller->get_CoreWebView2(&view);
     if (FAILED(hr)) { status = hr; return S_OK; }
     EventRegistrationToken token{};
-    // The feasibility activity is entirely local. Deny external requests even if a
-    // future fixture accidentally adds a remote reference.
-    hr = view->AddWebResourceRequestedFilter(L"https://*", COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
-    if (SUCCEEDED(hr)) hr = view->AddWebResourceRequestedFilter(L"http://*", COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
+    ComPtr<ICoreWebView2_22> sources;
+    ComPtr<ICoreWebView2_4> framed;
+    ComPtr<ICoreWebView2Settings> settings;
+    hr = view.As(&sources);
+    if (SUCCEEDED(hr)) hr = view.As(&framed);
+    if (SUCCEEDED(hr)) hr = view->get_Settings(&settings);
+    // No page in the preview can post to the editor or reach an object of it.
+    if (SUCCEEDED(hr)) hr = settings->put_IsWebMessageEnabled(FALSE);
+    if (SUCCEEDED(hr)) hr = settings->put_AreHostObjectsAllowed(FALSE);
+    // Every request, the frames' included, is answered here: a local file or a refusal.
+    if (SUCCEEDED(hr)) hr = sources->AddWebResourceRequestedFilterWithRequestSourceKinds(L"*",
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL, COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS_ALL);
     if (SUCCEEDED(hr)) hr = view->add_WebResourceRequested(
         Callback<ICoreWebView2WebResourceRequestedEventHandler>(
-            [](ICoreWebView2*, ICoreWebView2WebResourceRequestedEventArgs* args) {
-                ComPtr<ICoreWebView2Environment> env;
-                ComPtr<ICoreWebView2_2> extended;
-                ComPtr<ICoreWebView2WebResourceResponse> forbidden;
-                if (FAILED(view.As(&extended)) || FAILED(extended->get_Environment(&env))) return E_FAIL;
-                auto code = env->CreateWebResourceResponse(nullptr, 403, L"Offline", L"", &forbidden);
-                if (FAILED(code)) return code;
-                return args->put_Response(forbidden.Get());
-            }).Get(), &token);
+            [](ICoreWebView2*, ICoreWebView2WebResourceRequestedEventArgs* args) { return Serve(args); }).Get(), &token);
+    if (SUCCEEDED(hr)) hr = framed->add_FrameCreated(Callback<ICoreWebView2FrameCreatedEventHandler>(
+        [](ICoreWebView2*, ICoreWebView2FrameCreatedEventArgs* args) {
+            ComPtr<ICoreWebView2Frame> frame;
+            if (SUCCEEDED(args->get_Frame(&frame))) frame.As(&playerFrame);
+            return S_OK;
+        }).Get(), &token);
+    if (SUCCEEDED(hr)) hr = view->add_NewWindowRequested(Callback<ICoreWebView2NewWindowRequestedEventHandler>(
+        [](ICoreWebView2*, ICoreWebView2NewWindowRequestedEventArgs* args) { return args->put_Handled(TRUE); }).Get(), &token);
+    if (SUCCEEDED(hr)) hr = view->add_NavigationStarting(Callback<ICoreWebView2NavigationStartingEventHandler>(
+        [](ICoreWebView2*, ICoreWebView2NavigationStartingEventArgs* args) {
+            LPWSTR uri = nullptr;
+            if (FAILED(args->get_Uri(&uri))) return E_FAIL;
+            bool allowed = Starts(uri, PreviewOrigin);
+            CoTaskMemFree(uri);
+            return args->put_Cancel(!allowed);
+        }).Get(), &token);
     if (FAILED(hr)) { status = hr; return S_OK; }
     view->add_NavigationCompleted(Callback<ICoreWebView2NavigationCompletedEventHandler>(
         [](ICoreWebView2*, ICoreWebView2NavigationCompletedEventArgs* args) {
             BOOL ok = FALSE;
             args->get_IsSuccess(&ok);
-            if (!ok || !probing) { status = ok ? 1 : E_FAIL; return S_OK; }
-            // Check the browser's accessible tree rather than inferring semantics from HTML.
-            auto request = view->CallDevToolsProtocolMethod(L"Accessibility.getFullAXTree", L"{}",
-                Callback<ICoreWebView2CallDevToolsProtocolMethodCompletedHandler>(
-                    [](HRESULT result, LPCWSTR json) {
-                        if (SUCCEEDED(result) && json && wcsstr(json, heading.c_str()) &&
-                            wcsstr(json, summary.c_str()) && wcsstr(json, L"\"heading\"") &&
-                            wcsstr(json, L"\"expanded\"")) ProbeDisclosure();
-                        else status = E_FAIL;
-                        return S_OK;
-                    }).Get());
-            if (FAILED(request)) status = request;
+            if (!ok) { status = E_FAIL; return S_OK; }
+            loaded = true;
+            Show();
+            if (!probing) status = 1;
             return S_OK;
         }).Get(), &token);
     controller->add_MoveFocusRequested(Callback<ICoreWebView2MoveFocusRequestedEventHandler>(
@@ -166,16 +238,20 @@ HRESULT Ready(HRESULT hr, ICoreWebView2Controller* created) {
             }
             return S_OK;
         }).Get(), &token);
-    Layout();
+    controller->put_Bounds(pane);
     controller->put_IsVisible(shown);
-    if (!probing) Render();
+    auto open = [] {
+        auto hr = view->Navigate((std::wstring(PreviewOrigin) + L"preview.html").c_str());
+        if (FAILED(hr)) status = hr;
+    };
+    if (!probing) open();
     else {
         auto request = view->CallDevToolsProtocolMethod(L"Network.emulateNetworkConditions",
             LR"({"offline":true,"latency":0,"downloadThroughput":-1,"uploadThroughput":-1})",
             Callback<ICoreWebView2CallDevToolsProtocolMethodCompletedHandler>(
-                [](HRESULT result, LPCWSTR) {
+                [open](HRESULT result, LPCWSTR) {
                     if (FAILED(result)) status = result;
-                    else Render();
+                    else open();
                     return S_OK;
                 }).Get());
         if (FAILED(request)) status = request;
@@ -185,27 +261,36 @@ HRESULT Ready(HRESULT hr, ICoreWebView2Controller* created) {
 }
 
 #define API extern "C" __declspec(dllexport)
-API HRESULT OpenPreview(HWND window, const wchar_t* profile, int probe) {
+API HRESULT OpenPreview(HWND window, const wchar_t* profile, const wchar_t* player, int probe) {
     probing = probe != 0;
+    playerRoot = player;
     auto hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     if (FAILED(hr)) return hr;
     initialized = true;
     parent = window;
-    if (!SetWindowSubclass(parent, Subclass, 1, 0)) return E_FAIL;
     return CreateCoreWebView2EnvironmentWithOptions(nullptr, profile, nullptr,
         Callback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler>(
             [](HRESULT result, ICoreWebView2Environment* env) {
                 if (!parent) return S_OK;
                 if (FAILED(result) || !env) { status = FAILED(result) ? result : E_FAIL; return S_OK; }
+                environment = env;
                 auto start = env->CreateCoreWebView2Controller(parent,
                     Callback<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler>(Ready).Get());
                 if (FAILED(start)) status = start;
                 return S_OK;
             }).Get());
 }
-API int PreviewStatus() { return status; }
+API int PreviewStatus() {
+    Probe();
+    return status;
+}
 API int TakeFocusReturn() { bool requested = returning; returning = false; return requested; }
-API int ProbeScale(int dpi, int expectedLeft) {
+API void SetPane(int left, int top, int width, int height) {
+    pane = { left, top, left + width, top + height };
+    if (controller) controller->put_Bounds(pane);
+}
+// The preview must sit exactly on the canvas, inside the window, at the requested scale.
+API int ProbeScale(int dpi) {
     if (!probing || !controller) return 0;
     ComPtr<ICoreWebView2Controller3> scaling;
     if (FAILED(controller.As(&scaling))) return 0;
@@ -213,18 +298,16 @@ API int ProbeScale(int dpi, int expectedLeft) {
         if (FAILED(scaling->put_ShouldDetectMonitorScaleChanges(FALSE)) ||
             FAILED(scaling->put_RasterizationScale(dpi / 96.0))) return 0;
         testDpi = dpi;
-        Layout();
     }
     double actualScale = 0;
     if (FAILED(scaling->get_RasterizationScale(&actualScale)) || actualScale != dpi / 96.0) return 0;
     RECT actual{}, client{};
     GetClientRect(parent, &client);
-    return SUCCEEDED(controller->get_Bounds(&actual)) &&
-        abs(actual.left - expectedLeft) <= 1 &&
-        actual.right == client.right && actual.bottom == client.bottom && actual.right > actual.left;
+    return SUCCEEDED(controller->get_Bounds(&actual)) && EqualRect(&actual, &pane) &&
+        actual.left > 0 && actual.right > actual.left && actual.right < client.right && actual.bottom <= client.bottom;
 }
 // SDL 3.4.22 keyboard layout. Events stay on Goo's process-local queue.
-API int ProbeKey(int scan) {
+API int ProbeKey(int scan, int modifiers) {
     if (!probing || !parent) return 0;
     auto sdl = GetModuleHandleW(L"SDL3.dll");
     if (!sdl) return 0;
@@ -253,21 +336,20 @@ API int ProbeKey(int scan) {
         e.type = type;
         e.window = target;
         e.scancode = scan;
-        e.key = scan == 40 ? 13 : 0x40000000u | scan;
+        // Enter and Z are named by their characters, the arrows and function keys by position.
+        e.key = scan == 40 ? 13 : scan == 29 ? 'z' : 0x40000000u | scan;
+        e.modifiers = static_cast<USHORT>(modifiers);
         e.down = type == 0x300;
         if (!push(&e)) return 0;
     }
     return 1;
 }
-API void SelectPage(const wchar_t* label, const wchar_t* title, const wchar_t* text,
-                    const wchar_t* question, const wchar_t* answer) {
-    if (!label || !title || !text || !question || !answer) return;
-    eyebrow = label;
-    heading = title;
-    body = text;
-    summary = question;
-    detail = answer;
-    Render();
+// assets is the folder with the course's asset originals; code is one call into the preview page.
+API void ShowCourse(const wchar_t* assets, const wchar_t* code) {
+    if (!assets || !code) return;
+    assetRoot = assets;
+    script = code;
+    Show();
 }
 // The start screen covers the whole window, so the activity is hidden while it is up.
 API void ShowPreview(int visible) {
@@ -288,11 +370,12 @@ API HRESULT FocusPreview() {
     return controller ? controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_NEXT) : E_UNEXPECTED;
 }
 API void ClosePreview() {
-    if (parent) RemoveWindowSubclass(parent, Subclass, 1);
     parent = nullptr;
     if (controller) controller->Close();
+    playerFrame.Reset();
     view.Reset();
     controller.Reset();
+    environment.Reset();
     if (initialized) CoUninitialize();
     initialized = false;
 }

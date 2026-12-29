@@ -8,7 +8,7 @@ export class CourseError extends Error {
 
 export type CourseNode = LearnerCourse['nodes'][number];
 export type CourseAsset = LearnerCourse['assets'][number];
-export type Trigger = 'view' | 'acknowledge' | 'open' | 'ended' | 'submit';
+export type Trigger = 'view' | 'acknowledge' | 'open' | 'ended' | 'submit' | 'completed';
 
 export type Section = { title: string; body: string };
 export type Module =
@@ -16,6 +16,8 @@ export type Module =
     | { kind: 'accordion'; sections: Section[] }
     | { kind: 'image'; alt: string; decorative: boolean; caption: string; asset: CourseAsset }
     | { kind: 'audio' | 'video'; caption: string; transcript: string; asset: CourseAsset; captions: CourseAsset | null }
+    /** Another module's activity, drawn by its own code in an isolated frame. */
+    | { kind: 'component'; moduleId: string; data: Data }
     | { kind: 'question'; multiple: boolean; question: string; choices: string[]; correct: number[] };
 
 export type Activity = {
@@ -46,6 +48,7 @@ const triggers: Record<Module['kind'], readonly Trigger[]> = {
     audio: ['view', 'acknowledge', 'ended'],
     video: ['view', 'acknowledge', 'ended'],
     question: ['submit'],
+    component: ['view', 'acknowledge', 'completed'],
 };
 
 function refuse(why: string): never {
@@ -54,7 +57,7 @@ function refuse(why: string): never {
 const string = (data: Data, name: string): string =>
     typeof data[name] === 'string' ? data[name] : refuse(`Activity data needs the text "${name}".`);
 
-function readModule(node: CourseNode, assets: Map<string, CourseAsset>): Module {
+function readModule(node: CourseNode, assets: Map<string, CourseAsset>, components: ReadonlySet<string>): Module {
     const { moduleId, schemaVersion, data } = node.activity!;
     if (schemaVersion !== 1) refuse(`"${node.title}" uses a newer version of ${moduleId}.`);
     const owned = node.assetIds.map(id => assets.get(id) ?? refuse(`"${node.title}" names a missing file.`));
@@ -99,11 +102,12 @@ function readModule(node: CourseNode, assets: Map<string, CourseAsset>): Module 
             return { kind: 'question', multiple, question: string(data, 'question'), choices, correct };
         }
         default:
+            if (components.has(moduleId)) return { kind: 'component', moduleId, data };
             return refuse(`"${node.title}" needs ${moduleId}, which this player does not have.`);
     }
 }
 
-export function loadCourse(source: LearnerCourse): Course {
+export function loadCourse(source: LearnerCourse, components: ReadonlySet<string> = new Set()): Course {
     const nodes = new Map(source.nodes.map(n => [n.id, n]));
     const assets = new Map(source.assets.map(a => [a.id, a]));
     if (nodes.size !== source.nodes.length || nodes.has(source.courseId)) refuse('Node IDs are not unique.');
@@ -133,7 +137,7 @@ export function loadCourse(source: LearnerCourse): Course {
             const page = node.kind === 'page' ? node.id : pageId;
             if (node.kind === 'page') pages.push(node);
             if (node.activity) {
-                const module = readModule(node, assets);
+                const module = readModule(node, assets, components);
                 const trigger = node.activity.trigger as Trigger;
                 if (!triggers[module.kind].includes(trigger))
                     refuse(`"${node.title}" cannot be completed by "${trigger}".`);

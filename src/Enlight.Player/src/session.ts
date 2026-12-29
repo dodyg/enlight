@@ -6,7 +6,7 @@ import type { Activity, Course } from './course.js';
 export type SessionSink = { event?: (event: LearnerEvent) => void; state?: (state: SessionState) => void };
 
 // What the player keeps in a module's own state.
-type ModuleData = { submitted?: boolean; open?: boolean | number[]; seen?: number[] };
+type ModuleData = { submitted?: boolean; open?: boolean | number[]; seen?: number[]; component?: Data };
 
 type Body = LearnerEvent extends infer E ? E extends LearnerEvent
     ? Omit<E, 'schemaVersion' | 'courseId' | 'revision' | 'attemptId' | 'sequence'> : never : never;
@@ -104,6 +104,18 @@ export class Session {
 
     mediaEnded(activityId: string) {
         this.#interact(activityId, a => { if (a.trigger === 'ended') this.#complete(a); });
+    }
+
+    /** Another module's code reports its activity done. Only the `completed` trigger completes this way. */
+    completed(activityId: string) {
+        this.#interact(activityId, a => { if (a.trigger === 'completed') this.#complete(a); });
+    }
+
+    /** What another module's code keeps for its activity. */
+    keep(activityId: string, state: Data) {
+        this.#interact(activityId, a => {
+            if (a.module.kind === 'component') this.#modules.set(activityId, { component: state });
+        });
     }
 
     /** Shows or hides a disclosure. A text activity has the one section 0. */
@@ -248,6 +260,8 @@ export class Session {
             const kept = data as ModuleData;
             if (activity.module.kind === 'question') {
                 if (kept.submitted === true && this.#answers.has(activityId)) this.#modules.set(activityId, { submitted: true });
+            } else if (activity.module.kind === 'component') {
+                if (kept.component) this.#modules.set(activityId, { component: kept.component });
             } else if (activity.module.kind === 'text') {
                 this.#modules.set(activityId, { open: kept.open === true });
             } else if (activity.module.kind === 'accordion') {

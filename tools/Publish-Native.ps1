@@ -23,12 +23,19 @@ if ($LASTEXITCODE -or !$web) { throw "WebView2 SDK unavailable" }
 $work = New-Item -ItemType Directory -Force "$root/artifacts/bridge/$Rid"
 Push-Location $work
 try {
-    cl.exe /nologo /EHsc /std:c++17 /MT /LD /O2 "/I$web/build/native/include" "$root/src/Enlight.Desktop/AccessibilityProbe.cpp" "$root/src/Enlight.Desktop/Preview.cpp" "$web/build/native/$arch/WebView2LoaderStatic.lib" user32.lib ole32.lib comctl32.lib advapi32.lib version.lib shlwapi.lib /link "/OUT:$output/Enlight.Preview.dll" "/IMPLIB:Preview.lib"
+    cl.exe /nologo /EHsc /std:c++17 /MT /LD /O2 "/I$web/build/native/include" "$root/src/Enlight.Desktop/AccessibilityProbe.cpp" "$root/src/Enlight.Desktop/Preview.cpp" "$web/build/native/$arch/WebView2LoaderStatic.lib" user32.lib ole32.lib advapi32.lib version.lib shlwapi.lib /link "/OUT:$output/Enlight.Preview.dll" "/IMPLIB:Preview.lib"
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
     $access = dotnet msbuild "$root/src/Enlight.Desktop/Enlight.Desktop.csproj" -getProperty:PkgGoo_Accessibility
     if ($LASTEXITCODE -or !$access) { throw "Goo.Accessibility unavailable" }
     Copy-Item "$access/LICENSE-MIT" "$output/AccessKit-LICENSE.txt"
     Copy-Item "$web/LICENSE.txt" "$output/WebView2-LICENSE.txt"
+    # The preview serves the same player that a delivery package carries, from beside the executable.
+    if (!(Test-Path "$root/src/Enlight.Player/node_modules")) { npm ci --prefix "$root/src/Enlight.Player"; if ($LASTEXITCODE) { exit $LASTEXITCODE } }
+    npm run build --prefix "$root/src/Enlight.Player"
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    $player = New-Item -ItemType Directory -Force "$output/player"
+    Copy-Item "$root/src/Enlight.Player/*.html", "$root/src/Enlight.Player/player.css" $player
+    Copy-Item "$root/src/Enlight.Player/dist" $player -Recurse -Force
 } finally { Pop-Location }
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 $exe = Get-Item "$output/Enlight.exe"

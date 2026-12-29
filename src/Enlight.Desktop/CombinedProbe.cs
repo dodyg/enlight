@@ -35,7 +35,9 @@ internal sealed partial class Workspace
         private Task<int>? reader;
         private int dpi = 96;
         // SDL scancodes (USB HID keyboard usage IDs).
-        private const int Up = 82, Down = 81, F2 = 59, F6 = 63, Enter = 40;
+        private const int Up = 82, Down = 81, Right = 79, Z = 29, F2 = 59, F6 = 63, Enter = 40;
+        private const int Alt = 0x100, Ctrl = 0x40;
+        private Guid moved;
         private long allocated = GC.GetTotalAllocatedBytes();
         public string Stage { get; private set; } = "initial preview";
 
@@ -49,9 +51,10 @@ internal sealed partial class Workspace
             return 0;
         }
 
+        // A key is queued for Goo and the preview may still be reloading, so each stage waits for its effect.
         internal int Advance(Window window, Workspace root)
         {
-            if (ProbeScale(dpi, (int)Math.Round(window.PixelScale * 280)) == 0) return -1;
+            if (ProbeScale(dpi) == 0) return elapsed.ElapsedMilliseconds < 3000 ? 0 : -1;
             switch (Stage)
             {
                 case "initial preview":
@@ -76,19 +79,20 @@ internal sealed partial class Workspace
                     if (ProbeKey(Down) == 0) return -2;
                     return Next("second lesson at 150%");
                 case "second lesson at 150%":
-                    if (root.selection != 1) return -2;
+                    if (root.selection != 1) return 0;
                     if (ProbeKey(Up) == 0) return -3;
                     return Next("first lesson");
                 case "first lesson":
-                    if (root.selection != 0) return -3;
+                    if (root.selection != 0) return 0;
                     if (ProbeKey(F6) == 0) return -4;
                     return Next("preview focus");
                 case "preview focus":
                     if (root.previewTransfers == 0) return 0;
-                    if (ProbeTab() < 0) return -4;
                     return Next("tab to outline");
                 case "tab to outline":
-                    if (root.focusReturns == 0 || !root.topics[0].IsFocused) return 0;
+                    // One Tab a tick, through the preview's and the course's controls, until focus leaves them.
+                    if (root.focusReturns == 0) return ProbeTab() < 0 ? -4 : 0;
+                    if (!root.topics[0].IsFocused) return 0;
                     if (!deployment) { Next("done"); return 1; }
                     if (ProbeKey(F2) == 0) return -5;
                     return Next("editor focus");
@@ -98,11 +102,11 @@ internal sealed partial class Workspace
                     window.Input.Execute(TextCommand.Insert(Edited));
                     return Next("text input");
                 case "text input":
-                    if (root.draft != Edited) return -5;
+                    if (root.draft != Edited) return 0;
                     if (ProbeKey(Enter) == 0) return -6;
                     return Next("edited preview");
                 case "edited preview":
-                    if (root.shown!.Pages[0].Title != Edited) return -6;
+                    if (root.shown!.Pages[0].Title != Edited) return 0;
                     worker = Task.Run(() => WorkerProbe.CheckRecovery(missingWorker));
                     return Next(missingWorker ? "worker unavailable" : "worker timeout and restart");
                 case "worker unavailable":
@@ -116,11 +120,36 @@ internal sealed partial class Workspace
                     if (ProbeKey(Down) == 0) return -8;
                     return Next("navigation after worker failure");
                 case "navigation after worker failure":
-                    if (root.selection != 1) return -8;
+                    if (root.selection != 1) return 0;
                     if (ProbeKey(Up) == 0) return -9;
                     return Next("retained edit after worker failure");
                 case "retained edit after worker failure":
-                    if (root.selection != 0 || root.draft != Edited) return -9;
+                    if (root.selection != 0 || root.draft != Edited) return 0;
+                    if (ProbeKey(Right) == 0) return -12;
+                    return Next("open lesson");
+                case "open lesson":
+                    if (!root.expanded.Contains(root.selected)) return 0;
+                    if (ProbeKey(Down) == 0) return -12;
+                    return Next("article");
+                case "article":
+                    if (root.Selected?.Kind != NodeKind.Article) return 0;
+                    if (ProbeKey(Right) == 0) return -12;
+                    return Next("open article");
+                case "open article":
+                    if (!root.expanded.Contains(root.selected)) return 0;
+                    if (ProbeKey(Down) == 0) return -12;
+                    return Next("block");
+                case "block":
+                    if (root.Selected?.Kind != NodeKind.Block) return 0;
+                    moved = root.selected;
+                    if (ProbeKey(Down, Alt) == 0) return -13;
+                    return Next("block moved to the next lesson");
+                case "block moved to the next lesson":
+                    if (root.selected != moved || root.selection != 1 || !root.Handle(moved).IsFocused) return 0;
+                    if (ProbeKey(Z, Ctrl) == 0) return -14;
+                    return Next("block restored");
+                case "block restored":
+                    if (root.selected != moved || root.selection != 0 || !root.Handle(moved).IsFocused) return 0;
                     Next("done");
                     return 1;
                 default: return -10;

@@ -1,0 +1,313 @@
+using System.Globalization;
+using System.Text.Json;
+using Enlight.Contracts;
+
+internal enum Insertable { Page, Article, Block, Text, Question }
+
+internal enum Place { Before, After, Into }
+
+/// <summary>What the inspector's fields hold for one node.</summary>
+internal sealed record Fields(string Title, string Text = "", string Summary = "", string Detail = "",
+    string Question = "", string Choices = "", string Correct = "");
+
+/// <summary>What a structural edit did: the node to select, or why nothing changed.</summary>
+internal readonly record struct Edited(Guid? Node, string? Problem)
+{
+    public static Edited Refused(string why) => new(null, why);
+}
+
+/// <summary>
+/// Structural editing. A pending field edit is written first, so that undo takes back one thing at a time.
+/// </summary>
+internal sealed partial class Desk
+{
+    private readonly Stack<CourseContent> redo = new();
+
+    public bool CanRedo => redo.Count > 0;
+
+    public CourseNode? Find(Guid id) => course.Nodes.FirstOrDefault(n => n.Id == id);
+
+    /// <summary>The children in the order the learner meets them.</summary>
+    public CourseNode[] Children(Guid parent) => [.. course.Nodes.Where(n => n.ParentId == parent)];
+
+    /// <summary>The node and its ancestors, nearest first.</summary>
+    public IEnumerable<CourseNode> Line(Guid id)
+    {
+        for (var node = Find(id); node is not null; node = Find(node.ParentId)) yield return node;
+    }
+
+    public Guid? PageOf(Guid id) => Line(id).FirstOrDefault(n => n.Kind == NodeKind.Page)?.Id;
+
+    private IEnumerable<CourseNode> InOrder(Guid parent) =>
+        Children(parent).SelectMany(n => InOrder(n.Id).Prepend(n));
+
+    /// <summary>Holds a changed node as the pending edit. The committed node discards it.</summary>
+    public void Type(CourseNode changed)
+    {
+        if (ReadOnly) return;
+        var node = Find(changed.Id);
+        if (node is null) return;
+        var same = node.Title == changed.Title && (node.Activity is null
+            || node.Activity.Payload.AsSpan().SequenceEqual(changed.Activity!.Payload));
+        if (same) saves!.Discard();
+        else
+        {
+            saves!.Edited(new(course.Header.Id, course.Header.Revision, [new EditNode(changed)]));
+            redo.Clear();
+        }
+    }
+
+    public static Fields FieldsOf(CourseNode node)
+    {
+        var fields = new Fields(node.Title);
+        try
+        {
+            switch (node.Activity?.ModuleId)
+            {
+                case Templates.TextModule
+                    when JsonSerializer.Deserialize(node.Activity.Payload, LessonJson.Default.LessonText) is { } text:
+                    return fields with { Text = text.Text, Summary = text.Summary, Detail = text.Detail };
+                case Templates.QuizModule or LearnerContract.MultipleResponseModule
+                    when JsonSerializer.Deserialize(node.Activity.Payload, LessonJson.Default.QuizQuestion) is { } quiz:
+                    return fields with
+                    {
+                        Question = quiz.Question, Choices = string.Join('\n', quiz.Choices),
+                        Correct = string.Join(", ", quiz.Correct.Select(i => (i + 1).ToString(CultureInfo.InvariantCulture))),
+                    };
+            }
+        }
+        catch (JsonException) { }
+        return fields;
+    }
+
+    /// <summary>The node with the fields written into it, or what has to be corrected first.</summary>
+    public static (CourseNode? Node, string? Problem) Compose(CourseNode node, Fields fields)
+    {
+        var title = fields.Title.Trim();
+        if (!UsableTitle(title)) return (null, "Enter a title.");
+        node = node with { Title = title };
+        switch (node.Activity?.ModuleId)
+        {
+            case Templates.TextModule:
+                var text = new LessonText(fields.Text, fields.Summary.Trim(), fields.Detail);
+                return (node with { Activity = node.Activity with
+                    { Payload = JsonSerializer.SerializeToUtf8Bytes(text, LessonJson.Default.LessonText) } }, null);
+            case Templates.QuizModule or LearnerContract.MultipleResponseModule:
+                var choices = fields.Choices.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                if (choices.Length < 2) return (null, "Enter at least two choices, one on each line.");
+                var numbers = fields.Correct.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                var correct = numbers.Select(n => int.TryParse(n, CultureInfo.InvariantCulture, out var at) ? at - 1 : -1)
+                    .Distinct().Order().ToArray();
+                if (correct.Length == 0 || correct[0] < 0 || correct[^1] >= choices.Length
+                    || node.Activity.ModuleId == Templates.QuizModule && correct.Length != 1)
+                    return (null, node.Activity.ModuleId == Templates.QuizModule
+                        ? "Enter the number of the one correct choice." : "Enter the numbers of the correct choices.");
+                var quiz = new QuizQuestion(fields.Question, choices, correct);
+                return (node with { Activity = node.Activity with
+                    { Payload = JsonSerializer.SerializeToUtf8Bytes(quiz, LessonJson.Default.QuizQuestion) } }, null);
+            default:
+                return (node, null);
+        }
+    }
+
+    /// <summary>Adds beside or inside the selected node, with the article, block and text a new container needs.</summary>
+    public Edited Insert(Insertable what, Guid selected)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        var line = Line(selected).ToArray();
+        CourseNode? At(NodeKind kind) => line.FirstOrDefault(n => n.Kind == kind);
+        int After(Guid parent, CourseNode? sibling)
+        {
+            var siblings = Children(parent);
+            return sibling is null ? siblings.Length : Array.FindIndex(siblings, n => n.Id == sibling.Id) + 1;
+        }
+        var changes = new List<NodeEdit>();
+        CourseNode Add(Guid parent, NodeKind kind, string title, int position, Activity? activity = null)
+        {
+            var node = new CourseNode(Guid.NewGuid(), parent, kind, title,
+                kind == NodeKind.Component ? position : 0, [], [], [], activity);
+            changes.Add(new InsertNode(node, position));
+            return node;
+        }
+        CourseNode Text(Guid block, int position) => Add(block, NodeKind.Component, "Text", position,
+            new(Templates.TextModule, 1, false, "view",
+                JsonSerializer.SerializeToUtf8Bytes(new LessonText("New text", "", ""), LessonJson.Default.LessonText)));
+        CourseNode Block(Guid article, int position)
+        {
+            var block = Add(article, NodeKind.Block, "New block", position);
+            Text(block.Id, 0);
+            return block;
+        }
+        CourseNode Article(Guid page, int position)
+        {
+            var article = Add(page, NodeKind.Article, "New article", position);
+            Block(article.Id, 0);
+            return article;
+        }
+
+        var page = At(NodeKind.Page);
+        var article = At(NodeKind.Article) ?? (page is null ? null : Children(page.Id).LastOrDefault());
+        var block = At(NodeKind.Block) ?? (article is null ? null : Children(article.Id).LastOrDefault());
+        CourseNode made;
+        switch (what)
+        {
+            case Insertable.Page:
+                var parent = page?.ParentId ?? course.Header.Id;
+                made = Add(parent, NodeKind.Page, "New lesson", After(parent, page));
+                Article(made.Id, 0);
+                break;
+            case Insertable.Article when page is not null:
+                made = Article(page.Id, After(page.Id, At(NodeKind.Article)));
+                break;
+            case Insertable.Block when article is not null:
+                made = Block(article.Id, After(article.Id, At(NodeKind.Block)));
+                break;
+            case Insertable.Text when block is not null:
+                made = Text(block.Id, After(block.Id, At(NodeKind.Component)));
+                break;
+            case Insertable.Question when block is not null:
+                made = Add(block.Id, NodeKind.Component, "Question", After(block.Id, At(NodeKind.Component)),
+                    new(Templates.QuizModule, 1, true, "submit", JsonSerializer.SerializeToUtf8Bytes(
+                        new QuizQuestion("New question", ["First choice", "Second choice"], [0]),
+                        LessonJson.Default.QuizQuestion)));
+                break;
+            default:
+                return Edited.Refused("Select where it should go first.");
+        }
+        return Apply(made.Id, [.. changes]);
+    }
+
+    public Edited Duplicate(Guid id)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        if (Find(id) is null) return Edited.Refused("Select something to duplicate.");
+        var ids = InOrder(id).Select(n => n.Id).Prepend(id).ToDictionary(n => n, _ => Guid.NewGuid());
+        return Apply(ids[id], new DuplicateNode(id, ids));
+    }
+
+    /// <summary>Removes the node and selects its neighbour.</summary>
+    public Edited Delete(Guid id)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        if (Find(id) is not { } node) return Edited.Refused("Select something to delete.");
+        var gone = InOrder(id).Select(n => n.Id).Prepend(id).ToHashSet();
+        if (course.Assessment?.Questions.Any(gone.Contains) == true)
+            return Edited.Refused("It holds a graded question, which cannot be removed here yet.");
+        if (Pages.All(p => gone.Contains(p.Id))) return Edited.Refused("A course needs at least one lesson.");
+        if (course.Nodes.Any(n => !gone.Contains(n.Id) && n.Links.Concat(n.Prerequisites).Any(gone.Contains)))
+            return Edited.Refused("Something else links to it or waits for it.");
+        var siblings = Children(node.ParentId);
+        var at = Array.FindIndex(siblings, n => n.Id == id);
+        var next = at + 1 < siblings.Length ? siblings[at + 1].Id : at > 0 ? siblings[at - 1].Id : node.ParentId;
+        return Apply(next, new DeleteNode(id));
+    }
+
+    /// <summary>
+    /// One step up or down. Past the end of its container it goes into the neighbouring one, on this lesson
+    /// or the next. It is what a drag does, by keyboard.
+    /// </summary>
+    public Edited Shift(Guid id, int step)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        if (Find(id) is not { } node) return Edited.Refused("Select something to move.");
+        var siblings = Children(node.ParentId);
+        var to = Array.FindIndex(siblings, n => n.Id == id) + step;
+        if (to >= 0 && to < siblings.Length) return Apply(id, new MoveNode(id, node.ParentId, to));
+        var edge = step < 0 ? "It is already first." : "It is already last.";
+        if (node.Kind is NodeKind.Page or NodeKind.Group || Find(node.ParentId) is not { } parent)
+            return Edited.Refused(edge);
+        var containers = InOrder(course.Header.Id).Where(n => n.Kind == parent.Kind).ToArray();
+        var next = Array.FindIndex(containers, n => n.Id == parent.Id) + step;
+        if (next < 0 || next >= containers.Length) return Edited.Refused(edge);
+        var target = containers[next].Id;
+        return Apply(id, new MoveNode(id, target, step > 0 ? 0 : Children(target).Length));
+    }
+
+    /// <summary>To the end of another lesson, keeping its identity and so every reference to it.</summary>
+    public Edited MoveToPage(Guid id, Guid page)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        var kind = Find(id)?.Kind;
+        var article = Children(page).LastOrDefault();
+        var target = kind switch
+        {
+            NodeKind.Article => page,
+            NodeKind.Block => article?.Id,
+            NodeKind.Component => article is null ? null : Children(article.Id).LastOrDefault()?.Id,
+            _ => null,
+        };
+        if (target is not { } parent) return Edited.Refused("That lesson has nowhere to put it.");
+        return Find(id)!.ParentId == parent ? new(id, null)
+            : Apply(id, new MoveNode(id, parent, Children(parent).Length));
+    }
+
+    /// <summary>A drag dropped before, after or into another node.</summary>
+    public Edited Drop(Guid id, Guid target, Place place)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        if (Find(id) is null || Find(target) is not { } onto || Line(target).Any(n => n.Id == id))
+            return Edited.Refused("It cannot go there.");
+        var parent = place == Place.Into ? onto.Id : onto.ParentId;
+        var siblings = Children(parent).Where(n => n.Id != id).ToArray();
+        var at = place == Place.Into ? siblings.Length
+            : Array.FindIndex(siblings, n => n.Id == target) + (place == Place.After ? 1 : 0);
+        return Apply(id, new MoveNode(id, parent, at));
+    }
+
+    public Edited Undo() => History(() =>
+    {
+        var before = course;
+        var result = project!.Session.Undo(course.Header.Revision);
+        if (result == Rejection.None) redo.Push(before);
+        return result;
+    }, "There is nothing to undo.");
+
+    public Edited Redo() => History(() =>
+    {
+        if (!redo.TryPeek(out var next)) return Rejection.EmptyHistory;
+        var result = project!.Session.Execute(new(course.Header.Id, course.Header.Revision,
+            [new RevertContent(next.Nodes, next.Assets)]));
+        if (result == Rejection.None) redo.Pop();
+        return result;
+    }, "There is nothing to redo.");
+
+    private Edited History(Func<Rejection> step, string nothing)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        var had = course.Nodes.Select(n => n.Id).ToHashSet();
+        try
+        {
+            var result = step();
+            Refresh();
+            // What came back is what the author will look for, such as a block that was deleted.
+            return result == Rejection.None
+                ? new(course.Nodes.FirstOrDefault(n => !had.Contains(n.Id) && (had.Contains(n.ParentId)
+                    || n.ParentId == course.Header.Id))?.Id, null)
+                : Edited.Refused(result == Rejection.EmptyHistory ? nothing : $"Edit rejected: {result}");
+        }
+        catch (Exception error) when (Storage(error)) { return Edited.Refused($"Not saved: {error.Message}"); }
+        finally { Refresh(); }
+    }
+
+    private bool Ready(out string problem)
+    {
+        problem = ReadOnly ? "Save a copy to edit." : Flush() ? "" : "The last edit could not be saved.";
+        return problem.Length == 0;
+    }
+
+    private Edited Apply(Guid select, params NodeEdit[] changes)
+    {
+        try
+        {
+            var result = project!.Session.Execute(new(course.Header.Id, course.Header.Revision, changes));
+            if (result != Rejection.None) return Edited.Refused("It cannot go there.");
+            redo.Clear();
+            return new(select, null);
+        }
+        catch (Exception error) when (Storage(error)) { return Edited.Refused($"Not saved: {error.Message}"); }
+        finally { Refresh(); }
+    }
+
+    private static bool Storage(Exception error) => error is IOException or Microsoft.Data.Sqlite.SqliteException
+        or UnauthorizedAccessException or InvalidDataException;
+}

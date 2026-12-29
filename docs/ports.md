@@ -85,3 +85,4 @@ src/Larik.Plugin.Hosting/PluginHost.cs | 188dda17c7d76a1dd7971d7e2c54c19e139138f
 src/Larik.Desktop/Updates.cs | e6be7be24dee8e823b3b9f35003845ca69b14489 | H04 · Verify a copy before it takes its place, in Plugin.Hosting/ModuleStore.cs
 src/Larik.Desktop/ModulesView.cs | 883ec8e995bfc3a00269a6a55bbc33bb7b853da2 | H04 · Page of modules with search, adapted to versions, pins and approvals in Desktop/ModulesView.cs
 src/Larik.Scripting.Hosting/Grants.cs | c26dd4e67e691c1b7cdcefd6de3d14f9975e2fcf | H02 · Device-local grants bound to content and project in Plugin.Hosting/DeviceModules.cs. JSON file, folder in the key, a damaged file is an error
+src/Larik.Desktop/Outliner.cs | b04f7e8aefef85df4ce8f6428cd2c438acc52124 | U01 · A grip as drag source and placement by height in the row, in Desktop/Authoring.cs

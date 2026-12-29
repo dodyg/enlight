@@ -1,0 +1,402 @@
+using Enlight.Contracts;
+using Goo;
+using Goo.Widgets;
+
+/// <summary>
+/// The open course: the outline on the left, the live lesson in the middle and the selected node's settings on
+/// the right. Both dividers move. Everything that can be dragged can be done from the keyboard.
+/// </summary>
+internal sealed partial class Workspace
+{
+    private sealed record Dragged(Guid Node);
+
+    private readonly ElementHandle canvas = new();
+    private readonly Dictionary<Guid, ElementHandle> rows = [];
+    private readonly HashSet<Guid> expanded = [];
+    private Guid selected;
+    private Fields fields = new("");
+    private string? fieldError;
+    private bool palette;
+    private double outlineWidth = 280, canvasShare = 0.62;
+    private long shownRevision;
+    private (int, int, int, int) pane;
+
+    private CourseNode? Selected => shown?.Find(selected);
+    private string draft => fields.Title;
+
+    // The lesson the selection is on.
+    private int selection => shown is { } desk && desk.PageOf(selected) is { } page
+        ? Array.FindIndex(desk.Pages, p => p.Id == page) : 0;
+    private ElementHandle[] topics => [.. (shown?.Pages ?? []).Select(page => Handle(page.Id))];
+
+    private ElementHandle Handle(Guid node) => rows.TryGetValue(node, out var handle) ? handle : rows[node] = new();
+
+    private void FocusSelected()
+    {
+        if (shown is not null) Handle(selected).Focus();
+    }
+
+    private void Forget()
+    {
+        rows.Clear();
+        expanded.Clear();
+        palette = false;
+        selected = shown?.Pages.FirstOrDefault()?.Id ?? default;
+        Reload();
+    }
+
+    // Reads the fields again, dropping whatever was typed into them.
+    private void Reload()
+    {
+        if (Selected is null) selected = shown?.Pages.FirstOrDefault()?.Id ?? default;
+        fields = Selected is { } node ? Desk.FieldsOf(node) : new("");
+        fieldError = null;
+    }
+
+    private void Render()
+    {
+        if (shown is not { } desk || desk.Pages.Length == 0 || PreviewStatus() < 0) return;
+        shownRevision = desk.Course.Header.Revision;
+        ShowCourse(Path.Combine(desk.Folder, "assets", "originals"),
+            PreviewScript.Show(desk.Course, desk.PageOf(selected) ?? desk.Pages[0].Id));
+    }
+
+    // The recovery timer writes typing on its own, and the preview shows what has been written.
+    private void Follow()
+    {
+        if (shown is not { } desk || desk.Course.Header.Revision == shownRevision) return;
+        Render();
+        Rebuild();
+    }
+
+    // The preview is a native window laid over the canvas.
+    private void Place(double scale)
+    {
+        if (!canvas.IsMounted) return;
+        var box = canvas.BorderBox;
+        var next = ((int)Math.Round(box.X * scale), (int)Math.Round(box.Y * scale),
+            (int)Math.Round(box.Width * scale), (int)Math.Round(box.Height * scale));
+        if (next == pane) return;
+        pane = next;
+        SetPane(next.Item1, next.Item2, next.Item3, next.Item4);
+    }
+
+    private void Type(Fields changed)
+    {
+        fields = changed;
+        if (Selected is not { } node) return;
+        var (composed, problem) = Desk.Compose(node, fields);
+        // What cannot be written leaves the committed node as it is.
+        shown!.Type(composed ?? node);
+        if (fieldError is not null || problem is not null)
+        {
+            fieldError = problem;
+            Rebuild();
+        }
+    }
+
+    // False keeps the selection: a field is unusable, or it could not be written and would be lost.
+    private bool Apply()
+    {
+        if (shown is not { ReadOnly: false } desk || Selected is not { } node) return true;
+        var (composed, problem) = Desk.Compose(node, fields);
+        if (composed is null)
+        {
+            fieldError = problem;
+            Rebuild();
+            titleBox.Focus();
+            return false;
+        }
+        fieldError = null;
+        desk.Type(composed);
+        var written = desk.Flush();
+        Follow();
+        Rebuild();
+        return written;
+    }
+
+    private void Submit()
+    {
+        if (Apply()) FocusSelected();
+    }
+
+    private void Select(Guid node)
+    {
+        if (shown is not { } desk || !Apply()) return;
+        var lesson = desk.PageOf(selected);
+        selected = node;
+        foreach (var above in desk.Line(node).Skip(1)) expanded.Add(above.Id);
+        Reload();
+        if (desk.PageOf(node) != lesson) Render();
+        Rebuild();
+        FocusSelected();
+    }
+
+    // A structural edit. Typing is written first, so undo takes back one of the two at a time.
+    private void Act(Func<Desk, Edited> edit)
+    {
+        if (shown is not { } desk || !Apply()) return;
+        var result = edit(desk);
+        launcher.Say(result.Problem ?? "");
+        if (result.Node is { } node) selected = node;
+        Reload();
+        foreach (var above in desk.Line(selected).Skip(1)) expanded.Add(above.Id);
+        Render();
+        Rebuild();
+        FocusSelected();
+    }
+
+    private void Palette(bool open)
+    {
+        if (palette == open || open && !Apply()) return;
+        palette = open;
+        ShowPreview(open ? 0 : 1);
+        Rebuild();
+        if (!open) FocusSelected();
+    }
+
+    // The nodes of the outline that are open to view, each with its depth.
+    private IEnumerable<(CourseNode Node, int Depth)> Visible(Desk desk, Guid parent, int depth)
+    {
+        foreach (var node in desk.Children(parent))
+        {
+            yield return (node, depth);
+            if (expanded.Contains(node.Id))
+                foreach (var row in Visible(desk, node.Id, depth + 1)) yield return row;
+        }
+    }
+
+    private bool Navigate(Goo.KeyEvent key)
+    {
+        if (key.IsComposing || shown is not { } desk || palette) return false;
+        var typing = key.TargetEditsText;
+        if (key.Modifiers.HasPrimary)
+        {
+            // A text field keeps its own undo, so these reach the course only from outside one.
+            switch (key.Key)
+            {
+                case Goo.Key.S: Save(); return true;
+                case Goo.Key.K: Palette(true); return true;
+                case Goo.Key.Z when !typing: Act(d => d.Undo()); return true;
+                case Goo.Key.Y when !typing: Act(d => d.Redo()); return true;
+                case Goo.Key.D when !typing: Act(d => d.Duplicate(selected)); return true;
+                default: return false;
+            }
+        }
+        switch (key.Key)
+        {
+            case Goo.Key.F2: titleBox.Focus(); return true;
+            case Goo.Key.F6: EnterPreview(); return true;
+        }
+        if (typing) return false;
+        if (key.Modifiers.HasAlt)
+        {
+            if (key.Key is not (Goo.Key.Up or Goo.Key.Down)) return false;
+            Act(d => d.Shift(selected, key.Key == Goo.Key.Up ? -1 : 1));
+            return true;
+        }
+        var visible = Visible(desk, desk.Course.Header.Id, 0).Select(row => row.Node).ToList();
+        var at = visible.FindIndex(node => node.Id == selected);
+        if (at < 0) return false;
+        switch (key.Key)
+        {
+            case Goo.Key.Up: Select(visible[Math.Max(0, at - 1)].Id); return true;
+            case Goo.Key.Down: Select(visible[Math.Min(visible.Count - 1, at + 1)].Id); return true;
+            case Goo.Key.Right:
+                if (desk.Children(selected) is not [var first, ..]) return true;
+                if (expanded.Add(selected)) Rebuild(); else Select(first.Id);
+                return true;
+            case Goo.Key.Left:
+                if (expanded.Remove(selected)) Rebuild();
+                else if (desk.Find(visible[at].ParentId) is { } parent) Select(parent.Id);
+                return true;
+            case Goo.Key.Delete: Act(d => d.Delete(selected)); return true;
+            default: return false;
+        }
+    }
+
+    private Blob Row(Desk desk, CourseNode node, int depth)
+    {
+        var handle = Handle(node.Id);
+        var lesson = Array.FindIndex(desk.Pages, p => p.Id == node.Id);
+        var open = expanded.Contains(node.Id);
+        var mark = desk.Children(node.Id).Length == 0 ? "·" : open ? "▾" : "▸";
+        var line = new ElementHandle();
+        return new Row(
+            new Row(new Text(mark) { FontSize = 14 })
+            {
+                Width = 18, FlexShrink = 0, AccessibilityName = $"Drag {node.Title}",
+                DragSource = new(_ => new DragData(new Dragged(node.Id), DragEffect.Move), _ => { }),
+            },
+            new ActionButton(node.Title, () => Select(node.Id),
+                selected == node.Id ? ButtonVariant.Primary : ButtonVariant.Ghost)
+            {
+                Handle = handle, Pressed = selected == node.Id,
+                AccessibilityName = lesson >= 0 ? $"Lesson {lesson + 1}, {node.Title}" : $"{node.Kind}, {node.Title}"
+            })
+        {
+            Key = node.Id.ToString(), Handle = line, Gap = 4, FlexShrink = 0, AlignItems = AlignItems.Center,
+            Padding = new Edges(0, 0, 0, depth * 14),
+            DropTarget = desk.ReadOnly ? null : Target(node, line),
+        };
+    }
+
+    // The upper part of a row puts before it, the lower part after it and the middle into it.
+    private DropTarget Target(CourseNode node, ElementHandle line) => new(
+        drag => drag.Data.Value is Dragged held && held.Node != node.Id ? DragEffect.Move : DragEffect.None,
+        drag =>
+        {
+            if (drag.Kind != DragEventKind.Drop || drag.Data.Value is not Dragged held) return;
+            var height = line.BorderBox.Height;
+            var into = shown?.Find(held.Node)?.Kind > node.Kind;
+            var place = into && drag.Position.Y > height * 0.3 && drag.Position.Y < height * 0.7 ? global::Place.Into
+                : drag.Position.Y < height / 2 ? global::Place.Before : global::Place.After;
+            Act(d => d.Drop(held.Node, node.Id, place));
+        });
+
+    private Blob Outline(Desk desk)
+    {
+        var column = new List<Blob> { new Text("Enlight") { FontSize = 25 }, new Text(desk.Name) { FontSize = 17 } };
+        if (desk.Recovered is { } when)
+        {
+            column.Add(new Banner($"Recovered changes made after the last Save, up to {when.ToLocalTime():g}.", Tone.Warning));
+            column.Add(new Row(
+                new ActionButton("Keep them", () => { desk.KeepRecovered(); Rebuild(); }, ButtonVariant.Outline),
+                new ActionButton("Use last save", ReturnToLastSave, ButtonVariant.Outline)) { Gap = 8, FlexShrink = 0 });
+        }
+        if (launcher.Message.Length > 0) column.Add(new Banner(launcher.Message, Tone.Info));
+        column.Add(new Text("COURSE OUTLINE") { FontSize = 12 });
+        column.AddRange(Visible(desk, desk.Course.Header.Id, 0).Select(row => Row(desk, row.Node, row.Depth)));
+        column.Add(new ActionButton("Commands (Ctrl+K)", () => Palette(true), ButtonVariant.Outline));
+        if (!desk.ReadOnly)
+            column.Add(new Row(
+                new ActionButton("Undo", () => Act(d => d.Undo()), ButtonVariant.Outline),
+                new ActionButton("Redo", () => Act(d => d.Redo()), ButtonVariant.Outline) { Disabled = !desk.CanRedo })
+                { Gap = 8, FlexShrink = 0 });
+        column.Add(new Row(
+            desk.ReadOnly
+                ? new ActionButton("Save a copy", () => Run(launcher.SaveAsAsync), ButtonVariant.Primary)
+                : new ActionButton("Save", Save, ButtonVariant.Primary),
+            new ActionButton("Save As", () => Run(launcher.SaveAsAsync), ButtonVariant.Outline)) { Gap = 8, FlexShrink = 0 });
+        column.Add(new Row(
+            new ActionButton("Export", () => Run(launcher.ExportAsync), ButtonVariant.Outline),
+            new ActionButton("Close course", Close, ButtonVariant.Outline)) { Gap = 8, FlexShrink = 0 });
+        column.Add(new ActionButton("Modules", () => { if (Apply()) ShowModules(true); }, ButtonVariant.Outline));
+        column.Add(new Column { FlexGrow = 1 });
+        column.Add(new Text(shownStatus = desk.Status) { FontSize = 13 });
+        column.Add(new Text(previewState) { FontSize = 12 });
+        column.Add(new ActionButton("Focus preview (F6)", EnterPreview, ButtonVariant.Outline));
+        return new Column([.. column]) { Padding = 16, Gap = 8, FlexGrow = 1, OverflowY = Overflow.Scroll };
+    }
+
+    private Blob Inspector(Desk desk)
+    {
+        var column = new List<Blob> { new Text("INSPECTOR") { FontSize = 12 } };
+        if (Selected is not { } node)
+            return new Column([.. column]) { Padding = 16, Gap = 8, FlexGrow = 1 };
+        var page = node.Kind == NodeKind.Page;
+        column.Add(new Text(page ? "Lesson" : node.Activity?.ModuleId switch
+        {
+            Templates.TextModule => "Text",
+            Templates.QuizModule => "Question",
+            { } module => module,
+            null => node.Kind.ToString(),
+        }) { FontSize = 17 });
+        if (desk.ReadOnly)
+        {
+            column.Add(new Text(node.Title));
+        }
+        else
+        {
+            var name = page ? "Lesson title" : "Title";
+            column.Add(new TextField(fields.Title, text => Type(fields with { Title = text }), "Enter a title")
+            {
+                Key = $"title-{node.Id}", Handle = titleBox, Label = $"{name} (F2)", AccessibilityName = name,
+                MaxLength = 80, OnSubmit = _ => Submit(), Invalid = fieldError != null, Error = fieldError
+            });
+            Blob Area(string label, string value, Func<string, Fields> with) =>
+                new TextArea(value, text => Type(with(text)), label)
+                    { Key = $"{label}-{node.Id}", Label = label, AccessibilityName = label };
+            Blob Line(string label, string value, Func<string, Fields> with) =>
+                new TextField(value, text => Type(with(text)), label)
+                    { Key = $"{label}-{node.Id}", Label = label, AccessibilityName = label, OnSubmit = _ => Submit() };
+            switch (node.Activity?.ModuleId)
+            {
+                case Templates.TextModule:
+                    column.Add(Area("Text", fields.Text, text => fields with { Text = text }));
+                    column.Add(Line("Disclosure heading", fields.Summary, text => fields with { Summary = text }));
+                    column.Add(Area("Disclosure text", fields.Detail, text => fields with { Detail = text }));
+                    break;
+                case Templates.QuizModule or LearnerContract.MultipleResponseModule:
+                    column.Add(Area("Question", fields.Question, text => fields with { Question = text }));
+                    column.Add(Area("Choices, one on each line", fields.Choices, text => fields with { Choices = text }));
+                    column.Add(Line("Correct choice number", fields.Correct, text => fields with { Correct = text }));
+                    break;
+            }
+            column.Add(new ActionButton("Apply", Submit, ButtonVariant.Outline));
+            column.Add(new Row(
+                new ActionButton("Move up", () => Act(d => d.Shift(selected, -1)), ButtonVariant.Outline),
+                new ActionButton("Move down", () => Act(d => d.Shift(selected, 1)), ButtonVariant.Outline))
+                { Gap = 8, FlexShrink = 0 });
+            column.Add(new Row(
+                new ActionButton("Duplicate", () => Act(d => d.Duplicate(selected)), ButtonVariant.Outline),
+                new ActionButton("Delete", () => Act(d => d.Delete(selected)), ButtonVariant.Outline))
+                { Gap = 8, FlexShrink = 0 });
+        }
+        return new Column([.. column]) { Padding = 16, Gap = 10, FlexGrow = 1, OverflowY = Overflow.Scroll };
+    }
+
+    private Blob Commands(Desk desk)
+    {
+        var commands = new Dictionary<string, (string Label, string Shortcut, Action Run)>
+        {
+            ["save"] = ("Save", "Ctrl+S", Save),
+            ["preview"] = ("Focus preview", "F6", EnterPreview),
+        };
+        if (!desk.ReadOnly)
+        {
+            foreach (var kind in Enum.GetValues<Insertable>())
+            {
+                var name = kind == Insertable.Page ? "lesson" : kind.ToString().ToLowerInvariant();
+                commands[$"insert-{kind}"] = ($"Insert {name}", "", () => Act(d => d.Insert(kind, selected)));
+            }
+            commands["duplicate"] = ("Duplicate", "Ctrl+D", () => Act(d => d.Duplicate(selected)));
+            commands["delete"] = ("Delete", "Del", () => Act(d => d.Delete(selected)));
+            commands["up"] = ("Move up", "Alt+Up", () => Act(d => d.Shift(selected, -1)));
+            commands["down"] = ("Move down", "Alt+Down", () => Act(d => d.Shift(selected, 1)));
+            commands["undo"] = ("Undo", "Ctrl+Z", () => Act(d => d.Undo()));
+            commands["redo"] = ("Redo", "Ctrl+Y", () => Act(d => d.Redo()));
+            if (Selected is { Kind: NodeKind.Article or NodeKind.Block or NodeKind.Component })
+                foreach (var page in desk.Pages.Where(p => p.Id != desk.PageOf(selected)))
+                    commands[$"to-{page.Id}"] =
+                        ($"Move to lesson: {page.Title}", "", () => Act(d => d.MoveToPage(selected, page.Id)));
+        }
+        return new CommandPalette(palette,
+            [.. commands.Select(c => new CommandItem(c.Key, c.Value.Label, c.Value.Shortcut.Length > 0 ? c.Value.Shortcut : null, null, null))],
+            id =>
+            {
+                Palette(false);
+                commands[id].Run();
+            },
+            // Without a height the list of results is squeezed to nothing.
+            Palette) { Style = new Style { Height = 440 } };
+    }
+
+    private Blob Editor(Desk desk) => new Column(
+        new SplitPane
+        {
+            First = Outline(desk),
+            Second = new SplitPane
+            {
+                First = new Column { Handle = canvas, FlexGrow = 1 },
+                Second = Inspector(desk),
+                Value = canvasShare, MinimumFirst = 240, MinimumSecond = 220,
+                AccessibilityName = "Resize preview and inspector",
+                OnChange = value => { canvasShare = value; Rebuild(); },
+            },
+            Value = outlineWidth, Unit = SplitUnit.Pixels, MinimumFirst = 200, MinimumSecond = 470,
+            AccessibilityName = "Resize outline",
+            OnChange = value => { outlineWidth = value; Rebuild(); },
+        },
+        Commands(desk)) { FlexGrow = 1, OnKeyDown = Navigate };
+}
