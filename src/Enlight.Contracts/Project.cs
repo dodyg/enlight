@@ -1,0 +1,43 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Enlight.Contracts;
+
+public sealed record ProjectManifest(string Format, int FormatVersion, int MinimumReaderVersion,
+    Guid ProjectId, string[] RequiredFeatures)
+{
+    public void RequireWritable(Guid databaseId)
+    {
+        if (Format != "enlight" || FormatVersion != 1 || MinimumReaderVersion != 1 ||
+            ProjectId == Guid.Empty || ProjectId != databaseId ||
+            RequiredFeatures is not { Length: 0 })
+            throw new InvalidDataException("Unsupported project format, required feature or project identity.");
+    }
+}
+
+public enum NodeKind { Group, Page, Article, Block, Component }
+
+// Siblings are ordered by their position in the nodes array.
+public sealed record CourseNode(Guid Id, Guid ParentId, NodeKind Kind, string Title,
+    int ReadingOrder, Guid[] Prerequisites, Guid[] Links, Guid[] AssetIds, Activity? Activity);
+
+public sealed record Activity(string ModuleId, int SchemaVersion, bool Required, string Trigger,
+    byte[] Payload);
+
+public sealed record Assessment(Guid[] Questions, int PassPercent, int MaxSubmissions);
+public sealed record Asset(Guid Id, string RelativePath, string Sha256, string MediaType);
+public sealed record CourseContent(Course Header, CourseNode[] Nodes, Asset[] Assets,
+    Assessment? Assessment);
+
+public sealed record ModulePin(string ModuleId, string Version, string Sha256, bool Enabled);
+public sealed record ExtensionValue(string ModuleId, Guid OwnerId, string Key, int SchemaVersion, byte[] Data);
+public sealed record PublishPreset(string PublisherId, Guid PresetId, int SchemaVersion, byte[] Options);
+
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    UseStringEnumConverter = true)]
+[JsonSerializable(typeof(ProjectManifest))]
+[JsonSerializable(typeof(CourseContent))]
+[JsonSerializable(typeof(ModulePin[]))]
+[JsonSerializable(typeof(ExtensionValue[]))]
+[JsonSerializable(typeof(PublishPreset[]))]
+public partial class ProjectJson : JsonSerializerContext;

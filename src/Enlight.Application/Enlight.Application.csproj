@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Enlight.Core/Enlight.Core.fsproj" />
+  </ItemGroup>
+</Project>

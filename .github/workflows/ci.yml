@@ -1,0 +1,27 @@
+name: Development checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      native:
+        description: Publish and probe Windows x64
+        type: boolean
+        default: false
+jobs:
+  desktop:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Enlight.slnx
+      - run: dotnet build Enlight.slnx -c Release --no-restore
+      - run: ./tools/Invoke-Checks.ps1 -Task F02
+      - if: inputs.native
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - if: inputs.native
+        run: ./tools/Publish-Native.ps1 -Rid win-x64

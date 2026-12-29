@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <DisableImplicitFSharpCoreReference>true</DisableImplicitFSharpCoreReference>
+    <OtherFlags>$(OtherFlags) --reflectionfree</OtherFlags>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Tree.fs" />
+    <Compile Include="Engine.fs" />
+    <PackageReference Include="FSharp.Core" />
+    <ProjectReference Include="../Enlight.Contracts/Enlight.Contracts.csproj" />
+  </ItemGroup>
+</Project>

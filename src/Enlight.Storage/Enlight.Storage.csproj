@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <ProjectReference Include="../Enlight.Application/Enlight.Application.csproj" />
+    <EmbeddedResource Include="schema/v1.sql" LogicalName="v1.sql" />
+    <InternalsVisibleTo Include="Enlight.Tests" />
+    <InternalsVisibleTo Include="Enlight.FaultHost" />
+    <InternalsVisibleTo Include="Enlight.Assets" />
+  </ItemGroup>
+</Project>

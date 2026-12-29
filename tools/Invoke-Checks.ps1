@@ -1,0 +1,41 @@
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory,ParameterSetName='Focused')][ValidatePattern('^[A-Z][0-9]{2}$')][string]$Task,
+    [Parameter(Mandatory,ParameterSetName='Release')][switch]$Full
+)
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+$env:TESTINGPLATFORM_TELEMETRY_OPTOUT = '1'
+Push-Location (Split-Path $PSScriptRoot)
+try {
+    $required = Get-Content tests/required-checks.json -Raw | ConvertFrom-Json -AsHashtable
+    $filter = @()
+    if (!$Full) {
+        $Task = $Task.ToUpperInvariant()
+        $required.tests = @($required.tests | Where-Object { $_.StartsWith("Enlight.Tests.$Task.") })
+        if (!$required.tests.Count) { throw "No checks registered for $Task" }
+        $filter = @('--treenode-filter', "/*/Enlight.Tests.$Task/*/*")
+        if ($Task -notin 'F03','C02') { $required.proofs = @{} }
+    }
+    $name = if ($Full) { 'release' } else { $Task }
+    $reports = (New-Item -Force -ItemType Directory "artifacts/reports/$name/$([guid]::NewGuid())").FullName
+    Write-Host "Running $name checks in $reports"
+    $required | ConvertTo-Json -Depth 5 | Set-Content "$reports/register.json"
+    dotnet run --project tests/Enlight.Tests -c Release -- @filter --report-trx --report-trx-filename tests.trx --results-directory $reports
+    if ($required.proofs.Count) {
+        dotnet tool restore
+        dotnet build tests/Proofs -c Release
+        dotnet dotnet-prove tests/Proofs/bin/Release/net11.0/Enlight.Proofs.dll --report json > "$reports/proofs.json"
+    } else {
+        '{"checks":[]}' | Set-Content "$reports/proofs.json"
+    }
+    if ($Full -or $Task -eq 'F03') {
+        npm.cmd --prefix src/Enlight.Player ci --ignore-scripts --no-audit --no-fund
+        npm.cmd --prefix src/Enlight.Player run build
+    }
+    & "$PSScriptRoot/Check-Reports.ps1" -TestReport "$reports/tests.trx" -ProofReport "$reports/proofs.json" -Register "$reports/register.json"
+    if ($LASTEXITCODE) { throw 'Report validation failed' }
+    $reports | Set-Content "artifacts/reports/$name/latest.txt"
+} finally {
+    Pop-Location
+}
