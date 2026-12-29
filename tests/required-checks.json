@@ -20,7 +20,12 @@
     "Enlight.Tests.C04.AssetTests.Kill_at_promotion_and_commit_boundaries",
     "Enlight.Tests.C05.TransferTests.Restore_preserves_history_and_fork_copies_media",
     "Enlight.Tests.C05.TransferTests.Migration_failure_and_cancellation_keep_source",
-    "Enlight.Tests.C05.TransferTests.Invalid_archive_never_installs"
+    "Enlight.Tests.C05.TransferTests.Invalid_archive_never_installs",
+    "Enlight.Tests.C06.ShellTests.Lesson_and_quiz_move_between_installations",
+    "Enlight.Tests.C06.ShellTests.Recovered_edits_can_be_kept_or_returned_to_the_last_save",
+    "Enlight.Tests.C06.ShellTests.Locked_or_damaged_course_opens_read_only_and_saves_a_copy",
+    "Enlight.Tests.C06.ShellTests.Killed_quiz_move_reopens_at_the_last_commit",
+    "Enlight.Tests.C06.ShellTests.Failed_save_keeps_the_course_open_until_copied_or_discarded"
   ],
   "proofs": {
     "Enlight.Proofs.RevisionSpecs::AcceptedRevisionAdvances(Int64)Boolean": "proved",

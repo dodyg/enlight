@@ -26,12 +26,14 @@ public sealed partial class Project
         return $"assets/originals/{hash}.{extension}";
     }
 
-    private string Original(Asset asset)
+    private string Original(Asset asset) => Original(root, asset);
+
+    private static string Original(string root, Asset asset)
     {
         if (asset.RelativePath != Relative(asset.Sha256, asset.MediaType))
             throw new InvalidDataException("Invalid original path.");
         RejectLink(Path.Combine(root, "assets"));
-        RejectLink(Originals);
+        RejectLink(Path.Combine(root, "assets", "originals"));
         var file = Path.Combine(root, asset.RelativePath);
         if (File.Exists(file)) RejectLink(file);
         return file;

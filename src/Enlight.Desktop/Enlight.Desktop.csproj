@@ -9,6 +9,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Enlight.Core/Enlight.Core.fsproj" />
+    <ProjectReference Include="../Enlight.Storage/Enlight.Storage.csproj" />
+    <InternalsVisibleTo Include="Enlight.Tests" />
     <PackageReference Include="Goo" />
     <PackageReference Include="Goo.Accessibility" GeneratePathProperty="true" />
     <PackageReference Include="Goo.Widgets" />

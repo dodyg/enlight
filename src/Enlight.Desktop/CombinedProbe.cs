@@ -1,9 +1,31 @@
 using System.Diagnostics;
 using System.Runtime.Versioning;
+using System.Text.Json;
+using Enlight.Contracts;
+using Enlight.Storage;
 using Goo;
 
 internal sealed partial class Workspace
 {
+    private const string Edited = "Safety & equipment";
+
+    // After the window: the published build reads back what it wrote, then moves it through an archive.
+    private static int CheckCourse(string folder, string scratch, bool edited)
+    {
+        var archive = Path.Combine(scratch, "course.enlight.zip");
+        var restored = Path.Combine(scratch, "restored.enlight");
+        static byte[] Bytes(Project project) => JsonSerializer.SerializeToUtf8Bytes(
+            project.Session.Snapshot(), ProjectJson.Default.CourseContent);
+        using var original = Project.Open(folder);
+        if (edited && original.Session.Snapshot().Nodes.Count(n => n.Title == Edited) != 1) return 1;
+        original.Archive(archive);
+        Project.Restore(archive, restored);
+        using var copy = Project.Open(restored);
+        if (!Bytes(copy).SequenceEqual(Bytes(original))) return 1;
+        Console.WriteLine("passed reopen and archive restore");
+        return 0;
+    }
+
     // Larik's combined probe, advanced on the UI dispatcher so WebView2 keeps pumping.
     [SupportedOSPlatform("windows")]
     private sealed class CombinedProbe(bool deployment, bool missingWorker)
@@ -15,7 +37,6 @@ internal sealed partial class Workspace
         // SDL scancodes (USB HID keyboard usage IDs).
         private const int Up = 82, Down = 81, F2 = 59, F6 = 63, Enter = 40;
         private long allocated = GC.GetTotalAllocatedBytes();
-        private const string Edited = "Safety & equipment";
         public string Stage { get; private set; } = "initial preview";
 
         private int Next(string stage)
@@ -81,7 +102,7 @@ internal sealed partial class Workspace
                     if (ProbeKey(Enter) == 0) return -6;
                     return Next("edited preview");
                 case "edited preview":
-                    if (root.titles[0] != Edited) return -6;
+                    if (root.shown!.Pages[0].Title != Edited) return -6;
                     worker = Task.Run(() => WorkerProbe.CheckRecovery(missingWorker));
                     return Next(missingWorker ? "worker unavailable" : "worker timeout and restart");
                 case "worker unavailable":

@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Enlight.Assets/Enlight.Assets.csproj" />
+    <ProjectReference Include="../../src/Enlight.Desktop/Enlight.Desktop.csproj" />
     <ProjectReference Include="../../src/Enlight.Search/Enlight.Search.csproj" />
     <ProjectReference Include="../Enlight.FaultHost/Enlight.FaultHost.csproj" ReferenceOutputAssembly="false" />
     <PackageReference Include="TUnit" />

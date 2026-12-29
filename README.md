@@ -13,8 +13,8 @@ On Windows with the pinned .NET SDK and Visual Studio C++ developer shell target
 ./artifacts/win-x64/Enlight.exe
 ```
 
-The native prototype displays two sample lessons. Course editing, SQLite recovery and worker containment have separate development checks. The preview is not yet wired to saved projects or SCORM publishing.
+The native prototype creates, opens and saves `.enlight` courses, recovers unsaved changes and exports and imports archives. Lesson titles are the only course content editable in the window so far. Publishing to SCORM is not built yet.
 
-Run a focused check with `./tools/Invoke-Checks.ps1 -Task C04` for asset recovery and search, `-Task C05` for archives, or `-Task F04` for scheduling. Use `./tools/Publish-Native.ps1 -Rid win-x64 -PreviewOnly` for the native preview probe. See the [implementation plan](IMPLEMENTATION-PLAN.md), [Larik reuse inventory](docs/larik-reuse.md) and [port register](docs/ports.md).
+Run a focused check with `./tools/Invoke-Checks.ps1 -Task C04` for asset recovery and search, `-Task C05` for archives, `-Task C06` for the shell and saved courses, or `-Task F04` for scheduling. Use `./tools/Publish-Native.ps1 -Rid win-x64 -PreviewOnly` for the native preview probe. See the [implementation plan](IMPLEMENTATION-PLAN.md), [Larik reuse inventory](docs/larik-reuse.md) and [port register](docs/ports.md).
 
 The [desktop architecture](docs/architecture.md) follows [Larik](https://github.com/dodyg/larik) for the .NET 11 Native AOT shell, Goo workspace, F# domain engine, SQLite storage and isolated extensions. A shared HTML5 player serves preview and publishing.

@@ -36,6 +36,7 @@ module Engine =
                 | :? RemoveAsset as remove ->
                     let rest = assets |> Array.filter (fun a -> a.Id <> remove.Id)
                     if rest.Length = assets.Length then None else Some(nodes, rest)
+                | :? RevertContent as revert -> Some(revert.Nodes, revert.Assets)
                 | _ -> Tree.change nodes change |> Option.map (fun updated -> updated, assets)
             let result = batch.Changes |> Array.fold (fun acc change ->
                 acc |> Option.bind (fun pair -> apply pair change)) (Some(state.Nodes, state.Assets))

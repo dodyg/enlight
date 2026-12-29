@@ -3,7 +3,7 @@ param([ValidateSet('win-x64','win-arm64')][string]$Rid = 'win-x64')
 $ErrorActionPreference = 'Stop'
 $source = Join-Path (Split-Path $PSScriptRoot) "artifacts/$Rid"
 $payload = @(
-    'Enlight.exe', 'Enlight.Preview.dll', 'SDL3.dll',
+    'Enlight.exe', 'Enlight.Preview.dll', 'SDL3.dll', 'e_sqlite3.dll',
     'goo-accesskit-0.23.dll', 'AccessKit-LICENSE.txt',
     'goo-harfbuzz.dll', 'goo-harfbuzz-gpu.dll', 'Vulkan/Runtime/HarfBuzz-COPYING.txt',
     'WebView2-LICENSE.txt', 'scripts/Enlight.Scripting.Worker.exe'

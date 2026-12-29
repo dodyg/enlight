@@ -1,6 +1,6 @@
 # Enlight implementation plan
 
-**Status · C05 complete.** Next **F04**. Release is blocked until **R04** passes.
+**Status · C05 complete. C06 built, not yet passed.** Next: the F04 hands-on checks, which gate F06 and C06. Release is blocked until **R04** passes.
 
 Read the [product requirements](docs/requirements.md), [architecture](docs/architecture.md) and [Larik reuse inventory](docs/larik-reuse.md). This plan follows [Larik's implementation plan](https://github.com/dodyg/larik/blob/3682178c654e6845ea37c9014ed1756a4a1102b4/IMPLEMENTATION-PLAN.md) with explicit dependencies, failing examples, independent checks and a handoff. Enlight requirements control scope. Task IDs here are distinct from requirement IDs.
 
@@ -165,7 +165,9 @@ Each owner supplies fixtures or observations for its scenarios. These rows defin
 
 ## Handoff
 
-**Current state.** Resume at F04. Physical x64 qualification, LMS access and signing remain pending.
+**Current state.** Resume with the [F04 hands-on checks](evidence/F04/result.md). F04, F06 and C06 stay open until they are observed. Physical x64 qualification, LMS access and signing remain pending.
+
+- **C06 built, open** · 5/5 C06 checks passed, C02–C05 rechecked, and both native x64 deployment probes reopened and restored their course. The shell now provides New, Recent, Open, Save, Save As, archive export and import, recovery and read-only opening. C06 was started ahead of its F06 dependency. Still open: two physical offline installations, the real file choosers, Ctrl+S, and quiz editing from the window, which arrives with U03. See [C06 evidence](evidence/C06/result.md).
 
 - **F04 in progress** · Five scheduling tests passed. The hidden win-x64 probe verified offline browser navigation, accessible names and headings, Enter on disclosures, outline selection and preview bounds at two UI scales. Physical keyboard and focus return, actual monitor DPI, disconnected workstation launch and screen reader observations remain open. See [F04 evidence](evidence/F04/result.md). F06 depends on F04. C06 then joins the storage and desktop work.
 

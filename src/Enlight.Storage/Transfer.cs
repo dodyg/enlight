@@ -114,7 +114,7 @@ public sealed partial class Project
 
     internal Project Fork(string destination, CourseContent copy)
     {
-        Install(destination, stage => CreateCopy(stage, copy, this).Dispose(), default);
+        Install(destination, stage => CreateCopy(stage, copy, root, Pins).Dispose(), default);
         return Open(destination);
     }
 

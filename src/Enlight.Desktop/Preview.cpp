@@ -14,11 +14,12 @@ HWND parent;
 ComPtr<ICoreWebView2Controller> controller;
 ComPtr<ICoreWebView2> view;
 int status;
-int page;
-std::wstring heading = L"Safety equipment";
+// The shell supplies the text of the selected lesson. All of it is escaped before it is shown.
+std::wstring eyebrow, heading, body, summary, detail;
 bool initialized;
 bool returning;
 bool probing;
+bool shown;
 int testDpi;
 
 void ReturnToOutline() {
@@ -44,22 +45,9 @@ LRESULT CALLBACK Subclass(HWND window, UINT message, WPARAM w, LPARAM l, UINT_PT
     return result;
 }
 
-void Render() {
-    if (!view) return;
-    status = 0;
-    std::wstring html = LR"html(<!doctype html><html lang="en"><meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<title>Warehouse induction</title>
-<style>
-body{font:18px/1.6 system-ui;color:#173b39;background:#f2f6f4;margin:0}
-main{max-width:36em;padding:10% 8%} small{color:#24675c;letter-spacing:.13em;font-weight:bold}
-h1{font-size:clamp(2rem,5vw,3rem);line-height:1.12}
-details{background:white;padding:1.2em;border-left:4px solid #16806e;margin-top:2em}
-summary{cursor:pointer;font-weight:600}summary:focus-visible{outline:3px solid #126455}
-</style><main>)html";
-    html += page == 0 ? L"<small>LESSON 01 / 02</small>" : L"<small>LESSON 02 / 02</small>";
-    html += L"<h1>";
-    for (auto ch : heading) {
+std::wstring Escape(const std::wstring& text) {
+    std::wstring html;
+    for (auto ch : text) {
         switch (ch) {
             case L'&': html += L"&amp;"; break;
             case L'<': html += L"&lt;"; break;
@@ -67,9 +55,25 @@ summary{cursor:pointer;font-weight:600}summary:focus-visible{outline:3px solid #
             default: html += ch;
         }
     }
-    html += page == 0 ?
-        L"</h1><p>Check the signs at the warehouse entrance before you step onto the floor.</p><details><summary>What should I wear?</summary>Wear safety footwear and a high-visibility vest. Follow the posted requirements for each zone.</details>" :
-        L"</h1><p>Stay inside the marked pedestrian route when moving between work areas.</p><details><summary>What if the route is blocked?</summary>Stop and report the obstruction. Use a designated alternative route.</details>";
+    return html;
+}
+
+void Render() {
+    if (!view) return;
+    status = 0;
+    std::wstring html = LR"html(<!doctype html><html lang="en"><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Lesson preview</title>
+<style>
+body{font:18px/1.6 system-ui;color:#173b39;background:#f2f6f4;margin:0}
+main{max-width:36em;padding:10% 8%} small{color:#24675c;letter-spacing:.13em;font-weight:bold}
+h1{font-size:clamp(2rem,5vw,3rem);line-height:1.12} p{white-space:pre-wrap}
+details{background:white;padding:1.2em;border-left:4px solid #16806e;margin-top:2em}
+summary{cursor:pointer;font-weight:600}summary:focus-visible{outline:3px solid #126455}
+</style><main>)html";
+    html += L"<small>" + Escape(eyebrow) + L"</small><h1>" + Escape(heading) + L"</h1><p>" + Escape(body) + L"</p>";
+    if (!summary.empty())
+        html += L"<details><summary>" + Escape(summary) + L"</summary>" + Escape(detail) + L"</details>";
     html += L"<p><small>F6 returns to the course outline.</small></p></main></html>";
     auto hr = view->NavigateToString(html.c_str());
     if (FAILED(hr)) status = hr;
@@ -135,9 +139,8 @@ HRESULT Ready(HRESULT hr, ICoreWebView2Controller* created) {
             auto request = view->CallDevToolsProtocolMethod(L"Accessibility.getFullAXTree", L"{}",
                 Callback<ICoreWebView2CallDevToolsProtocolMethodCompletedHandler>(
                     [](HRESULT result, LPCWSTR json) {
-                        const wchar_t* disclosure = page == 0 ? L"What should I wear?" : L"What if the route is blocked?";
                         if (SUCCEEDED(result) && json && wcsstr(json, heading.c_str()) &&
-                            wcsstr(json, disclosure) && wcsstr(json, L"\"heading\"") &&
+                            wcsstr(json, summary.c_str()) && wcsstr(json, L"\"heading\"") &&
                             wcsstr(json, L"\"expanded\"")) ProbeDisclosure();
                         else status = E_FAIL;
                         return S_OK;
@@ -164,7 +167,7 @@ HRESULT Ready(HRESULT hr, ICoreWebView2Controller* created) {
             return S_OK;
         }).Get(), &token);
     Layout();
-    controller->put_IsVisible(TRUE);
+    controller->put_IsVisible(shown);
     if (!probing) Render();
     else {
         auto request = view->CallDevToolsProtocolMethod(L"Network.emulateNetworkConditions",
@@ -256,11 +259,20 @@ API int ProbeKey(int scan) {
     }
     return 1;
 }
-API void SelectPage(int index, const wchar_t* title) {
-    if (index < 0 || index > 1 || !title) return;
+API void SelectPage(const wchar_t* label, const wchar_t* title, const wchar_t* text,
+                    const wchar_t* question, const wchar_t* answer) {
+    if (!label || !title || !text || !question || !answer) return;
+    eyebrow = label;
     heading = title;
-    page = index;
+    body = text;
+    summary = question;
+    detail = answer;
     Render();
+}
+// The start screen covers the whole window, so the activity is hidden while it is up.
+API void ShowPreview(int visible) {
+    shown = visible != 0;
+    if (controller) controller->put_IsVisible(shown);
 }
 API HRESULT ProbeTab() {
     if (!probing || !view) return E_UNEXPECTED;
