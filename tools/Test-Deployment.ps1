@@ -50,12 +50,14 @@ try {
         (Get-Item -LiteralPath $resolved).Attributes.HasFlag([IO.FileAttributes]::ReparsePoint)) {
         throw "Unexpected probe directory. Cleanup stopped."
     }
-    for ($i = 0; $i -lt 20; $i++) {
+    # WebView2 can hold the fresh profile lock for several seconds after the shell exits.
+    $deadline = [DateTime]::UtcNow.AddSeconds(20)
+    while ($true) {
         try {
             Remove-Item -LiteralPath $resolved -Recurse -Force -ErrorAction Stop
             break
         } catch {
-            if ($i -eq 19) { throw }
+            if ([DateTime]::UtcNow -ge $deadline) { throw }
             Start-Sleep -Milliseconds 250
         }
     }

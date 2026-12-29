@@ -57,11 +57,7 @@ internal sealed partial class Workspace
 
     private Blob ModulesPage()
     {
-        var rows = new List<Blob>
-        {
-            new Text("Modules") { FontSize = 25 },
-            new ActionButton("Back (Esc)", () => ShowModules(false), ButtonVariant.Outline),
-        };
+        var rows = new List<Blob>();
         if (launcher.Message.Length > 0) rows.Add(new Banner(launcher.Message, Tone.Info));
         if (asked is { } pending)
         {
@@ -71,28 +67,23 @@ internal sealed partial class Workspace
                 new ActionButton("Cancel", () => { asked = null; Rebuild(); }, ButtonVariant.Outline)));
         }
 
+        var installed = new List<Blob> { Section(Icon.Blocks, "Installed modules") };
+        var setup = new List<Blob> { Section(Icon.Fetch, "Install a module"),
+            Hint("Choose an .enlplugin package. Enable it separately in each course that needs it.") };
         try
         {
-            Fill(rows, launcher.Modules);
+            Fill(installed, setup, launcher.Modules);
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
         {
             rows.Add(new Banner(error.Message, Tone.Warning));
         }
 
-        return new Column(new Column([.. rows]) { Gap = 12, Padding = 24, Width = 640, FlexShrink = 0 })
-        {
-            FlexGrow = 1, OverflowY = Overflow.Scroll, AlignItems = AlignItems.Center,
-            OnKeyDown = key =>
-            {
-                if (key.IsComposing || key.Key != Goo.Key.Escape) return false;
-                ShowModules(false);
-                return true;
-            },
-        };
+        rows.Add(Pair(Panel(installed), Panel(setup)));
+        return Page("Modules", () => ShowModules(false), rows);
     }
 
-    private void Fill(List<Blob> rows, ModuleDesk modules)
+    private void Fill(List<Blob> rows, List<Blob> setup, ModuleDesk modules)
     {
         var desk = shown;
         if (desk is not null && desk.Pins.Any(p => p.Enabled))
@@ -105,16 +96,18 @@ internal sealed partial class Workspace
                 () => Do(() => modules.Trust(desk, !trusted)), ButtonVariant.Outline)));
         }
 
-        rows.Add(Buttons("install",
+        setup.Add(Buttons("install",
             new ActionButton("Install a package", () => Run(launcher.InstallModuleAsync), ButtonVariant.Primary)));
-        rows.Add(new TextField(publisherName, text => publisherName = text, "Publisher name")
-            { Label = "Publisher to accept", AccessibilityName = "Publisher to accept", MaxLength = 80 });
-        rows.Add(Buttons("key", new ActionButton("Add that publisher's key",
+        setup.Add(Heading("Trusted publishers"));
+        setup.Add(Hint("To trust a publisher, enter the name from the package and choose their public key (.pem)."));
+        setup.Add(new TextField(publisherName, text => publisherName = text, "Publisher name")
+            { Label = "Publisher name", AccessibilityName = "Publisher to accept", MaxLength = 80 });
+        setup.Add(Buttons("key", new ActionButton("Add public key…",
             () => Run(() => launcher.AddPublisherAsync(publisherName)), ButtonVariant.Outline)));
         if (!modules.ReleaseBuild)
         {
             var developing = modules.Device.Rules.DeveloperMode;
-            rows.Add(Buttons("developer", new ActionButton(
+            setup.Add(Buttons("developer", new ActionButton(
                 developing ? "Developer mode is on: stop taking unsigned packages" : "Take unsigned packages (developer mode)",
                 () => Do(() => modules.Device.SetDeveloperMode(!developing)), ButtonVariant.Outline)));
         }
@@ -122,7 +115,7 @@ internal sealed partial class Workspace
         rows.Add(new TextField(moduleQuery, text => { moduleQuery = text; Rebuild(); }, "Search")
             { Label = "Search modules", AccessibilityName = "Search modules" });
         var found = modules.Rows(desk, moduleQuery);
-        if (found.Length == 0) rows.Add(new Text("No module is installed or matches."));
+        if (found.Length == 0) rows.Add(Hint(moduleQuery.Trim().Length == 0 ? "No modules installed yet. Installed packages and their status will appear here." : "No matching modules."));
         foreach (var module in found) Describe(rows, modules, module);
     }
 

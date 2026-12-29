@@ -65,11 +65,7 @@ internal sealed partial class Workspace
 
     private Blob LibraryPage(Desk desk)
     {
-        var column = new List<Blob>
-        {
-            new Text("Library") { FontSize = 25 },
-            new ActionButton("Back (Esc)", () => ShowLibrary(false), ButtonVariant.Outline),
-        };
+        var column = new List<Blob>();
         if (launcher.Message.Length > 0) column.Add(new Banner(launcher.Message, Tone.Info));
         if (asked is { } pending)
         {
@@ -80,24 +76,18 @@ internal sealed partial class Workspace
         }
         column.Add(new TextField(libraryQuery, text => { libraryQuery = text; Rebuild(); }, "Search")
             { Label = "Search the library", AccessibilityName = "Search the library" });
-        TemplateRows(column, desk);
-        MediaRows(column, desk);
-        return new Column(new Column([.. column]) { Gap = 10, Padding = 24, Width = 640, FlexShrink = 0 })
-        {
-            FlexGrow = 1, OverflowY = Overflow.Scroll, AlignItems = AlignItems.Center,
-            OnKeyDown = key =>
-            {
-                if (key.IsComposing || key.Key != Goo.Key.Escape) return false;
-                ShowLibrary(false);
-                return true;
-            },
-        };
+        var templates = new List<Blob>();
+        var media = new List<Blob>();
+        TemplateRows(templates, desk);
+        MediaRows(media, desk);
+        column.Add(Pair(Panel(media), Panel(templates)));
+        return Page("Library", () => ShowLibrary(false), column);
     }
 
     private void TemplateRows(List<Blob> column, Desk desk)
     {
         var store = launcher.Templates;
-        column.Add(new Text("Block templates") { FontSize = 18 });
+        column.Add(Section(Icon.Blocks, "Block templates"));
         if (Selected is { Kind: NodeKind.Block or NodeKind.Article } chosen)
         {
             column.Add(new TextField(templateName, text => templateName = text, "Template name")
@@ -113,7 +103,7 @@ internal sealed partial class Workspace
         else column.Add(new Text("Select a block or an article in the outline to save it here.") { FontSize = 13 });
 
         var found = store.List(libraryQuery);
-        if (found.Length == 0) column.Add(new Text("No template is saved or matches."));
+        if (found.Length == 0) column.Add(Hint(libraryQuery.Trim().Length == 0 ? "No saved templates yet." : "No matching templates."));
         foreach (var template in found)
         {
             column.Add(new Text(template.Name) { FontSize = 16 });
@@ -138,14 +128,14 @@ internal sealed partial class Workspace
 
     private void MediaRows(List<Blob> column, Desk desk)
     {
-        column.Add(new Text("Media") { FontSize = 18 });
+        column.Add(Section(Icon.Picture, "Media"));
         if (!desk.ReadOnly)
             column.Add(Buttons("import", new ActionButton("Add a file",
                 () => Choose("Add a file to the library", MediaFiles, path => Change(() => desk.Import(path), "Added.")),
                 ButtonVariant.Primary)));
         var found = desk.Media.Where(item => $"{item.Kind} {item.Name}"
             .Contains(libraryQuery, StringComparison.OrdinalIgnoreCase)).ToArray();
-        if (found.Length == 0) column.Add(new Text("No file is in the library or matches."));
+        if (found.Length == 0) column.Add(Hint(libraryQuery.Trim().Length == 0 ? "Add an image, audio track or video to reuse it across lessons." : "No matching files."));
         foreach (var item in found)
         {
             var lessons = string.Join(", ", desk.LessonsShowing(item.Asset.Id).Select(p => p.Title));

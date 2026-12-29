@@ -51,6 +51,7 @@
     "Enlight.Tests.H04.ModuleManagerTests.Install_disable_cascade_upgrade_cancel_rollback_and_uninstall",
     "Enlight.Tests.H04.ModuleManagerTests.A_missing_module_leaves_its_activity_and_data_alone",
     "Enlight.Tests.H04.ModuleManagerTests.The_sample_behaves_the_same_bundled_and_installed",
+    "Enlight.Tests.L03.PreviewTests.Wide_preview_keeps_the_course_menu_available_without_a_second_outline",
     "Enlight.Tests.L03.PreviewTests.Widths_reset_and_suspend_keep_the_preview_attempt",
     "Enlight.Tests.L03.PreviewTests.Unknown_senders_and_stale_revisions_are_refused_at_both_ends",
     "Enlight.Tests.L03.PreviewTests.A_third_party_component_reaches_nothing_outside_its_frame",

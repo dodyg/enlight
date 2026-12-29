@@ -1,0 +1,108 @@
+// Icon paths, SVG cache and result rows adapted from Larik Desktop/Look.cs (MIT).
+using System.Collections.Concurrent;
+using Goo;
+using Goo.Widgets;
+
+internal sealed partial class Workspace
+{
+    private static readonly Color Ink = Color.Rgb(24, 37, 61);
+    private static readonly Color Slate = Color.Rgb(79, 96, 121);
+    private static readonly Color Paper = Color.Rgb(244, 247, 252);
+    private static readonly Color LineColor = Color.Rgb(218, 226, 239);
+    private static readonly Color Blue = Color.Rgb(37, 83, 201);
+    private static readonly Color Mist = Color.Rgb(230, 239, 255);
+    private static readonly Color White = Color.Rgb(255, 255, 255);
+    private enum Icon { Undo, Redo, Close, NewDocument, Document, Folder, Book, Outline, Eye, Bullets, Pencil, Shelf, Picture, Plus, Blocks, Sliders, Send, Fetch }
+    private static readonly ConcurrentDictionary<(Icon Icon, Color Tint), SvgSource> Drawn = new();
+    private static string Stroke(Icon icon) => icon switch
+    {
+        Icon.Undo => "M8 4 L3 9 L8 14 M3 9 H14 A6 6 0 0 1 14 21 H9",
+        Icon.Redo => "M16 4 L21 9 L16 14 M21 9 H10 A6 6 0 0 0 10 21 H15",
+        Icon.Close => "M7 7 L17 17 M17 7 L7 17",
+        Icon.NewDocument => "M12 21 H5 V3 H13 L18 8 V11 M13 3 V8 H18 M18 15 V21 M15 18 H21",
+        Icon.Document => "M6 3 H14 L19 8 V21 H6 Z M14 3 V8 H19 M9 13 H15 M9 17 H15",
+        Icon.Folder => "M3 19 V5 H9 L11 8 H21 V19 Z",
+        Icon.Book => "M12 6 C10 4 6 4 3 5 V19 C6 18 10 18 12 20 C14 18 18 18 21 19 V5 C18 4 14 4 12 6 V20",
+        Icon.Outline => "M3 6 H15 M8 12 H20 M13 18 H21",
+        Icon.Eye => "M2 12 C5 7 8.5 5.5 12 5.5 C15.5 5.5 19 7 22 12 C19 17 15.5 18.5 12 18.5 C8.5 18.5 5 17 2 12 Z M12 9 A3 3 0 1 0 12 15 A3 3 0 1 0 12 9",
+        Icon.Bullets => "M9 6 H20 M9 12 H20 M9 18 H20 M4 6 H4.01 M4 12 H4.01 M4 18 H4.01",
+        Icon.Pencil => "M4 20 L5 15 L16 4 L20 8 L9 19 Z M13.5 6.5 L17.5 10.5",
+        Icon.Shelf => "M4 4 V20 M9 4 V20 M14 4 V20 M17 5 L21 19",
+        Icon.Picture => "M4 5 H20 V19 H4 Z M4 16 L9 11 L14 16 L17 13 L20 16 M15 9 H15.01",
+        Icon.Plus => "M12 5 V19 M5 12 H19",
+        Icon.Blocks => "M4 4 H10 V10 H4 Z M4 14 H10 V20 H4 Z M14 14 H20 V20 H14 Z M17 3 L21 7 L17 11 L13 7 Z",
+        Icon.Sliders => "M4 8 H12 M16 8 H20 M14 6 A2 2 0 1 0 14 10 A2 2 0 1 0 14 6 M4 16 H8 M12 16 H20 M10 14 A2 2 0 1 0 10 18 A2 2 0 1 0 10 14",
+        Icon.Send => "M12 15 V4 M7 9 L12 4 L17 9 M4 15 V20 H20 V15",
+        Icon.Fetch => "M12 4 V15 M7 10 L12 15 L17 10 M4 15 V20 H20 V15",
+        _ => throw new ArgumentOutOfRangeException(nameof(icon))
+    };
+
+    private static Blob Draw(Icon icon, Color? color = null, int size = 16)
+    {
+        var tint = color ?? Slate;
+        var source = Drawn.GetOrAdd((icon, tint), static key => SvgSource.Parse(
+            $"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"{Stroke(key.Icon)}\" fill=\"none\" "
+            + $"stroke=\"#{key.Tint.R:X2}{key.Tint.G:X2}{key.Tint.B:X2}\" stroke-width=\"1.8\" "
+            + "stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"));
+        return new Goo.Svg(source) { Width = size, Height = size, FlexShrink = 0 };
+    }
+
+
+    private static Text Heading(string label, int size = 18) =>
+        new(label) { FontWeight = 600, FontSize = size, Color = Ink };
+    private static Text Hint(string label) => new(label) { FontSize = 14, Color = Slate };
+    private static Blob Space() => new Column { FlexGrow = 1 };
+    private static Blob Section(Icon icon, string label) => new Row(
+        new Column(Draw(icon, Blue, 20)) { BackgroundColor = Mist, BorderRadius = 9, Padding = 9 },
+        Heading(label, 20)) { AlignItems = AlignItems.Center, Gap = 12, FlexShrink = 0 };
+    private static Blob Panel(params IEnumerable<Blob> items) => new Column([.. items])
+    {
+        Padding = 24, Gap = 14, FlexShrink = 0, BorderWidth = 1, BorderColor = LineColor,
+        BackgroundColor = White, BorderRadius = 14
+    };
+
+    private static Blob Nav(Icon icon, string label, Action action) =>
+        new Button(action, new Row(Draw(icon, White, 17),
+            new Text(label) { Color = White, FontSize = 14, FontWeight = 600 })
+            { Gap = 8, AlignItems = AlignItems.Center })
+        {
+            AccessibilityName = label, Padding = new Edges(9, 12), BorderRadius = 7,
+            BackgroundColor = Ink, HoverStyle = new Style { BackgroundColor = Slate }
+        };
+
+    private static Blob Header(params Blob[] actions) => new Row([
+        new Column(Draw(Icon.Book, White, 22)) { Padding = 6, BorderRadius = 8, BackgroundColor = Blue },
+        new Text("Enlight") { Color = White, FontWeight = 700, FontSize = 21 },
+        Space(), .. actions])
+    {
+        Padding = new Edges(12, 22), Gap = 8, AlignItems = AlignItems.Center, BackgroundColor = Ink, FlexWrap = FlexWrap.Wrap, FlexShrink = 0
+    };
+
+    private static Blob Pair(Blob left, Blob right) => new Row(
+        new Column(left) { FlexGrow = 1, FlexBasis = 410, MinWidth = 0 },
+        new Column(right) { FlexGrow = 1, FlexBasis = 410, MinWidth = 0 })
+    {
+        Gap = 22, FlexWrap = FlexWrap.Wrap, FlexShrink = 0
+    };
+
+    private Blob Page(string title, Action? back, params IEnumerable<Blob> content) => new Column(
+        Header(back == null ? Nav(Icon.Blocks, "Modules", () => ShowModules(true))
+            : Nav(Icon.Close, shown == null ? "Back to courses  (Esc)" : "Back to editor  (Esc)", back)),
+        new Column(new Row(new Column([Heading(title, 32), .. content])
+        {
+            MaxWidth = 1170, AlignSelf = AlignSelf.Stretch, FlexGrow = 1, FlexBasis = 0, MinWidth = 0, Gap = 22
+        })
+        {
+            JustifyContent = JustifyContent.Center,
+            Padding = new Edges(38, 32), FlexShrink = 0
+        }) { FlexGrow = 1, OverflowY = Overflow.Scroll })
+    {
+        FlexGrow = 1, BackgroundColor = Paper,
+        OnKeyDown = key =>
+        {
+            if (back == null || key.IsComposing || key.Key != Goo.Key.Escape) return false;
+            back();
+            return true;
+        }
+    };
+}

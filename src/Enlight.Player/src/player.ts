@@ -193,11 +193,15 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
         updates = [];
         const page = course.node(pageId)!;
         const content = element('div', {});
-        for (const article of course.children(page.id)) {
-            const section = element('section', { class: 'enl-article' }, element('h3', { dir: 'auto' }, article.title));
+        const articles = course.children(page.id);
+        for (const article of articles) {
+            const section = element('section', { class: 'enl-article' });
+            const titled = article.title !== page.title || articles.length > 1;
+            if (titled)
+                section.append(element('h3', { dir: 'auto' }, article.title));
             for (const block of course.children(article.id)) {
                 const group = element('div', { class: 'enl-block' });
-                for (const node of course.children(block.id)) group.append(gate(node, component(course.activity(node.id)!)));
+                for (const node of course.children(block.id)) group.append(gate(node, component(course.activity(node.id)!, titled ? 'h4' : 'h3')));
                 group.append(...links(block));
                 section.append(gate(block, group));
             }
@@ -220,11 +224,11 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
         refresh();
     }
 
-    function component(activity: Activity): HTMLElement {
+    function component(activity: Activity, heading: 'h3' | 'h4'): HTMLElement {
         const { module, node, id } = activity;
         const box = element('div', {
             class: `enl-component enl-${module.kind}`, id: domId(id), tabindex: '-1', 'data-node': id,
-        }, element('h4', { dir: 'auto' }, node.title));
+        }, element(heading, { dir: 'auto' }, node.title));
 
         switch (module.kind) {
             case 'text':

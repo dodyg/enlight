@@ -1,9 +1,13 @@
 # Authoring workspace
 
+On **Courses**, name a new blank or starter course, open a course folder, import a ZIP archive or select a recent course. The × beside a recent course removes only the shortcut.
+
+The top bar opens **Course**, **Library** and **Modules**. Escape returns to the previous workspace. The toolbar below it contains undo, redo, commands, export and save actions. The bottom bar shows save and preview status.
+
 The open course has three panes. Both dividers move by pointer and keyboard.
 
-- **Outline** (left): lessons, and under each its articles, blocks and components.
-- **Canvas** (middle): the selected lesson in the [shared player](player-contract.md#editor-preview).
+- **Outline** (left): lessons, and under each its articles, blocks and components. Click the arrow beside a row to expand or collapse it. The plus button opens the command palette for inserting content.
+- **Canvas** (middle): the selected lesson in the [shared player](player-contract.md#editor-preview). Use **Menu** inside the preview to try learner navigation. Escape closes that menu.
 - **Inspector** (right): the selected node's title, the text or question it holds, and move, duplicate and delete.
 
 ## Keyboard
@@ -57,4 +61,4 @@ The **Course** page lists such problems, with a button to go to each: invalid an
 
 ## Theme
 
-The **Course** page sets light or dark colours, three own colours, a typeface, spacing and a logo with its description. A colour pair below 4.5 to 1 contrast is flagged. The theme belongs to the project, not to the course: it makes no revision, undo leaves it, and the preview restyles without loading the player again, so the attempt goes on.
+Under **Course → Appearance**, choose a light or dark theme, typeface, spacing and logo. The swatches show the applied accent, background and text colours. Enter a hex value and choose **Apply colours**. Clear a field to use its preset value. A colour pair below 4.5 to 1 contrast is flagged. The theme belongs to the project, not to the course: it makes no revision, undo leaves it, and the preview restyles without loading the player again, so the attempt goes on.

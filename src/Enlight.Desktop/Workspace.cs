@@ -105,36 +105,56 @@ internal sealed partial class Workspace : Cell
         if (FocusPreview() >= 0) previewTransfers++;
     }
 
-    protected override Blob Build() => managing ? ModulesPage()
+    private readonly Theme StudioTheme = new Theme { Color = Ink, FontFamily = "Segoe UI", FontSize = 14 }
+        .SetColor("accent", Blue).SetColor("on-accent", White).SetColor("border", LineColor)
+        .SetColor("hover", Mist).SetColor("text", Ink);
+
+    protected override Blob Build() => Theme.Scope(StudioTheme, Screen, null!, "studio");
+
+    private Blob Screen() => managing ? ModulesPage()
         : shown is { } desk ? settling ? CoursePage(desk) : browsing ? LibraryPage(desk) : Editor(desk) : Start();
 
     private Blob Start()
     {
-        var rows = new List<Blob>
+        var recent = new List<Blob> { Section(Icon.Shelf, "Recent courses") };
+        if (launcher.Recent.Projects.Count == 0)
+            recent.Add(Hint("Courses you create or open on this device will appear here."));
+        foreach (var project in launcher.Recent.Projects)
         {
-            new Text("Enlight") { FontSize = 28 },
+            var folder = Path.GetDirectoryName(project.Folder);
+            recent.Add(new Row(
+                new Button(() => launcher.OpenRecent(project),
+                    new Row(Draw(Icon.Book, Blue, 22), new Column(Heading(project.Name, 16), Hint($"{launcher.Recent.When(project)} · {folder}"))
+                        { FlexBasis = 0, FlexGrow = 1, MinWidth = 0, Gap = 3 }) { Gap = 12, AlignItems = AlignItems.Center })
+                {
+                    AlignItems = AlignItems.Stretch, FlexGrow = 1, MinWidth = 0, FlexBasis = 0,
+                    AccessibilityName = $"Open {project.Name} in {folder}", Padding = 12,
+                    BorderRadius = 8, BackgroundColor = Paper, HoverStyle = new Style { BackgroundColor = Mist }
+                },
+                new Tooltip("Remove from recent courses", new IconButton(Draw(Icon.Close),
+                    $"Take {project.Name} off this list", () => launcher.Forget(project))))
+                { Key = project.Folder, Gap = 6, FlexShrink = 0, AlignItems = AlignItems.Center });
+        }
+        var create = Panel(Section(Icon.NewDocument, "New course"),
             new TextField(launcher.Name, text => launcher.Name = text, "Course name")
-                { Label = "New course name", AccessibilityName = "New course name" },
-            new ActionButton("Create starter course", () => Run(() => launcher.CreateAsync(Templates.Starter)),
-                ButtonVariant.Primary),
-            new ActionButton("Create blank course", () => Run(() => launcher.CreateAsync(Templates.Blank)),
-                ButtonVariant.Outline),
-            new ActionButton("Open a course folder", () => Run(launcher.OpenAsync), ButtonVariant.Outline),
-            new ActionButton("Import an archive", () => Run(launcher.ImportAsync), ButtonVariant.Outline),
-            new ActionButton("Modules", () => ShowModules(true), ButtonVariant.Outline)
-        };
-        if (launcher.Message.Length > 0) rows.Add(new Banner(launcher.Message, Tone.Info));
-        if (launcher.Recent.Projects.Count > 0) rows.Add(new Text("Recent courses") { FontSize = 15 });
-        rows.AddRange(launcher.Recent.Projects.Select(project => new Row(
-            new ActionButton($"{project.Name} · {launcher.Recent.When(project)}", () => launcher.OpenRecent(project),
-                ButtonVariant.Outline) { AccessibilityName = $"Open {project.Name} in {Path.GetDirectoryName(project.Folder)}" },
-            new ActionButton("Remove", () => launcher.Forget(project), ButtonVariant.Ghost)
-                { AccessibilityName = $"Take {project.Name} off this list" })
-            { Key = project.Folder, Gap = 8, FlexShrink = 0 }));
-        return new Column(new Column([.. rows]) { Gap = 12, Padding = 24, Width = 440, FlexShrink = 0 })
-        {
-            FlexGrow = 1, OverflowY = Overflow.Scroll, AlignItems = AlignItems.Center
-        };
+                { Label = "Course name", AccessibilityName = "New course name" },
+            Buttons("create",
+                new ActionButton("Create blank course", () => Run(() => launcher.CreateAsync(Templates.Blank)),
+                    ButtonVariant.Primary) { Leading = Draw(Icon.Plus, White) },
+                new ActionButton("Use starter course", () => Run(() => launcher.CreateAsync(Templates.Starter)),
+                    ButtonVariant.Outline) { Leading = Draw(Icon.Book) }),
+            Hint("The starter includes two sample lessons and a graded question."));
+        var open = Panel(Section(Icon.Folder, "Open a course"),
+            Buttons("open",
+                new ActionButton("Open course folder", () => Run(launcher.OpenAsync), ButtonVariant.Outline)
+                    { Leading = Draw(Icon.Folder) },
+                new ActionButton("Import archive", () => Run(launcher.ImportAsync), ButtonVariant.Outline)
+                    { Leading = Draw(Icon.Fetch) }),
+            Hint("Open an .enlight folder or restore a ZIP archive into a new folder."));
+        var body = new List<Blob>();
+        if (launcher.Message.Length > 0) body.Add(new Banner(launcher.Message, Tone.Info));
+        body.Add(Pair(new Column(create, open) { Gap = 20 }, Panel(recent)));
+        return Page("Courses", null, body);
     }
 
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
@@ -156,7 +176,7 @@ internal sealed partial class Workspace : Cell
         var window = new Window
         {
             Title = "Enlight",
-            Root = root, Size = new LayoutSize(1050, 680), MinSize = new LayoutSize(720, 480),
+            Root = root, Size = new LayoutSize(1280, 800), MinSize = new LayoutSize(720, 480),
             InitiallyVisible = false
         };
         int outcome = probe ? 1 : 0;
@@ -188,6 +208,7 @@ internal sealed partial class Workspace : Cell
         using var timer = new Timer(_ => Goo.Application.Post(() =>
         {
             if (!window.IsOpen) return;
+            root.Resize();
             root.Place(window.PixelScale);
             if (TakeFocusReturn() != 0)
             {

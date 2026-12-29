@@ -17,7 +17,18 @@ internal sealed partial class Workspace
     private Fields fields = new("");
     private string? fieldError;
     private bool palette;
-    private double outlineWidth = 280, canvasShare = 0.62;
+    private double outlineWidth = 252, inspectorWidth = 316, editorWidth = 1280;
+
+    private readonly ElementHandle editor = new();
+
+    private void Resize()
+    {
+        if (!editor.IsMounted) return;
+        var width = editor.BorderBox.Width;
+        if (Math.Abs(editorWidth - width) < 1) return;
+        editorWidth = width;
+        if (shown != null) Rebuild();
+    }
     private long shownRevision;
     private (int, int, int, int) pane;
 
@@ -221,17 +232,35 @@ internal sealed partial class Workspace
         var handle = Handle(node.Id);
         var lesson = Array.FindIndex(desk.Pages, p => p.Id == node.Id);
         var open = expanded.Contains(node.Id);
-        var mark = desk.Children(node.Id).Length == 0 ? "·" : open ? "▾" : "▸";
+        var children = desk.Children(node.Id).Length > 0;
+        void Toggle()
+        {
+            if (open && desk.Line(selected).Any(n => n.Id == node.Id) && selected != node.Id)
+            {
+                Select(node.Id);
+                if (selected != node.Id) return;
+            }
+            if (open) expanded.Remove(node.Id); else expanded.Add(node.Id);
+            Rebuild();
+        }
         var line = new ElementHandle();
         return new Row(
-            new Row(new Text(mark) { FontSize = 14 })
+            new Row(children
+                ? new Button(Toggle, Heading(open ? "▾" : "▸", 15))
+                    {
+                        AccessibilityName = $"{(open ? "Collapse" : "Expand")} {node.Title}",
+                        Padding = 5, BorderRadius = 5, BackgroundColor = Color.Transparent,
+                        HoverStyle = new Style { BackgroundColor = Mist }
+                    }
+                : Draw(Icon.Document))
             {
-                Width = 18, FlexShrink = 0, AccessibilityName = $"Drag {node.Title}",
+                Width = 22, FlexShrink = 0, AccessibilityName = $"Drag {node.Title}",
                 DragSource = new(_ => new DragData(new Dragged(node.Id), DragEffect.Move), _ => { }),
             },
             new ActionButton(node.Title, () => Select(node.Id),
                 selected == node.Id ? ButtonVariant.Primary : ButtonVariant.Ghost)
             {
+                Leading = lesson >= 0 ? Draw(Icon.Book, selected == node.Id ? White : Slate) : null,
                 Handle = handle, Pressed = selected == node.Id,
                 AccessibilityName = lesson >= 0 ? $"Lesson {lesson + 1}, {node.Title}" : $"{node.Kind}, {node.Title}"
             })
@@ -257,50 +286,56 @@ internal sealed partial class Workspace
 
     private Blob Outline(Desk desk)
     {
-        var column = new List<Blob> { new Text("Enlight") { FontSize = 25 }, new Text(desk.Name) { FontSize = 17 } };
+        var column = new List<Blob> { Heading(desk.Name, 20) };
         if (desk.Recovered is { } when)
         {
             column.Add(new Banner($"Recovered changes made after the last Save, up to {when.ToLocalTime():g}.", Tone.Warning));
-            column.Add(new Row(
-                new ActionButton("Keep them", () => { desk.KeepRecovered(); Rebuild(); }, ButtonVariant.Outline),
-                new ActionButton("Use last save", ReturnToLastSave, ButtonVariant.Outline)) { Gap = 8, FlexShrink = 0 });
+            column.Add(Buttons("recover",
+                new ActionButton("Keep changes", () => { desk.KeepRecovered(); Rebuild(); }, ButtonVariant.Outline),
+                new ActionButton("Use last save", ReturnToLastSave, ButtonVariant.Outline)));
         }
         if (launcher.Message.Length > 0) column.Add(new Banner(launcher.Message, Tone.Info));
-        column.Add(new Text("COURSE OUTLINE") { FontSize = 12 });
+        column.Add(new Row(Draw(Icon.Outline), Heading("Course outline", 15), Space(),
+            new Tooltip("Commands (Ctrl+K)", new IconButton(Draw(Icon.Plus, Blue), "Open commands", () => Palette(true))))
+            { AlignItems = AlignItems.Center, Gap = 8, FlexShrink = 0 });
         column.AddRange(Visible(desk, desk.Course.Header.Id, 0).Select(row => Row(desk, row.Node, row.Depth)));
-        column.Add(new ActionButton("Commands (Ctrl+K)", () => Palette(true), ButtonVariant.Outline));
+        column.Add(Space());
+        column.Add(new ActionButton("Focus preview (F6)", EnterPreview, ButtonVariant.Ghost)
+            { Leading = Draw(Icon.Eye), AccessibilityName = "Focus preview (F6)" });
+        return new Column([.. column]) { Padding = 16, Gap = 10, FlexGrow = 1, OverflowY = Overflow.Scroll, BackgroundColor = Paper };
+    }
+
+    private Blob Toolbar(Desk desk)
+    {
+        var tools = new List<Blob>();
         if (!desk.ReadOnly)
-            column.Add(new Row(
-                new ActionButton("Undo", () => Act(d => d.Undo()), ButtonVariant.Outline),
-                new ActionButton("Redo", () => Act(d => d.Redo()), ButtonVariant.Outline) { Disabled = !desk.CanRedo })
-                { Gap = 8, FlexShrink = 0 });
-        column.Add(new Row(
-            desk.ReadOnly
-                ? new ActionButton("Save a copy", () => Run(launcher.SaveAsAsync), ButtonVariant.Primary)
-                : new ActionButton("Save", Save, ButtonVariant.Primary),
-            new ActionButton("Save As", () => Run(launcher.SaveAsAsync), ButtonVariant.Outline)) { Gap = 8, FlexShrink = 0 });
-        column.Add(new Row(
-            new ActionButton("Export", () => Run(launcher.ExportAsync), ButtonVariant.Outline),
-            new ActionButton("Close course", Close, ButtonVariant.Outline)) { Gap = 8, FlexShrink = 0 });
-        column.Add(new Row(
-            new ActionButton("Course", () => ShowCourseSettings(true), ButtonVariant.Outline),
-            new ActionButton("Library", () => ShowLibrary(true), ButtonVariant.Outline),
-            new ActionButton("Modules", () => { if (Apply()) ShowModules(true); }, ButtonVariant.Outline))
-            { Gap = 8, FlexShrink = 0 });
-        column.Add(new Column { FlexGrow = 1 });
-        column.Add(new Text(shownStatus = desk.Status) { FontSize = 13 });
-        column.Add(new Text(previewState) { FontSize = 12 });
-        column.Add(new ActionButton("Focus preview (F6)", EnterPreview, ButtonVariant.Outline));
-        return new Column([.. column]) { Padding = 16, Gap = 8, FlexGrow = 1, OverflowY = Overflow.Scroll };
+        {
+            tools.Add(new Tooltip("Undo (Ctrl+Z)", new IconButton(Draw(Icon.Undo), "Undo", () => Act(d => d.Undo()))));
+            tools.Add(new Tooltip("Redo (Ctrl+Y)", new IconButton(Draw(Icon.Redo), "Redo", () => Act(d => d.Redo()))
+                { Disabled = !desk.CanRedo }));
+        }
+        tools.Add(new ActionButton("Commands  Ctrl+K", () => Palette(true), ButtonVariant.Ghost) { Leading = Draw(Icon.Bullets) });
+        tools.Add(Space());
+        tools.Add(new ActionButton("Export", () => Run(launcher.ExportAsync), ButtonVariant.Ghost) { Leading = Draw(Icon.Send) });
+        if (!desk.ReadOnly)
+            tools.Add(new ActionButton("Save as…", () => Run(launcher.SaveAsAsync), ButtonVariant.Ghost));
+        tools.Add(desk.ReadOnly
+            ? new ActionButton("Save a copy", () => Run(launcher.SaveAsAsync), ButtonVariant.Primary)
+            : new ActionButton("Save", Save, ButtonVariant.Primary));
+        return new Row([.. tools])
+        {
+            Gap = 8, Padding = new Edges(8, 16), FlexShrink = 0, AlignItems = AlignItems.Center,
+            BorderWidth = new Edges(0, 0, 1, 0), BorderColor = LineColor, FlexWrap = FlexWrap.Wrap
+        };
     }
 
     private Blob Inspector(Desk desk)
     {
-        var column = new List<Blob> { new Text("INSPECTOR") { FontSize = 12 } };
+        var column = new List<Blob> { new Row(Draw(Icon.Sliders), Hint("Inspector")) { Gap = 8, AlignItems = AlignItems.Center } };
         if (Selected is not { } node)
             return new Column([.. column]) { Padding = 16, Gap = 8, FlexGrow = 1 };
         var page = node.Kind == NodeKind.Page;
-        column.Add(new Text(page ? "Lesson" : node.Activity?.ModuleId switch
+        column.Add(Heading(page ? "Lesson" : node.Activity?.ModuleId switch
         {
             Templates.TextModule => "Text",
             Templates.QuizModule or LearnerContract.MultipleResponseModule => "Question",
@@ -309,7 +344,7 @@ internal sealed partial class Workspace
             LearnerContract.VideoModule => "Video",
             { } module => module,
             null => node.Kind.ToString(),
-        }) { FontSize = 17 });
+        }, 21));
         if (desk.ReadOnly)
         {
             column.Add(new Text(node.Title));
@@ -364,16 +399,15 @@ internal sealed partial class Workspace
                     MediaButtons(column, node);
                     break;
             }
-            column.Add(new ActionButton("Apply", Submit, ButtonVariant.Outline));
+            column.Add(new ActionButton("Apply changes", Submit, ButtonVariant.Primary));
             Rules(column, desk, node);
-            column.Add(new Row(
+            column.Add(Heading("Actions", 15));
+            column.Add(Buttons("move",
                 new ActionButton("Move up", () => Act(d => d.Shift(selected, -1)), ButtonVariant.Outline),
-                new ActionButton("Move down", () => Act(d => d.Shift(selected, 1)), ButtonVariant.Outline))
-                { Gap = 8, FlexShrink = 0 });
-            column.Add(new Row(
+                new ActionButton("Move down", () => Act(d => d.Shift(selected, 1)), ButtonVariant.Outline)));
+            column.Add(Buttons("copy",
                 new ActionButton("Duplicate", () => Act(d => d.Duplicate(selected)), ButtonVariant.Outline),
-                new ActionButton("Delete", () => Act(d => d.Delete(selected)), ButtonVariant.Outline))
-                { Gap = 8, FlexShrink = 0 });
+                new ActionButton("Delete", () => Act(d => d.Delete(selected)), ButtonVariant.Ghost)));
         }
         return new Column([.. column]) { Padding = 16, Gap = 10, FlexGrow = 1, OverflowY = Overflow.Scroll };
     }
@@ -432,6 +466,11 @@ internal sealed partial class Workspace
     }
 
     private Blob Editor(Desk desk) => new Column(
+        Header(Nav(Icon.Sliders, "Course", () => ShowCourseSettings(true)),
+            Nav(Icon.Shelf, "Library", () => ShowLibrary(true)),
+            Nav(Icon.Blocks, "Modules", () => { if (Apply()) ShowModules(true); }),
+            Nav(Icon.Close, "Close course", Close)),
+        Toolbar(desk),
         new SplitPane
         {
             First = Outline(desk),
@@ -439,13 +478,19 @@ internal sealed partial class Workspace
             {
                 First = new Column { Handle = canvas, FlexGrow = 1 },
                 Second = Inspector(desk),
-                Value = canvasShare, MinimumFirst = 240, MinimumSecond = 220,
+                Value = editorWidth - outlineWidth - inspectorWidth, Unit = SplitUnit.Pixels,
+                MinimumFirst = 240, MinimumSecond = 220,
                 AccessibilityName = "Resize preview and inspector",
-                OnChange = value => { canvasShare = value; Rebuild(); },
+                OnChange = value => { inspectorWidth = editorWidth - outlineWidth - value; Rebuild(); },
             },
             Value = outlineWidth, Unit = SplitUnit.Pixels, MinimumFirst = 200, MinimumSecond = 470,
             AccessibilityName = "Resize outline",
             OnChange = value => { outlineWidth = value; Rebuild(); },
         },
-        Commands(desk)) { FlexGrow = 1, OnKeyDown = Navigate };
+        new Row(Hint(shownStatus = desk.Status), Space(), Hint(previewState))
+        {
+            Padding = new Edges(7, 16), FlexShrink = 0, BackgroundColor = Paper,
+            BorderWidth = new Edges(1, 0, 0, 0), BorderColor = LineColor
+        },
+        Commands(desk)) { Handle = editor, FlexGrow = 1, OnKeyDown = Navigate };
 }

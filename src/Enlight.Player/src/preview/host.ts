@@ -68,7 +68,7 @@ function load() {
 function address() {
     const { course, player } = shown!;
     const query = new URLSearchParams(
-        { course: course.courseId, revision: String(course.revision), host: location.origin });
+        { course: course.courseId, revision: String(course.revision), host: location.origin, menu: 'compact' });
     return `${player}/player.html?${query}${theme}`;
 }
 
@@ -108,7 +108,9 @@ addEventListener('message', event => {
     else if (message.type === 'state') {
         state = message.state;
         preview.ready = true;
-        status.textContent = `Preview: ${state.completion}, ${state.success}.`;
+        const progress = state.completion === 'completed' ? 'Completed' : 'In progress';
+        status.textContent = suspended ? 'Preview suspended.' :
+            state.success === 'unknown' ? progress : `${progress} · ${state.success}`;
     }
 });
 

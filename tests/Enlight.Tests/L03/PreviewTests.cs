@@ -46,6 +46,23 @@ public partial class PreviewTests
     private static readonly string Source = Path.Combine(Root(), "src", "Enlight.Player");
 
     [Test]
+    public async Task Wide_preview_keeps_the_course_menu_available_without_a_second_outline()
+    {
+        await using var preview = await Fixture.Open();
+        await preview.Page.SetViewportSizeAsync(980, 700);
+        await preview.Show(Lesson(), Id(10));
+        var menu = preview.Player.Locator(".enl-menu");
+        var toggle = preview.Player.GetByRole(AriaRole.Button, new() { Name = "Menu", Exact = true });
+        await Assertions.Expect(toggle).ToBeVisibleAsync();
+        await Assertions.Expect(menu).ToBeHiddenAsync();
+        await toggle.ClickAsync();
+        await Assertions.Expect(menu).ToBeVisibleAsync();
+        await toggle.PressAsync("Escape");
+        await Assertions.Expect(menu).ToBeHiddenAsync();
+        await Assertions.Expect(toggle).ToBeFocusedAsync();
+    }
+
+    [Test]
     public async Task Widths_reset_and_suspend_keep_the_preview_attempt()
     {
         await using var preview = await Fixture.Open();

@@ -104,16 +104,12 @@ internal sealed partial class Workspace
 
     private Blob CoursePage(Desk desk)
     {
-        var column = new List<Blob>
-        {
-            new Text("Course") { FontSize = 25 },
-            new ActionButton("Back (Esc)", () => ShowCourseSettings(false), ButtonVariant.Outline),
-        };
+        var column = new List<Blob>();
         if (launcher.Message.Length > 0) column.Add(new Banner(launcher.Message, Tone.Info));
 
-        column.Add(new Text("Problems") { FontSize = 18 });
+        column.Add(Section(Icon.Bullets, "Course checks"));
         var findings = desk.Findings;
-        if (findings.Length == 0) column.Add(new Text("Nothing stops a learner from completing the course."));
+        if (findings.Length == 0) column.Add(new Banner("No issues blocking completion.", Tone.Info));
         for (var i = 0; i < findings.Length; i++)
         {
             var finding = findings[i];
@@ -124,7 +120,7 @@ internal sealed partial class Workspace
                     { AccessibilityName = $"Go to: {finding.Message}" }));
         }
 
-        column.Add(new Text("Completion and score") { FontSize = 18 });
+        column.Add(Heading("Completion and score"));
         Expected(column, desk);
         if (desk.Course.Assessment is { } assessment)
         {
@@ -150,40 +146,50 @@ internal sealed partial class Workspace
         }
         else column.Add(new Text("Mark a question as graded in its inspector to add an assessment.") { FontSize = 13 });
 
-        if (!desk.ReadOnly) ThemeRows(column, desk);
-        return new Column(new Column([.. column]) { Gap = 10, Padding = 24, Width = 640, FlexShrink = 0 })
-        {
-            FlexGrow = 1, OverflowY = Overflow.Scroll, AlignItems = AlignItems.Center,
-            OnKeyDown = key =>
-            {
-                if (key.IsComposing || key.Key != Goo.Key.Escape) return false;
-                ShowCourseSettings(false);
-                return true;
-            },
-        };
+        var theme = new List<Blob>();
+        if (!desk.ReadOnly) ThemeRows(theme, desk);
+        return Page("Course settings", () => ShowCourseSettings(false),
+            desk.ReadOnly ? Panel(column) : Pair(Panel(column), Panel(theme)));
     }
 
     private int Percent() => int.TryParse(passMark, CultureInfo.InvariantCulture, out var value) ? value : -1;
 
     private void ThemeRows(List<Blob> column, Desk desk)
     {
-        column.Add(new Text("Theme") { FontSize = 18 });
-        column.Add(new Text("Changes the look only. Course content and preview answers stay as they are.")
-            { FontSize = 13 });
+        column.Add(Section(Icon.Pencil, "Appearance"));
+        column.Add(Hint("Changes apply to the learner view and preserve preview answers."));
+        column.Add(Heading("Theme", 14));
         column.Add(Choice("colours", look.Preset, v => SetLook(look with { Preset = v }),
             ("light", "Light"), ("dark", "Dark")));
+        column.Add(Heading("Typeface", 14));
         column.Add(Choice("typeface", look.Font, v => SetLook(look with { Font = v }),
             ("system", "Sans"), ("serif", "Serif"), ("mono", "Monospace")));
+        column.Add(Heading("Spacing", 14));
         column.Add(Choice("spacing", look.Spacing, v => SetLook(look with { Spacing = v }),
             ("compact", "Compact"), ("normal", "Normal"), ("roomy", "Roomy")));
-        void Colour(string name, string? value, Func<string?, CourseTheme> with) =>
-            column.Add(new TextField(value ?? "", text => look = with(text.Trim() is { Length: > 0 } t ? t : null),
-                    "#rrggbb, or empty for the preset")
-                { Label = name, AccessibilityName = name, MaxLength = 7, OnSubmit = _ => SetLook(look) });
-        Colour("Accent colour", look.Accent, v => look with { Accent = v });
-        Colour("Background colour", look.Background, v => look with { Background = v });
-        Colour("Text colour", look.Text, v => look with { Text = v });
-        column.Add(Buttons("colour-apply", new ActionButton("Set the colours", () => SetLook(look), ButtonVariant.Outline),
+        var colours = CourseRules.Colours(desk.Theme);
+        column.Add(Heading("Colours", 14));
+        column.Add(Hint("Enter a hex value or clear a field to use the preset."));
+        Blob Colour(string name, string current, string? value, Func<string?, CourseTheme> with)
+        {
+            var hex = Convert.ToInt32(current[1..], 16);
+            var swatch = new Column
+            {
+                Height = 8, BorderRadius = 4, BorderWidth = 1, BorderColor = LineColor,
+                BackgroundColor = Color.Rgb((byte)(hex >> 16), (byte)(hex >> 8), (byte)hex)
+            };
+            return new Column(swatch,
+                new TextField(value ?? "", text => look = with(text.Trim() is { Length: > 0 } t ? t : null), current)
+                {
+                    Label = name, AccessibilityName = $"{name} colour, currently {current}",
+                    MaxLength = 7, OnSubmit = _ => SetLook(look)
+                }) { Gap = 6, FlexGrow = 1, FlexBasis = 108 };
+        }
+        column.Add(Buttons("colour-fields",
+            Colour("Accent", colours.Accent, look.Accent, v => look with { Accent = v }),
+            Colour("Background", colours.Background, look.Background, v => look with { Background = v }),
+            Colour("Text", colours.Text, look.Text, v => look with { Text = v })));
+        column.Add(Buttons("colour-apply", new ActionButton("Apply colours", () => SetLook(look), ButtonVariant.Primary),
             new ActionButton("Preset colours", () => SetLook(look with { Accent = null, Background = null, Text = null }),
                 ButtonVariant.Ghost)));
         foreach (var weak in CourseRules.Contrast(desk.Theme)) column.Add(new Banner(weak, Tone.Warning));

@@ -8,6 +8,7 @@ const courseId = query.get('course') ?? '';
 const revision = Number(query.get('revision') ?? '0');
 const host = query.get('host') ?? location.origin;
 const root = document.getElementById('root')!;
+if (query.get('menu') === 'compact') root.classList.add('enl-compact');
 let player: Player | null = null;
 
 const post = (message: object) =>
