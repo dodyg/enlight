@@ -167,6 +167,8 @@ Each owner supplies fixtures or observations for its scenarios. These rows defin
 
 **Current state.** Resume with the [F04 hands-on checks](evidence/F04/result.md). F04, F06 and C06 stay open until they are observed. Physical x64 qualification, LMS access and signing remain pending.
 
+- **H01 built, box open** · 9/9 H01 checks passed. Added Plugin.Abstractions, the [manifest schema](src/Enlight.Plugin.Abstractions/plugin-manifest.schema.json) and a host over a static bundled registry, which ships no module yet. Manifest, help, API range and names are checked before module code runs, and a failed registration contributes nothing. Built ahead of its F06 dependency, which has not passed, so H01 stays unchecked. Modules with dependencies or conflicts are refused until H02. An activity uses its module ID. The shell is not connected to the host. No native publish run.
+
 - **L01 built, open** · 3/3 L01 tests, the TypeScript build and 18 valid and 30 invalid [shared fixtures](tests/fixtures/player) passed. The [player contract](docs/player-contract.md) and learner projection are defined. L01 was started ahead of its F04 dependency, so its box stays unchecked until F04 passes. Deferred: cross-revision resume (L02, B05), sender and revision checks on the bridge (L03), projections for other modules (H01, B01).
 
 - **C06 built, open** · 5/5 C06 checks passed, C02–C05 rechecked, and both native x64 deployment probes reopened and restored their course. The shell now provides New, Recent, Open, Save, Save As, archive export and import, recovery and read-only opening. C06 was started ahead of its F06 dependency. Still open: two physical offline installations, the real file choosers, Ctrl+S, and quiz editing from the window, which arrives with U03. See [C06 evidence](evidence/C06/result.md).
@@ -174,8 +176,6 @@ Each owner supplies fixtures or observations for its scenarios. These rows defin
 - **F04 in progress** · Five scheduling tests passed. The hidden win-x64 probe verified offline browser navigation, accessible names and headings, Enter on disclosures, outline selection and preview bounds at two UI scales. Physical keyboard and focus return, actual monitor DPI, disconnected workstation launch and screen reader observations remain open. See [F04 evidence](evidence/F04/result.md). F06 depends on F04. C06 then joins the storage and desktop work.
 
 Append a short entry per session with the task, checks run, outstanding risks and next task. Link detailed evidence when available. Keep past failures and supersede them with linked rerun evidence.
-
-- **H01 built, box open** · 9/9 H01 checks passed. Added Plugin.Abstractions, the [manifest schema](src/Enlight.Plugin.Abstractions/plugin-manifest.schema.json) and a host over a static bundled registry, which ships no module yet. Manifest, help, API range and names are checked before module code runs, and a failed registration contributes nothing. Built ahead of its F06 dependency, which has not passed, so H01 stays unchecked. Modules with dependencies or conflicts are refused until H02. An activity uses its module ID. The shell is not connected to the host. No native publish run.
 
 - **C05** 3/3 transfer tests passed. Verified archive round trip with media and undo, fresh-identity Save As, pin reconciliation, cancellation, failed migration recovery and invalid ZIP refusal. Rechecked C03 and C04 after transfer changes.
 
