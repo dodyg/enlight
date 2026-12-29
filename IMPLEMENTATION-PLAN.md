@@ -1,6 +1,6 @@
 # Enlight implementation plan
 
-**Status · C05 complete. C06 built, not yet passed.** Next: the F04 hands-on checks, which gate F06 and C06. Release is blocked until **R04** passes.
+**Status · F04 and C05 complete. C06 built, not yet passed.** Next: F06, which gates C06. Release is blocked until **R04** passes.
 
 Read the [product requirements](docs/requirements.md), [architecture](docs/architecture.md) and [Larik reuse inventory](docs/larik-reuse.md). This plan follows [Larik's implementation plan](https://github.com/dodyg/larik/blob/3682178c654e6845ea37c9014ed1756a4a1102b4/IMPLEMENTATION-PLAN.md) with explicit dependencies, failing examples, independent checks and a handoff. Enlight requirements control scope. Task IDs here are distinct from requirement IDs.
 
@@ -41,7 +41,7 @@ Apply the same scope locally and in CI. Build only affected projects and restore
 - [x] **F01** (start) Inventory the checkout and runner with `git status --short --branch`, `dotnet --info`, `dotnet --list-sdks` and `Get-Command cl.exe,link.exe` in a Windows native tools shell. Record OS, Windows SDK, compiler, x64 hardware, Goo, WebView2, JS build tools, browser and offline runtime availability. Verify Larik's pinned commit and package licenses. Identify staging LMS owners, supported editions, upload limits and signing authority. Record unknowns and their owning gates. Missing staging access blocks R02, not local development.
 - [x] **F02** (F01) Create `Enlight.slnx`, central package pins, SDK config, Contracts, Core, Desktop and tests. Add scoped CI builds and a separate native publish job. Round-trip one source-generated command through C#, F# and a disposable in-memory state. Reject a stale revision. Launch the published shell on x64 and capture size and diagnostics.
 - [x] **F03** (F02) Provide task selection and explicit full mode. Set up TUnit, FsCheck, DotNetProve, `tests/required-checks.json`, report scripts and a locked TypeScript build. Demonstrate a failing test, reproducible property seed and rejected false proof. Verify the gate rejects missing, renamed and skipped results. Restore passing fixtures. Record the actual runner commands below.
-- [ ] **F04** (F03) Port Reactive scheduling, timers and their interfaces. Prototype two Goo panes, keyboard selection and a local HTML activity hosted in WebView2. Test two DPI scales, focus return, screen reader navigation, queued cancellation, disposal and offline launch from the native build. If embedding fails, prototype the architecture's separate preview and document any remaining A02 gaps.
+- [x] **F04** (F03) Port Reactive scheduling, timers and their interfaces. Prototype two Goo panes, keyboard selection and a local HTML activity hosted in WebView2. Test two DPI scales, focus return, screen reader navigation, queued cancellation, disposal and offline launch from the native build. If embedding fails, prototype the architecture's separate preview and document any remaining A02 gaps.
 - [x] **F05** (F03) Adapt Scripting.Worker and AppContainer launch with Enlight-specific identity. Run one bounded Jint message exchange in the packaged worker. Force denial of file and network access, timeout, worker exit and failed containment. Confirm no unrestricted fallback and continued shell operation.
 - [ ] **F06** (F04, F05) Combine both probes in a clean per-user deployment. Record the chosen preview host, runtime distribution, worker protocol limits and approved dependency versions in the architecture. Verify keyboard editing, preview and recovery after a worker failure. Block dependent UI work if a required interaction lacks a viable implementation.
 
@@ -165,7 +165,7 @@ Each owner supplies fixtures or observations for its scenarios. These rows defin
 
 ## Handoff
 
-**Current state.** Resume with the [F04 hands-on checks](evidence/F04/result.md). F04, F06 and C06 stay open until they are observed. Physical x64 qualification, LMS access and signing remain pending.
+**Current state.** [F04](evidence/F04/result.md) passed on 2026-12-29. Resume with F06. F06 and C06 stay open. Physical x64 qualification, LMS access and signing remain pending.
 
 - **Merged build** · At 1b49aad, `./tools/Publish-Native.ps1 -Rid win-x64 -DeploymentOnly` passed both modes under ARM64 emulation with only the three accepted ILC diagnostics. The desktop does not reference the plugin host yet, so this does not show that H01 works under Native AOT. Both modes passed again at 167d0cf, after H02 and L02 were merged. The desktop references neither the plugin host nor the player, so H02 and L02 are not exercised by it.
 
@@ -186,7 +186,7 @@ Each owner supplies fixtures or observations for its scenarios. These rows defin
 
 - **C06 built, open** · 5/5 C06 checks passed, C02–C05 rechecked, and both native x64 deployment probes reopened and restored their course. The shell now provides New, Recent, Open, Save, Save As, archive export and import, recovery and read-only opening. C06 was started ahead of its F06 dependency. Still open: two physical offline installations, the real file choosers, Ctrl+S, and quiz editing from the window, which arrives with U03. See [C06 evidence](evidence/C06/result.md).
 
-- **F04 in progress** · Five scheduling tests passed. The hidden win-x64 probe verified offline browser navigation, accessible names and headings, Enter on disclosures, outline selection and preview bounds at two UI scales. Physical keyboard and focus return, actual monitor DPI, disconnected workstation launch and screen reader observations remain open. See [F04 evidence](evidence/F04/result.md). F06 depends on F04. C06 then joins the storage and desktop work.
+- **F04 passed** · Five scheduling tests passed. The hidden win-x64 probe verified offline browser navigation, accessible names and headings, Enter on disclosures, outline selection and preview bounds at two UI scales. A hands-on round on 2026-12-29 passed keyboard selection, focus return, two monitor scales and launch with Wi-Fi off, on the ARM64 host under emulation. A second round with NVDA 2026.3 passed lesson selection, headings, the expandable control and focus return. Physical x64 hardware has not been used; that stays with the pending x64 qualification. See [F04 evidence](evidence/F04/result.md). F06 is next. C06 then joins the storage and desktop work.
 
 Append a short entry per session with the task, checks run, outstanding risks and next task. Link detailed evidence when available. Keep past failures and supersede them with linked rerun evidence.
 
