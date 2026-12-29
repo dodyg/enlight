@@ -28,4 +28,6 @@ Publisher options occupy a separate collection keyed by publisher ID and preset 
 
 The assessment changes only through the `assessment` edit, which refuses an empty question list, a repeated or non-question ID, a pass mark outside 0–100 and submissions outside 1–5. Undo, redo and return to the last save carry it.
 
+A block may carry `paired`, and a question payload `feedbackCorrect` and `feedbackIncorrect`. Each is written only when used, so a course without them is unchanged. A player from before these fields refuses a document with a `paired` block. An earlier shell opens such a project, ignores the fields and drops them if it rewrites that block or question. No build has been released.
+
 Project settings that are not course content are in the `setting` table, one row per name. `theme` holds the player theme as JSON. They are copied by Save As and travel in archives. A project without the table has the default.

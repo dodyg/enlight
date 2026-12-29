@@ -25,7 +25,7 @@ The immutable data for one revision. A player never edits it.
 | Property | Contents |
 | --- | --- |
 | `schemaVersion`, `courseId`, `revision`, `title` | Identity of the frozen revision. |
-| `nodes[]` | `id`, `parentId`, `kind` (`group`, `page`, `article`, `block`, `component`), `title`, `readingOrder`, `prerequisites[]`, `links[]`, `assetIds[]`, `activity` or `null`. Array position is the sibling order. |
+| `nodes[]` | `id`, `parentId`, `kind` (`group`, `page`, `article`, `block`, `component`), `title`, `readingOrder`, `prerequisites[]`, `links[]`, `assetIds[]`, `activity` or `null`, and `paired` (only on a block shown in two columns, absent otherwise). Array position is the sibling order. |
 | `activity` | `moduleId`, `schemaVersion`, `required`, `trigger`, `data` (object). |
 | `assets[]` | `id`, `path` (`assets/<sha256>.<extension>`, relative to the player), `sha256`, `mediaType`. |
 | `assessment` or `null` | `questions[]` (component IDs), `passPercent`, `maxSubmissions`. |
@@ -35,8 +35,8 @@ Bundled activity data, schema 1:
 | Module | `data` |
 | --- | --- |
 | `org.enlight.text` | `text`, `summary`, `detail` |
-| `org.enlight.quiz` | `question`, `choices[]`, `correct[]` (exactly one choice position) |
-| `org.enlight.multiple-response` | `question`, `choices[]`, `correct[]` (one or more choice positions) |
+| `org.enlight.quiz` | `question`, `choices[]`, `correct[]` (exactly one choice position), optional `feedbackCorrect`, `feedbackIncorrect` |
+| `org.enlight.multiple-response` | `question`, `choices[]`, `correct[]` (one or more choice positions), optional `feedbackCorrect`, `feedbackIncorrect` |
 | `org.enlight.accordion` | `sections[]` of `title`, `body` |
 | `org.enlight.image` | `alt`, `decorative`, `caption` |
 | `org.enlight.audio`, `org.enlight.video` | `caption`, `transcript` |
@@ -73,7 +73,9 @@ The player checks a course before it starts and refuses it whole when a module i
 - Retry clears the graded answers and keeps the best score and completed activities. `restart` begins a new attempt with a new `attemptId`.
 - A node with `prerequisites` unlocks when the required activities at or below each named node are done.
 - Module state holds `{"submitted": true}` for a checked or submitted question, `{"open": true}` for a text disclosure and `{"open": [], "seen": []}` section positions for an accordion.
-- The theme is a player option and not course data.
+- The theme is a player option and not course data. It can also leave out the progress bar.
+- Feedback text is shown as plain text after "Correct." or "Not correct.".
+- A `paired` block is two columns in reading order, and one column in a narrow container.
 
 ## Events
 
@@ -138,9 +140,11 @@ Hosts with a separate outline can request a collapsible learner menu with `menu=
 
 `preview.html` and `dist/preview/` belong to the editor and are not part of a delivery package. They hold the width choice (360, 768, 1280 px or fit), suspend and resume, and reset. These act through `window.enlightPreview`, not through new messages, so the contract has no editor-only message. Resume launches the player again with the last saved state, as a learner's next visit does.
 
-A theme reaches the player after the `#` of its address, as URL-encoded JSON: `preset` (`light` or `dark`), optional `background`, `text`, `accent` and `accentText` as `#rrggbb`, `font` (`system`, `serif`, `mono`), `spacing` (`compact`, `normal`, `roomy`) and `logo` (`url` of a course image under `assets/`, `alt`). Changing only that part loads nothing again. The player ignores any other value. It is not course data and not a contract message.
+A theme reaches the player after the `#` of its address, as URL-encoded JSON: `preset` (`light` or `dark`), optional `background`, `text`, `accent` and `accentText` as `#rrggbb`, `progress` (`false` hides it), `font` (`system`, `serif`, `mono`), `spacing` (`compact`, `normal`, `roomy`) and `logo` (`url` of a course image under `assets/`, `alt`). Changing only that part loads nothing again. The player ignores any other value. It is not course data and not a contract message.
 
 The editor serves these files to its WebView2 from `player/` beside the executable, at `preview.enlight.invalid` and `player.enlight.invalid`. Every other request is refused, and web messages and host objects are turned off.
+
+So that a click can select a part without the pages being able to call the editor, the editor asks the player's frame a few times a second which part was clicked. Parts carry `data-node` (components) or `data-part` (lesson heading, article, block).
 
 Not done: an installed package cannot yet declare code for the player or a learner projection, so only test components use the component frame.
 

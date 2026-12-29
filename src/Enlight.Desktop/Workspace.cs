@@ -30,6 +30,10 @@ internal sealed partial class Workspace : Cell
     private static partial void ShowCourse(string assets, string code);
     [LibraryImport("Enlight.Preview")]
     private static partial void ShowPreview(int visible);
+    [LibraryImport("Enlight.Preview", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int TakePick(string code, [Out] char[] id, int length);
+    [LibraryImport("Enlight.Preview", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int ProbeClick(string code);
     [LibraryImport("Enlight.Preview")]
     private static partial int ProbeTab();
     [LibraryImport("Enlight.Preview")]
@@ -205,6 +209,7 @@ internal sealed partial class Workspace : Cell
             window.Show(false);
         }
         var deadline = Environment.TickCount64 + 30000;
+        var picked = new char[37];
         using var timer = new Timer(_ => Goo.Application.Post(() =>
         {
             if (!window.IsOpen) return;
@@ -218,6 +223,11 @@ internal sealed partial class Workspace : Cell
             // The recovery timer writes on its own, so the status can change without a key press.
             if (root.shown is { } desk && desk.Status != root.shownStatus) root.Rebuild();
             root.Follow();
+            // The preview cannot call the editor, so the editor asks it what was clicked.
+            if (checks is null or { Stage: "part picked from preview" } && root.shown is not null && !(root.palette || root.browsing || root.managing || root.settling)
+                && TakePick(PreviewScript.Pick, picked, picked.Length) != 0
+                && Guid.TryParse(new string(picked).TrimEnd('\0'), out var part))
+                root.Pick(part);
             var state = started < 0 ? started : PreviewStatus();
             if (checks == null)
             {

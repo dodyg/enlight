@@ -15,7 +15,8 @@ internal sealed record BlockTemplate(int Version, Guid Id, string Name, CourseNo
     public string[] Preview => [.. Nodes.Where(n => n.Activity is not null).Select(n =>
     {
         var fields = Desk.FieldsOf(n);
-        var said = new[] { fields.Question, fields.Text, fields.Alt, fields.Caption, fields.Transcript }
+        var headings = string.Join(", ", (fields.Sections ?? []).Select(s => s.Title));
+        var said = new[] { fields.Question, fields.Text, fields.Alt, fields.Caption, fields.Transcript, headings }
             .FirstOrDefault(s => !string.IsNullOrWhiteSpace(s)) ?? "";
         said = said.ReplaceLineEndings(" ");
         return $"{n.Title}: {(said.Length > 90 ? said[..90] + "…" : said)}";

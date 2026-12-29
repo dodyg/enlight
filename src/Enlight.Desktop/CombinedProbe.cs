@@ -175,6 +175,11 @@ internal sealed partial class Workspace
                     return Next("block restored");
                 case "block restored":
                     if (root.selected != moved || root.selection != 0 || !root.Handle(moved).IsFocused) return 0;
+                    return Next("part picked from preview");
+                case "part picked from preview":
+                    // The first question only starts the listening, so the click is repeated until it is heard.
+                    if (root.selected != root.shown!.Pages[0].Id)
+                        return ProbeClick("document.querySelector('.enl-main h2').click()") == 0 ? -15 : 0;
                     Next("done");
                     return 1;
                 default: return -10;

@@ -43,6 +43,7 @@ let valid (course: CourseContent) =
         (if n.ParentId = root then legal None n.Kind
          else index.ContainsKey n.ParentId && legal (Some index[n.ParentId].Kind) n.Kind)
         && (n.Kind = NodeKind.Component) = (not (isNull n.Activity))
+        && (not n.Paired || n.Kind = NodeKind.Block)
         && Array.forall index.ContainsKey n.Links
         && Array.forall index.ContainsKey n.Prerequisites
         && Array.forall assets.Contains n.AssetIds
@@ -81,7 +82,7 @@ let private place (nodes: CourseNode array) (node: CourseNode) pos =
         Some(Array.insertAt offset node nodes)
 
 let private copy (n: CourseNode) id parent reading links prerequisites =
-    CourseNode(id, parent, n.Kind, n.Title, reading, prerequisites, links, n.AssetIds, n.Activity)
+    CourseNode(id, parent, n.Kind, n.Title, reading, prerequisites, links, n.AssetIds, n.Activity, Paired = n.Paired)
 
 let private shift parent start delta (nodes: CourseNode array) =
     nodes |> Array.map (fun n ->

@@ -53,6 +53,12 @@ public static class PublishCheck
             }
 
             var type = activities.FirstOrDefault(a => a.ModuleId == activity.ModuleId)?.Contribution;
+            // The player's own activities have no module to run. The course rules check them.
+            if (type is null && LearnerContract.IsBuiltIn(activity.ModuleId))
+            {
+                continue;
+            }
+
             var found = type is null
                 ? [Blocked(activity.ModuleId, "The module of this activity is not running.")]
                 : await host.RunAsync(

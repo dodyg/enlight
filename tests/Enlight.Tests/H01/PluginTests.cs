@@ -62,7 +62,8 @@ public sealed class PluginTests
         new ActivityContribution(id, 1, ["acknowledge"], 100, _ => []),
         new ThemeContribution(id + ".plain", "body{}"),
         new NavigationContribution(id + ".tiles", "player/tiles.js"),
-        new PublisherContribution(id + ".target", "SCORM 1.2", 1),
+        new PublisherContribution(id + ".target", "SCORM 1.2", 1, new(true, true, true, true, false), new(),
+            (_, _) => [], (_, _) => Task.FromResult(new Package([], ""))),
     ];
 
     [Test]

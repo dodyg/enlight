@@ -18,7 +18,8 @@ export type Module =
     | { kind: 'audio' | 'video'; caption: string; transcript: string; asset: CourseAsset; captions: CourseAsset | null }
     /** Another module's activity, drawn by its own code in an isolated frame. */
     | { kind: 'component'; moduleId: string; data: Data }
-    | { kind: 'question'; multiple: boolean; question: string; choices: string[]; correct: number[] };
+    | { kind: 'question'; multiple: boolean; question: string; choices: string[]; correct: number[];
+        feedbackCorrect: string; feedbackIncorrect: string };
 
 export type Activity = {
     id: string; node: CourseNode; pageId: string; required: boolean; trigger: Trigger; graded: boolean; module: Module;
@@ -99,7 +100,11 @@ function readModule(node: CourseNode, assets: Map<string, CourseAsset>, componen
                 || !correct.every(i => Number.isInteger(i) && i >= 0 && i < choices.length)
                 || !multiple && correct.length !== 1)
                 refuse(`"${node.title}" has an invalid answer key.`);
-            return { kind: 'question', multiple, question: string(data, 'question'), choices, correct };
+            const extra = (name: string) => data[name] === undefined ? '' : string(data, name);
+            return {
+                kind: 'question', multiple, question: string(data, 'question'), choices, correct,
+                feedbackCorrect: extra('feedbackCorrect'), feedbackIncorrect: extra('feedbackIncorrect'),
+            };
         }
         default:
             if (components.has(moduleId)) return { kind: 'component', moduleId, data };

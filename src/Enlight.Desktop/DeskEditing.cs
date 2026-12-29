@@ -1,15 +1,18 @@
-using System.Globalization;
 using System.Text.Json;
 using Enlight.Contracts;
 
-internal enum Insertable { Page, Article, Block, Text, Question }
+internal enum Insertable { Group, Page, Article, Block, Text, Question, Accordion }
 
 internal enum Place { Before, After, Into }
 
+/// <summary>One choice of a question as the inspector holds it.</summary>
+internal sealed record Answer(string Text, bool Correct = false);
+
 /// <summary>What the inspector's fields hold for one node.</summary>
 internal sealed record Fields(string Title, string Text = "", string Summary = "", string Detail = "",
-    string Question = "", string Choices = "", string Correct = "",
-    string Alt = "", bool Decorative = false, string Caption = "", string Transcript = "");
+    string Question = "", Answer[]? Answers = null,
+    string Alt = "", bool Decorative = false, string Caption = "", string Transcript = "",
+    string FeedbackCorrect = "", string FeedbackIncorrect = "", AccordionSection[]? Sections = null);
 
 /// <summary>What a structural edit did: the node to select, or why nothing changed.</summary>
 internal readonly record struct Edited(Guid? Node, string? Problem)
@@ -72,9 +75,13 @@ internal sealed partial class Desk
                     when JsonSerializer.Deserialize(node.Activity.Payload, LessonJson.Default.QuizQuestion) is { } quiz:
                     return fields with
                     {
-                        Question = quiz.Question, Choices = string.Join('\n', quiz.Choices),
-                        Correct = string.Join(", ", quiz.Correct.Select(i => (i + 1).ToString(CultureInfo.InvariantCulture))),
+                        Question = quiz.Question,
+                        Answers = [.. quiz.Choices.Select((choice, at) => new Answer(choice, quiz.Correct.Contains(at)))],
+                        FeedbackCorrect = quiz.FeedbackCorrect ?? "", FeedbackIncorrect = quiz.FeedbackIncorrect ?? "",
                     };
+                case LearnerContract.AccordionModule
+                    when JsonSerializer.Deserialize(node.Activity.Payload, LessonJson.Default.AccordionData) is { } accordion:
+                    return fields with { Sections = accordion.Sections };
                 case LearnerContract.ImageModule
                     when JsonSerializer.Deserialize(node.Activity.Payload, LessonJson.Default.ImageData) is { } image:
                     return fields with { Alt = image.Alt, Decorative = image.Decorative, Caption = image.Caption };
@@ -100,18 +107,26 @@ internal sealed partial class Desk
                 return (node with { Activity = node.Activity with
                     { Payload = JsonSerializer.SerializeToUtf8Bytes(text, LessonJson.Default.LessonText) } }, null);
             case Templates.QuizModule or LearnerContract.MultipleResponseModule:
-                var choices = fields.Choices.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                if (choices.Length < 2) return (null, "Enter at least two choices, one on each line.");
-                var numbers = fields.Correct.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                var correct = numbers.Select(n => int.TryParse(n, CultureInfo.InvariantCulture, out var at) ? at - 1 : -1)
-                    .Distinct().Order().ToArray();
-                if (correct.Length == 0 || correct[0] < 0 || correct[^1] >= choices.Length
-                    || node.Activity.ModuleId == Templates.QuizModule && correct.Length != 1)
+                // A choice left empty is not kept, unless it is the one marked correct.
+                var answers = (fields.Answers ?? []).Where(x => x.Correct || !string.IsNullOrWhiteSpace(x.Text)).ToArray();
+                if (answers.Any(x => string.IsNullOrWhiteSpace(x.Text)))
+                    return (null, "Give every correct choice some text.");
+                if (answers.Length < 2) return (null, "Enter at least two choices.");
+                var choices = answers.Select(x => x.Text.Trim()).ToArray();
+                var correct = Enumerable.Range(0, answers.Length).Where(i => answers[i].Correct).ToArray();
+                if (correct.Length == 0 || node.Activity.ModuleId == Templates.QuizModule && correct.Length != 1)
                     return (null, node.Activity.ModuleId == Templates.QuizModule
-                        ? "Enter the number of the one correct choice." : "Enter the numbers of the correct choices.");
-                var quiz = new QuizQuestion(fields.Question, choices, correct);
+                        ? "Mark the one correct choice." : "Mark at least one correct choice.");
+                static string? Said(string text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+                var quiz = new QuizQuestion(fields.Question, choices, correct)
+                    { FeedbackCorrect = Said(fields.FeedbackCorrect), FeedbackIncorrect = Said(fields.FeedbackIncorrect) };
                 return (node with { Activity = node.Activity with
                     { Payload = JsonSerializer.SerializeToUtf8Bytes(quiz, LessonJson.Default.QuizQuestion) } }, null);
+            case LearnerContract.AccordionModule:
+                if (fields.Sections is not { Length: > 0 } sections || sections.Any(s => string.IsNullOrWhiteSpace(s.Title)))
+                    return (null, "Give every section a heading.");
+                return (node with { Activity = node.Activity with { Payload = JsonSerializer.SerializeToUtf8Bytes(
+                    new AccordionData(sections), LessonJson.Default.AccordionData) } }, null);
             case LearnerContract.ImageModule:
                 if (!fields.Decorative && string.IsNullOrWhiteSpace(fields.Alt))
                     return (null, "Describe the image, or mark it decorative.");
@@ -169,10 +184,21 @@ internal sealed partial class Desk
         switch (what)
         {
             case Insertable.Page:
-                var parent = page?.ParentId ?? course.Header.Id;
+                // A selected group takes the lesson. Otherwise it goes beside the selected one.
+                var parent = page?.ParentId ?? At(NodeKind.Group)?.Id ?? course.Header.Id;
                 made = Add(parent, NodeKind.Page, "New lesson", After(parent, page));
                 Article(made.Id, 0);
                 break;
+            case Insertable.Group:
+                var beside = page ?? At(NodeKind.Group);
+                var level = beside?.ParentId ?? course.Header.Id;
+                made = Add(level, NodeKind.Group, "New group", After(level, beside));
+                Article(Add(made.Id, NodeKind.Page, "New lesson", 0).Id, 0);
+                break;
+            case Insertable.Accordion:
+                return InsertComponent(selected, "Accordion", new(LearnerContract.AccordionModule, 1, false, "view",
+                    JsonSerializer.SerializeToUtf8Bytes(new AccordionData([new("First section", "")]),
+                        LessonJson.Default.AccordionData)), []);
             case Insertable.Article when page is not null:
                 made = Article(page.Id, After(page.Id, At(NodeKind.Article)));
                 break;

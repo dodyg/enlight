@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Enlight.Plugin.Abstractions/Enlight.Plugin.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Schemas/*.xsd" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

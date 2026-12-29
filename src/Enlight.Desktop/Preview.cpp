@@ -17,6 +17,9 @@ ComPtr<ICoreWebView2> view;
 int status;
 ComPtr<ICoreWebView2Environment> environment;
 ComPtr<ICoreWebView2Frame2> playerFrame;
+// The last part clicked in the player, and whether a question about it is on its way.
+std::wstring picked;
+bool picking;
 // The player's files, and the originals of the open course's assets.
 std::wstring playerRoot, assetRoot;
 // The call that shows the current course, kept until the page is there to take it.
@@ -197,6 +200,7 @@ HRESULT Ready(HRESULT hr, ICoreWebView2Controller* created) {
         [](ICoreWebView2*, ICoreWebView2FrameCreatedEventArgs* args) {
             ComPtr<ICoreWebView2Frame> frame;
             if (SUCCEEDED(args->get_Frame(&frame))) frame.As(&playerFrame);
+            picking = false;
             return S_OK;
         }).Get(), &token);
     if (SUCCEEDED(hr)) hr = view->add_NewWindowRequested(Callback<ICoreWebView2NewWindowRequestedEventHandler>(
@@ -285,6 +289,30 @@ API int PreviewStatus() {
     return status;
 }
 API int TakeFocusReturn() { bool requested = returning; returning = false; return requested; }
+// Hands over what the last question found, then asks again. code returns a part's ID or null.
+API int TakePick(const wchar_t* code, wchar_t* id, int length) {
+    int taken = 0;
+    if (id && !picked.empty() && static_cast<int>(picked.size()) < length) {
+        wcscpy_s(id, length, picked.c_str());
+        taken = 1;
+    }
+    picked.clear();
+    if (code && playerFrame && shown && !picking) {
+        auto done = Callback<ICoreWebView2ExecuteScriptCompletedHandler>([](HRESULT hr, LPCWSTR result) {
+            picking = false;
+            // A string comes back as JSON, in quotes.
+            std::wstring text = SUCCEEDED(hr) && result ? result : L"";
+            if (text.size() > 2 && text.front() == L'"') picked = text.substr(1, text.size() - 2);
+            return S_OK;
+        });
+        picking = SUCCEEDED(playerFrame->ExecuteScript(code, done.Get()));
+    }
+    return taken;
+}
+// Lets the probe click inside the player.
+API int ProbeClick(const wchar_t* code) {
+    return probing && code && playerFrame && SUCCEEDED(playerFrame->ExecuteScript(code, nullptr));
+}
 API void SetPane(int left, int top, int width, int height) {
     pane = { left, top, left + width, top + height };
     if (controller) controller->put_Bounds(pane);

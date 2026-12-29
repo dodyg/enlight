@@ -78,6 +78,11 @@
 .enl-pager { margin-block-start: calc(2 * var(--enl-spacing)); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; }
 .enl-stopped .enl-main { opacity: 0.6; }
 
+/* Two columns in reading order, one where there is no room for both. */
+.enl-paired { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--enl-spacing); align-items: start; }
+.enl-paired > .enl-links { grid-column: 1 / -1; }
+@container (max-width: 35.99rem) { .enl-paired { grid-template-columns: minmax(0, 1fr); } }
+
 /* Hosts with their own outline can keep navigation available on demand. */
 .enl-compact .enl-menu-button { display: inline-block; }
 .enl-compact .enl-body { grid-template-columns: minmax(0, 1fr); }

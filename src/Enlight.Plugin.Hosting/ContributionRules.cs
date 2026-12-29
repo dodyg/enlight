@@ -21,8 +21,9 @@ internal static class ContributionRules
         ThemeContribution t when string.IsNullOrWhiteSpace(t.Stylesheet) => "A theme has no style.",
         NavigationContribution n when n.PlayerEntry is null || !ManifestRules.IsRelativePath(n.PlayerEntry)
             => "A menu needs player code within its module.",
-        PublisherContribution p when !ManifestRules.IsLine(p.TargetSpecification) || p.PresetSchemaVersion < 1
-            => "A publisher needs a target and a preset schema version.",
+        PublisherContribution p when !ManifestRules.IsLine(p.TargetSpecification) || p.PresetSchemaVersion < 1 ||
+            p.Capabilities is null || p.Limits is null || p.Validate is null || p.Build is null
+            => "A publisher needs a target, a preset schema version, its capabilities and a build.",
         ListenerContribution { Handle: null } => "A listener has nothing to run.",
         _ => null,
     };

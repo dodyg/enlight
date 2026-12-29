@@ -132,7 +132,13 @@ internal sealed partial class Workspace
         if (Apply()) FocusSelected();
     }
 
-    private void Select(Guid node)
+    // A part clicked in the preview. Focus stays in the preview, so the author can go on using it.
+    private void Pick(Guid node)
+    {
+        if (shown?.Find(node) is not null && node != selected) Select(node, focus: false);
+    }
+
+    private void Select(Guid node, bool focus = true)
     {
         if (shown is not { } desk || !Apply()) return;
         var lesson = desk.PageOf(selected);
@@ -141,7 +147,7 @@ internal sealed partial class Workspace
         Reload();
         if (desk.PageOf(node) != lesson) Render();
         Rebuild();
-        FocusSelected();
+        if (focus) FocusSelected();
     }
 
     // A structural edit. Typing is written first, so undo takes back one of the two at a time.
@@ -342,6 +348,7 @@ internal sealed partial class Workspace
             LearnerContract.ImageModule => "Image",
             LearnerContract.AudioModule => "Audio",
             LearnerContract.VideoModule => "Video",
+            LearnerContract.AccordionModule => "Accordion",
             { } module => module,
             null => node.Kind.ToString(),
         }, 21));
@@ -374,10 +381,14 @@ internal sealed partial class Workspace
                     break;
                 case Templates.QuizModule or LearnerContract.MultipleResponseModule:
                     column.Add(Area("Question", fields.Question, text => fields with { Question = text }));
-                    column.Add(Area("Choices, one on each line", fields.Choices, text => fields with { Choices = text }));
-                    column.Add(Line(node.Activity.ModuleId == Templates.QuizModule
-                        ? "Correct choice number" : "Correct choice numbers, with commas", fields.Correct,
-                        text => fields with { Correct = text }));
+                    ChoiceFields(column, node);
+                    column.Add(Area("Feedback when correct (optional)", fields.FeedbackCorrect,
+                        text => fields with { FeedbackCorrect = text }));
+                    column.Add(Area("Feedback when not correct (optional)", fields.FeedbackIncorrect,
+                        text => fields with { FeedbackIncorrect = text }));
+                    break;
+                case LearnerContract.AccordionModule:
+                    SectionFields(column, node);
                     break;
                 case LearnerContract.ImageModule:
                     column.Add(new Checkbox(fields.Decorative,
@@ -412,6 +423,93 @@ internal sealed partial class Workspace
         return new Column([.. column]) { Padding = 16, Gap = 10, FlexGrow = 1, OverflowY = Overflow.Scroll };
     }
 
+    // Each choice has its own field and says whether it is correct. A single-answer question has one correct choice.
+    private void ChoiceFields(List<Blob> column, CourseNode node)
+    {
+        var answers = fields.Answers ?? [];
+        var single = node.Activity!.ModuleId == Templates.QuizModule;
+        void Restructure(IEnumerable<Answer> next)
+        {
+            Type(fields with { Answers = [.. next] });
+            Rebuild();
+        }
+        for (var i = 0; i < answers.Length; i++)
+        {
+            var at = i;
+            var number = at + 1;
+            column.Add(new TextField(answers[at].Text, text =>
+                {
+                    var next = fields.Answers!.ToArray();
+                    next[at] = next[at] with { Text = text };
+                    Type(fields with { Answers = next });
+                }, "Type a choice")
+                {
+                    Key = $"choice-{node.Id}-{at}", Label = $"Choice {number}", AccessibilityName = $"Choice {number}",
+                    OnSubmit = _ => Submit()
+                });
+            var actions = new List<Blob>
+            {
+                new Checkbox(answers[at].Correct, value => Restructure(fields.Answers!.Select((x, j) =>
+                    j == at ? x with { Correct = value || single }
+                    : single && value ? x with { Correct = false } : x).ToArray()), "Correct")
+                    { Key = $"correct-{node.Id}-{at}", AccessibilityName = $"Choice {number} is correct" },
+            };
+            if (at > 0)
+                actions.Add(new ActionButton("Move up", () => Restructure(
+                    fields.Answers!.Select((x, j) => j == at - 1 ? fields.Answers![at] : j == at ? fields.Answers![at - 1] : x)
+                        .ToArray()), ButtonVariant.Ghost) { AccessibilityName = $"Move choice {number} up" });
+            if (answers.Length > 2)
+                actions.Add(new ActionButton("Remove", () => Restructure(fields.Answers!.Where((_, j) => j != at).ToArray()),
+                    ButtonVariant.Ghost) { AccessibilityName = $"Remove choice {number}" });
+            column.Add(Buttons($"choice-actions-{at}", [.. actions]));
+        }
+        column.Add(new ActionButton("Add a choice", () => Restructure([.. fields.Answers ?? [], new("")]),
+            ButtonVariant.Outline));
+    }
+
+    // Each section has its own heading and text. Adding, removing and reordering apply at once.
+    private void SectionFields(List<Blob> column, CourseNode node)
+    {
+        var sections = fields.Sections ?? [];
+        void Restructure(IEnumerable<AccordionSection> next)
+        {
+            Type(fields with { Sections = [.. next] });
+            Rebuild();
+        }
+        void Set(int at, AccordionSection section)
+        {
+            var next = (fields.Sections ?? []).ToArray();
+            next[at] = section;
+            Type(fields with { Sections = next });
+        }
+        for (var i = 0; i < sections.Length; i++)
+        {
+            var at = i;
+            var number = at + 1;
+            column.Add(new TextField(sections[at].Title,
+                    text => Set(at, fields.Sections![at] with { Title = text }), "Heading")
+                {
+                    Key = $"section-{node.Id}-{at}", Label = $"Section {number} heading",
+                    AccessibilityName = $"Section {number} heading", OnSubmit = _ => Submit()
+                });
+            column.Add(new TextArea(sections[at].Body, text => Set(at, fields.Sections![at] with { Body = text }), "Text")
+            {
+                Key = $"body-{node.Id}-{at}", Label = $"Section {number} text", AccessibilityName = $"Section {number} text"
+            });
+            var actions = new List<Blob>();
+            if (at > 0)
+                actions.Add(new ActionButton("Move up", () => Restructure(
+                    fields.Sections!.Select((s, j) => j == at - 1 ? fields.Sections![at] : j == at ? fields.Sections![at - 1] : s)
+                        .ToArray()), ButtonVariant.Ghost) { AccessibilityName = $"Move section {number} up" });
+            if (sections.Length > 1)
+                actions.Add(new ActionButton("Remove", () => Restructure(fields.Sections!.Where((_, j) => j != at).ToArray()),
+                    ButtonVariant.Ghost) { AccessibilityName = $"Remove section {number}" });
+            if (actions.Count > 0) column.Add(Buttons($"section-actions-{at}", [.. actions]));
+        }
+        column.Add(new ActionButton("Add a section",
+            () => Restructure([.. fields.Sections ?? [], new("New section", "")]), ButtonVariant.Outline));
+    }
+
     private void MediaButtons(List<Blob> column, CourseNode node)
     {
         var shows = node.AssetIds.FirstOrDefault(id =>
@@ -435,7 +533,11 @@ internal sealed partial class Workspace
         {
             foreach (var kind in Enum.GetValues<Insertable>())
             {
-                var name = kind == Insertable.Page ? "lesson" : kind.ToString().ToLowerInvariant();
+                var name = kind switch
+                {
+                    Insertable.Page => "lesson", Insertable.Group => "lesson group",
+                    _ => kind.ToString().ToLowerInvariant(),
+                };
                 commands[$"insert-{kind}"] = ($"Insert {name}", "", () => Act(d => d.Insert(kind, selected)));
             }
             commands["image"] = ("Insert image…", "", () => InsertFile("an image", "png;jpg;jpeg;webp"));
@@ -449,6 +551,16 @@ internal sealed partial class Workspace
             commands["down"] = ("Move down", "Alt+Down", () => Act(d => d.Shift(selected, 1)));
             commands["undo"] = ("Undo", "Ctrl+Z", () => Act(d => d.Undo()));
             commands["redo"] = ("Redo", "Ctrl+Y", () => Act(d => d.Redo()));
+            if (Selected is { Kind: NodeKind.Page or NodeKind.Group } item)
+            {
+                foreach (var group in desk.Course.Nodes.Where(n => n.Kind == NodeKind.Group && n.Id != item.ParentId
+                    && desk.Line(n.Id).All(above => above.Id != item.Id)))
+                    commands[$"into-{group.Id}"] =
+                        ($"Move into group: {group.Title}", "", () => Act(d => d.MoveToGroup(selected, group.Id)));
+                if (item.ParentId != desk.Course.Header.Id)
+                    commands["top"] = ("Move out to the top level", "",
+                        () => Act(d => d.MoveToGroup(selected, d.Course.Header.Id)));
+            }
             if (Selected is { Kind: NodeKind.Article or NodeKind.Block or NodeKind.Component })
                 foreach (var page in desk.Pages.Where(p => p.Id != desk.PageOf(selected)))
                     commands[$"to-{page.Id}"] =

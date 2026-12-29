@@ -3,13 +3,20 @@ using System.Text.Json.Serialization;
 using Enlight.Contracts;
 
 internal sealed record LessonText(string Text, string Summary, string Detail);
-internal sealed record QuizQuestion(string Question, string[] Choices, int[] Correct);
+internal sealed record QuizQuestion(string Question, string[] Choices, int[] Correct)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FeedbackCorrect { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FeedbackIncorrect { get; init; }
+}
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(LessonText))]
 [JsonSerializable(typeof(QuizQuestion))]
 [JsonSerializable(typeof(ImageData))]
 [JsonSerializable(typeof(MediaData))]
+[JsonSerializable(typeof(AccordionData))]
 internal sealed partial class LessonJson : JsonSerializerContext;
 
 /// <summary>The blank course and the starter lessons. Each page gets its first article and block.</summary>

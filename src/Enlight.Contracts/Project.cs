@@ -19,7 +19,12 @@ public enum NodeKind { Group, Page, Article, Block, Component }
 
 // Siblings are ordered by their position in the nodes array.
 public sealed record CourseNode(Guid Id, Guid ParentId, NodeKind Kind, string Title,
-    int ReadingOrder, Guid[] Prerequisites, Guid[] Links, Guid[] AssetIds, Activity? Activity);
+    int ReadingOrder, Guid[] Prerequisites, Guid[] Links, Guid[] AssetIds, Activity? Activity)
+{
+    /// <summary>A block that shows its components in two columns where there is room. Written only when set.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Paired { get; init; }
+}
 
 public sealed record Activity(string ModuleId, int SchemaVersion, bool Required, string Trigger,
     byte[] Payload);
@@ -34,7 +39,7 @@ public sealed record CourseContent(Course Header, CourseNode[] Nodes, Asset[] As
 /// revision. A null colour keeps the preset's.
 /// </summary>
 public sealed record CourseTheme(string Preset = "light", string? Accent = null, string? Background = null,
-    string? Text = null, string Font = "system", string Spacing = "normal", Guid? Logo = null, string LogoAlt = "");
+    string? Text = null, string Font = "system", string Spacing = "normal", Guid? Logo = null, string LogoAlt = "", bool HideProgress = false);
 
 public sealed record ModulePin(string ModuleId, string Version, string Sha256, bool Enabled);
 public sealed record ExtensionValue(string ModuleId, Guid OwnerId, string Key, int SchemaVersion, byte[] Data);

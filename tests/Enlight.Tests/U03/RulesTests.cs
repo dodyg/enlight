@@ -53,11 +53,11 @@ public sealed class RulesTests : IDisposable
 
             await Assert.That(desk.SetMultiple(added, true).Problem).IsNull();
             var node = desk.Find(added)!;
-            var both = Desk.Compose(node, Desk.FieldsOf(node) with { Correct = "1, 2" });
+            var both = Desk.Compose(node, Desk.FieldsOf(node) with { Answers = [new("A", true), new("B", true)] });
             desk.Type(both.Node!);
             desk.Flush();
             await Assert.That(desk.SetMultiple(added, false).Problem).IsNull();
-            await Assert.That(Desk.FieldsOf(desk.Find(added)!).Correct).IsEqualTo("1");
+            await Assert.That(Desk.FieldsOf(desk.Find(added)!).Answers!.Count(a => a.Correct)).IsEqualTo(1);
 
             // A graded question takes its place in the assessment with it, and undo brings both back.
             await Assert.That(desk.Delete(added).Problem).IsNull();

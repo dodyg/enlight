@@ -31,6 +31,23 @@ A field edit is pending until you leave the node, press Enter or Apply, make a s
 
 Moving keeps a node's ID, so links and prerequisites still point to it. Undo selects what it brought back. Delete is refused for the last lesson and for anything another node links to or waits for. Deleting a graded question also takes it out of the assessment. Redo lasts until the next edit or until the course is closed.
 
+## Lesson groups, accordions, columns and links
+
+- **Insert lesson group** (Ctrl+K) adds a menu group with one lesson in it. With a lesson or group selected, Ctrl+K also offers **Move into group** and **Move out to the top level**. A lesson inserted while a group is selected goes into it. Dragging in the outline still works.
+- **Insert accordion** adds a component with expandable sections. Each section has a heading and text; sections are added, moved up and removed in the inspector.
+- A block's inspector can show its components in **two columns**. They read left to right, then down, and become one column where the preview is narrow.
+- Under **Offers a button that goes to**, a lesson, article, block or component links to other lessons. A linked lesson cannot be deleted until the link is cleared.
+
+A question's inspector also takes optional feedback for a correct and for a wrong answer, shown after "Correct." or "Not correct.". **Course → Appearance** can hide the learner's progress bar.
+
+## Questions
+
+Each choice has its own field with a **Correct** tick. A single-answer question keeps one tick; with **Several answers are correct** any number can be ticked. Choices are added, moved up and removed in the inspector, and one left empty is not kept unless it is ticked.
+
+## Selecting from the preview
+
+Clicking a component, block, article or lesson heading in the preview selects it in the outline and inspector. Focus stays in the preview, and the click still does what it does for a learner. Links between parts only navigate. A component that runs in its own frame is selected by clicking its surround.
+
 ## Media library
 
 **Library** (beside **Modules**, or Ctrl+K) lists every file the course holds, what kind it is, how often it is used and on which lessons. A file has no name of its own and goes by the first component that shows it. Ctrl+K also inserts an image, audio or video straight from a file.
@@ -48,8 +65,6 @@ Text is stored as typed. The player shows `**bold**` and `*italic*`, makes a lis
 Select a block, or an article to take all its blocks, and save it from the library page. Templates live in this device's preferences folder, with their own copy of every file, and are searched by name and contents.
 
 Inserting makes an independent copy after the selected block: new IDs, links among the copied nodes pointed at the copies, and files stored once in the course. A link or prerequisite that pointed outside the selection is left out and listed for repair. A module the course cannot show is named before anything changes, and you can cancel. A damaged template changes nothing. Undo removes the inserted blocks but leaves their files in the library.
-
-There is no window control to create a link yet.
 
 ## Completion, scoring and locks
 

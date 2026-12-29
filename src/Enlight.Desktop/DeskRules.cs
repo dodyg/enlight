@@ -85,6 +85,36 @@ internal sealed partial class Desk
         return result.Problem is null ? result : Edited.Refused("That would make the lessons wait for each other.");
     }
 
+    /// <summary>A block shows its components in two columns, read across then down.</summary>
+    public Edited SetPaired(Guid block, bool paired)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        if (Find(block) is not { Kind: NodeKind.Block } node) return Edited.Refused("Select a block.");
+        return Apply(block, new EditNode(node with { Paired = paired }));
+    }
+
+    /// <summary>A button after the node that takes the learner to the target.</summary>
+    public Edited SetLink(Guid node, Guid target, bool linked)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        if (Find(node) is not { Kind: not NodeKind.Group } source || Find(target) is not { Kind: not NodeKind.Group })
+            return Edited.Refused("A group has no link.");
+        Guid[] others = [.. source.Links.Where(l => l != target)];
+        return Apply(node, new EditNode(source with { Links = linked ? [.. others, target] : others }));
+    }
+
+    /// <summary>A lesson or group goes to the end of a group, or back to the top with the course's own ID.</summary>
+    public Edited MoveToGroup(Guid node, Guid group)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        if (Find(node) is not { Kind: NodeKind.Page or NodeKind.Group } moved
+            || group != course.Header.Id && Find(group) is not { Kind: NodeKind.Group }
+            || Line(group).Any(n => n.Id == node))
+            return Edited.Refused("It cannot go there.");
+        return moved.ParentId == group ? new(node, null)
+            : Apply(node, new MoveNode(node, group, Children(group).Length));
+    }
+
     /// <summary>The theme is a project setting, so it is kept at once and undo leaves it.</summary>
     public Edited SetTheme(CourseTheme theme)
     {

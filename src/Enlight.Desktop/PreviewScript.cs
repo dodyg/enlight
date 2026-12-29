@@ -10,27 +10,21 @@ internal static class PreviewScript
 {
     private const string Player = "https://player.enlight.invalid";
 
+    /// <summary>
+    /// Run in the player's frame. The first call starts listening for clicks, and each call returns the ID of the
+    /// part clicked since the last one, or null. Links between parts navigate and select nothing.
+    /// </summary>
+    public const string Pick = """
+        (()=>{if(!window.enlightPick){const p=window.enlightPick={id:null};document.addEventListener('click',e=>{
+        if(!(e.target instanceof Element)||e.target.closest('.enl-links'))return;
+        const n=e.target.closest('[data-node],[data-part]');if(n)p.id=n.dataset.node??n.dataset.part},true)}
+        const id=window.enlightPick.id;window.enlightPick.id=null;return id})()
+        """;
+
     /// <summary>Sets the look of the preview. It reaches the player without loading it again.</summary>
     public static string Theme(CourseContent course, CourseTheme theme)
     {
-        var accent = CourseRules.Colours(theme).Accent;
-        var values = new System.Text.Json.Nodes.JsonObject
-        {
-            ["preset"] = theme.Preset, ["font"] = theme.Font, ["spacing"] = theme.Spacing,
-        };
-        if (theme.Background is { } background) values["background"] = background;
-        if (theme.Text is { } text) values["text"] = text;
-        if (theme.Accent is { })
-        {
-            values["accent"] = accent;
-            // Black or white on the accent, whichever reads better.
-            values["accentText"] = CourseRules.Ratio("#ffffff", accent) >= CourseRules.Ratio("#000000", accent)
-                ? "#ffffff" : "#000000";
-        }
-        if (course.Assets.FirstOrDefault(a => a.Id == theme.Logo) is { } logo)
-            values["logo"] = new System.Text.Json.Nodes.JsonObject
-                { ["url"] = $"assets/{Path.GetFileName(logo.RelativePath)}", ["alt"] = theme.LogoAlt };
-        return $"window.enlightPreview.theme({values.ToJsonString()})";
+        return $"window.enlightPreview.theme({PlayerTheme.Json(course, theme)})";
     }
 
     public static string Show(CourseContent course, Guid page)

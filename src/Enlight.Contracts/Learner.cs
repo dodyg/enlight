@@ -15,19 +15,34 @@ public static class LearnerContract
     public const string ImageModule = "org.enlight.image";
     public const string AudioModule = "org.enlight.audio";
     public const string VideoModule = "org.enlight.video";
+
+    /// <summary>Whether the player draws this activity itself.</summary>
+    public static bool IsBuiltIn(string module) => module is TextModule or QuizModule or MultipleResponseModule
+        or AccordionModule or ImageModule or AudioModule or VideoModule;
 }
 
 public sealed record LearnerCourse(int SchemaVersion, Guid CourseId, long Revision, string Title,
     LearnerNode[] Nodes, LearnerAsset[] Assets, LearnerAssessment? Assessment);
 public sealed record LearnerNode(Guid Id, Guid ParentId, string Kind, string Title, int ReadingOrder,
-    Guid[] Prerequisites, Guid[] Links, Guid[] AssetIds, LearnerActivity? Activity);
+    Guid[] Prerequisites, Guid[] Links, Guid[] AssetIds, LearnerActivity? Activity)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Paired { get; init; }
+}
 /// <param name="Data">A JSON object owned by the module, holding only what the learner may receive.</param>
 public sealed record LearnerActivity(string ModuleId, int SchemaVersion, bool Required, string Trigger, JsonElement Data);
 public sealed record LearnerAsset(Guid Id, string Path, string Sha256, string MediaType);
 public sealed record LearnerAssessment(Guid[] Questions, int PassPercent, int MaxSubmissions);
 
 public sealed record TextData(string Text, string Summary, string Detail);
-public sealed record QuestionData(string Question, string[] Choices, int[] Correct);
+/// <summary>The feedback is what the author adds under "Correct." or "Not correct.", and may be left out.</summary>
+public sealed record QuestionData(string Question, string[] Choices, int[] Correct)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FeedbackCorrect { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FeedbackIncorrect { get; init; }
+}
 public sealed record AccordionData(AccordionSection[] Sections);
 public sealed record AccordionSection(string Title, string Body);
 public sealed record ImageData(string Alt, bool Decorative, string Caption);

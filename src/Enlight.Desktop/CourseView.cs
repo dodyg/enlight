@@ -47,6 +47,10 @@ internal sealed partial class Workspace
         foreach (var finding in desk.Findings.Where(f => f.Node == node.Id))
             column.Add(new Banner(finding.Message, Tone.Warning));
 
+        if (node.Kind == NodeKind.Block)
+            column.Add(new Checkbox(node.Paired, value => Rule(d => d.SetPaired(node.Id, value)),
+                "Two columns where there is room"));
+
         if (node.Activity is { } activity)
         {
             var question = CourseRules.IsQuestion(activity.ModuleId);
@@ -76,6 +80,20 @@ internal sealed partial class Workspace
             if (question) Expected(column, desk);
         }
 
+        if (node.Kind == NodeKind.Group) return;
+
+        // Links: the other lessons, and anything this part already links to.
+        var destinations = desk.Pages.Where(p => desk.PageOf(node.Id) != p.Id).Select(p => p.Id)
+            .Concat(node.Links).Distinct().Select(desk.Find).OfType<CourseNode>().ToArray();
+        if (destinations.Length > 0)
+        {
+            column.Add(new Text("Offers a button that goes to") { FontSize = 13 });
+            foreach (var target in destinations)
+                column.Add(new Checkbox(node.Links.Contains(target.Id),
+                    value => Rule(d => d.SetLink(node.Id, target.Id, value)), target.Title)
+                    { Key = $"link-{node.Id}-{target.Id}" });
+        }
+
         // Navigation: the lessons this part waits for, and any other lock it already has.
         var pages = desk.Pages.Where(p => desk.PageOf(node.Id) != p.Id).Select(p => p.Id);
         var targets = pages.Concat(node.Prerequisites).Distinct().Select(desk.Find).OfType<CourseNode>().ToArray();
@@ -83,7 +101,8 @@ internal sealed partial class Workspace
         column.Add(new Text("Stays locked until the learner completes") { FontSize = 13 });
         foreach (var target in targets)
             column.Add(new Checkbox(node.Prerequisites.Contains(target.Id),
-                value => Rule(d => d.SetLock(node.Id, target.Id, value)), target.Title));
+                value => Rule(d => d.SetLock(node.Id, target.Id, value)), target.Title)
+                { Key = $"lock-{node.Id}-{target.Id}" });
     }
 
     private void Expected(List<Blob> column, Desk desk)
@@ -158,6 +177,8 @@ internal sealed partial class Workspace
     {
         column.Add(Section(Icon.Pencil, "Appearance"));
         column.Add(Hint("Changes apply to the learner view and preserve preview answers."));
+        column.Add(new Checkbox(!look.HideProgress, value => SetLook(look with { HideProgress = !value }),
+            "Show the learner's progress"));
         column.Add(Heading("Theme", 14));
         column.Add(Choice("colours", look.Preset, v => SetLook(look with { Preset = v }),
             ("light", "Light"), ("dark", "Dark")));

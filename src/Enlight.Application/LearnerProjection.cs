@@ -29,7 +29,7 @@ public static class LearnerProjection
                 n.ReadingOrder, [.. n.Prerequisites], [.. n.Links], [.. n.AssetIds],
                 n.Activity is { } a
                     ? new LearnerActivity(a.ModuleId, a.SchemaVersion, a.Required, a.Trigger, Data(a))
-                    : null)).ToArray(),
+                    : null) { Paired = n.Paired }).ToArray(),
             course.Assets.Where(a => used.Contains(a.Id)).Select(Deliver).ToArray(),
             course.Assessment is { } s ? new([.. s.Questions], s.PassPercent, s.MaxSubmissions) : null);
     }

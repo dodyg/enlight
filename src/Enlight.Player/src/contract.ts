@@ -9,7 +9,8 @@ export class ContractError extends Error {
 type Check<T> = ((value: unknown, at: string) => void) & { readonly fits?: T };
 type Shape = Record<string, Check<unknown>>;
 type Infer<C> = C extends Check<infer T> ? T : never;
-type Obj<S extends Shape> = { [K in keyof S]: Infer<S[K]> };
+type Obj<S extends Shape> = { [K in keyof S as S[K] extends { maybe: true } ? never : K]: Infer<S[K]> }
+    & { [K in keyof S as S[K] extends { maybe: true } ? K : never]?: Infer<S[K]> };
 export type Data = { [name: string]: unknown };
 
 function fail(at: string): never {
@@ -41,13 +42,20 @@ function list<T>(item: Check<T>): Check<T[]> {
 function nullable<T>(inner: Check<T>): Check<T | null> {
     return (value, at) => { if (value !== null) inner(value, at); };
 }
-// Every property is required, null where it may be empty, and no other property is allowed.
+// Written only when it says something, so it may be absent.
+function optional<T>(inner: Check<T>): Check<T> & { readonly maybe: true } {
+    return Object.assign((value: unknown, at: string) => inner(value, at), { maybe: true as const });
+}
+// Every property is required unless optional, null where it may be empty, and no other property is allowed.
 function object<S extends Shape>(shape: S): Check<Obj<S>> {
     return (value, at) => {
         if (!isObject(value)) fail(at);
         for (const name of Object.keys(value)) if (!Object.hasOwn(shape, name)) fail(`${at}.${name}`);
         for (const [name, property] of Object.entries(shape)) {
-            if (!Object.hasOwn(value, name)) fail(`${at}.${name}`);
+            if (!Object.hasOwn(value, name)) {
+                if ('maybe' in property) continue;
+                fail(`${at}.${name}`);
+            }
             (property as Check<unknown>)(value[name], `${at}.${name}`);
         }
     };
@@ -71,6 +79,7 @@ const activity = object({ moduleId: text, schemaVersion: int32, required: flag, 
 const node = object({
     id, parentId: id, kind: oneOf('group', 'page', 'article', 'block', 'component'), title: text,
     readingOrder: int32, prerequisites: ids, links: ids, assetIds: ids, activity: nullable(activity),
+    paired: optional(flag),
 });
 const asset = object({ id, path: text, sha256: text, mediaType: text });
 const assessment = object({ questions: ids, passPercent: int32, maxSubmissions: int32 });

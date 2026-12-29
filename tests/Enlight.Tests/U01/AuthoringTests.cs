@@ -133,9 +133,9 @@ public sealed class AuthoringTests : IDisposable
 
         var quiz = desk.Course.Nodes.Single(n => n.Activity?.ModuleId == Templates.QuizModule);
         var fields = Desk.FieldsOf(quiz);
-        await Assert.That(Desk.Compose(quiz, fields with { Choices = "Only one" }).Problem).IsNotNull();
-        await Assert.That(Desk.Compose(quiz, fields with { Correct = "3" }).Problem).IsNotNull();
-        await Assert.That(Desk.Compose(quiz, fields with { Correct = "1, 2" }).Problem).IsNotNull();
+        await Assert.That(Desk.Compose(quiz, fields with { Answers = [new("Only one", true)] }).Problem).IsNotNull();
+        await Assert.That(Desk.Compose(quiz, fields with { Answers = [new("A"), new("B"), new("", true)] }).Problem).IsNotNull();
+        await Assert.That(Desk.Compose(quiz, fields with { Answers = [new("A", true), new("B", true)] }).Problem).IsNotNull();
         await Assert.That(Desk.Compose(quiz, fields with { Title = " " }).Problem).IsNotNull();
     }
 

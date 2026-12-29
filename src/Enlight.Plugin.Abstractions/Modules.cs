@@ -94,9 +94,14 @@ public sealed record NavigationContribution(string Id, string PlayerEntry) : Con
     public override ContributionKind Kind => ContributionKind.Navigation;
 }
 
-/// <summary>A publishing target. The build operation arrives with the Publisher SDK (B01).</summary>
-public sealed record PublisherContribution(string Id, string TargetSpecification, int PresetSchemaVersion)
-    : Contribution(Id)
+/// <summary>A publishing target.</summary>
+/// <param name="Validate">What in the snapshot or the preset the target cannot take. Errors stop its build.</param>
+/// <param name="Build">Makes the files of the package. The host checks them and writes the ZIP.</param>
+public sealed record PublisherContribution(
+    string Id, string TargetSpecification, int PresetSchemaVersion,
+    PublisherCapabilities Capabilities, PublisherLimits Limits,
+    Func<PublicationSnapshot, byte[], IReadOnlyList<Finding>> Validate,
+    Func<PublishJob, CancellationToken, Task<Package>> Build) : Contribution(Id)
 {
     public override ContributionKind Kind => ContributionKind.Publisher;
 }

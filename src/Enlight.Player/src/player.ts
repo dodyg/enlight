@@ -7,6 +7,8 @@ import { Session } from './session.js';
 export type Theme = {
     background?: string; surface?: string; text?: string; muted?: string; accent?: string; accentText?: string;
     font?: string; spacing?: string; logo?: { url: string; alt: string };
+    /** False leaves the progress bar and its count out of the header. */
+    progress?: boolean;
 };
 
 export const themes = {
@@ -93,6 +95,7 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
     const bar = element('progress', { 'aria-label': 'Required activities done' });
     const toggleMenu = button('Menu', () => setMenu(!menuOpen()),
         { class: 'enl-menu-button', 'aria-expanded': 'false', 'aria-controls': domId('menu') });
+    const progressBox = element('div', { class: 'enl-progress' }, bar, progressText);
     const menu = element('nav', { id: domId('menu'), class: 'enl-menu', 'aria-label': 'Course menu' });
     const main = element('main', { id: domId('main'), class: 'enl-main', tabindex: '-1' });
     const skip = element('a', {
@@ -103,7 +106,7 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
         skip,
         element('header', { class: 'enl-header' },
             toggleMenu, logo, element('h1', { dir: 'auto' }, course.source.title),
-            element('div', { class: 'enl-progress' }, bar, progressText)),
+            progressBox),
         element('div', { class: 'enl-body' }, menu, main));
 
     const menuOpen = () => shell.classList.contains('enl-menu-open');
@@ -118,7 +121,8 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
     });
 
     function setTheme(theme: Theme) {
-        const { logo: brand, ...values } = theme;
+        const { logo: brand, progress, ...values } = theme;
+        progressBox.hidden = progress === false;
         for (const [name, value] of Object.entries(values))
             shell.style.setProperty(`--enl-${name.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`, value);
         logo.hidden = !brand;
@@ -195,12 +199,12 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
         const content = element('div', {});
         const articles = course.children(page.id);
         for (const article of articles) {
-            const section = element('section', { class: 'enl-article' });
+            const section = element('section', { class: 'enl-article', 'data-part': article.id });
             const titled = article.title !== page.title || articles.length > 1;
             if (titled)
                 section.append(element('h3', { dir: 'auto' }, article.title));
             for (const block of course.children(article.id)) {
-                const group = element('div', { class: 'enl-block' });
+                const group = element('div', { class: block.paired ? 'enl-block enl-paired' : 'enl-block', 'data-part': block.id });
                 for (const node of course.children(block.id)) group.append(gate(node, component(course.activity(node.id)!, titled ? 'h4' : 'h3')));
                 group.append(...links(block));
                 section.append(gate(block, group));
@@ -220,7 +224,7 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             updates.push(() => { move.disabled = !session.unlocked(target.id); });
             pager.append(move);
         }
-        main.replaceChildren(element('h2', { tabindex: '-1', dir: 'auto' }, page.title), gate(page, content), pager);
+        main.replaceChildren(element('h2', { tabindex: '-1', dir: 'auto', 'data-part': page.id }, page.title), gate(page, content), pager);
         refresh();
     }
 
@@ -374,7 +378,9 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
                 input.checked = selected.includes(i);
                 input.disabled = submitted;
             });
-            feedback.textContent = submitted ? session.isCorrect(id) ? 'Correct.' : 'Not correct.' : '';
+            const right = submitted && session.isCorrect(id);
+            const extra = right ? module.feedbackCorrect : module.feedbackIncorrect;
+            feedback.textContent = submitted ? `${right ? 'Correct.' : 'Not correct.'}${extra && ` ${extra}`}` : '';
             if (check) {
                 check.hidden = submitted;
                 check.disabled = !selected.length;
