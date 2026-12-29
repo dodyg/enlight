@@ -35,7 +35,13 @@ Bundled activity data, schema 1:
 | Module | `data` |
 | --- | --- |
 | `org.enlight.text` | `text`, `summary`, `detail` |
-| `org.enlight.quiz` | `question`, `choices[]`, `correct[]` (choice positions) |
+| `org.enlight.quiz` | `question`, `choices[]`, `correct[]` (exactly one choice position) |
+| `org.enlight.multiple-response` | `question`, `choices[]`, `correct[]` (one or more choice positions) |
+| `org.enlight.accordion` | `sections[]` of `title`, `body` |
+| `org.enlight.image` | `alt`, `decorative`, `caption` |
+| `org.enlight.audio`, `org.enlight.video` | `caption`, `transcript` |
+
+Each module is one kind of activity, so each question type has its own module ID. Image, audio and video take their file from the node's `assetIds`, by media type. A `text/vtt` asset on an audio or video node is its captions.
 
 Answer keys are learner data. The player grades offline, so a learner who inspects the package can read them.
 
@@ -46,6 +52,26 @@ Answer keys are learner data. The player grades offline, so a learner who inspec
 Activity payloads are author data, so they are never copied as they are. A bundled payload is read into the learner type above and written again, which drops every other property. A module or schema without a projection stops the build. H01 and B01 will let other modules supply their own.
 
 Titles, lesson text and other visible strings are copied as written. The projection does not search them for private content.
+
+## Player rules
+
+The player checks a course before it starts and refuses it whole when a module is unknown, data or an answer key is invalid, a trigger does not fit its module, the assessment is empty or out of range, or a required activity can never be unlocked.
+
+| `trigger` | Completes when | Modules |
+| --- | --- | --- |
+| `view` | the component is shown | all but questions |
+| `acknowledge` | the learner selects Mark as done | all but questions |
+| `open` | the disclosure, or every accordion section, has been opened | text, accordion |
+| `ended` | playback reaches the end | audio, video |
+| `submit` | a practice question is checked, or the assessment is submitted | questions |
+
+- A question listed in `assessment.questions` is graded. Any other is practice: checking it completes it and never changes the score.
+- A question counts only when the selection equals the answer key. The score is compared unrounded with `passPercent`, inclusive.
+- Completion needs every required activity and, in a graded course, one submission. Success follows the best score, so it can be `passed` while completion is `incomplete` (S03 is the adapters' mapping).
+- Retry clears the graded answers and keeps the best score and completed activities. `restart` begins a new attempt with a new `attemptId`.
+- A node with `prerequisites` unlocks when the required activities at or below each named node are done.
+- Module state holds `{"submitted": true}` for a checked or submitted question, `{"open": true}` for a text disclosure and `{"open": [], "seen": []}` section positions for an accordion.
+- The theme is a player option and not course data.
 
 ## Events
 

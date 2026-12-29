@@ -1,0 +1,440 @@
+// Draws a course into an element. A page is built once and then refreshed, so focus and media playback
+// survive every change. Author text is only ever set as text.
+import type { LearnerCourse, LearnerEvent, SessionState } from './contract.js';
+import { loadCourse, type Activity, type CourseAsset, type CourseNode, type Section } from './course.js';
+import { Session } from './session.js';
+
+export type Theme = {
+    background?: string; surface?: string; text?: string; muted?: string; accent?: string; accentText?: string;
+    font?: string; spacing?: string; logo?: { url: string; alt: string };
+};
+
+export const themes = {
+    light: {
+        background: '#ffffff', surface: '#f2f4f7', text: '#1a1d23', muted: '#4a5160',
+        accent: '#1f4fbf', accentText: '#ffffff', font: 'system-ui, sans-serif', spacing: '1rem',
+    },
+    dark: {
+        background: '#14171c', surface: '#1f242c', text: '#eef0f4', muted: '#b6bdc9',
+        accent: '#9dbcff', accentText: '#0b1020', font: 'system-ui, sans-serif', spacing: '1rem',
+    },
+} satisfies Record<string, Theme>;
+
+export type PlayerOptions = {
+    course: LearnerCourse;
+    state?: SessionState | null;
+    theme?: Theme;
+    onEvent?: (event: LearnerEvent) => void;
+    onState?: (state: SessionState) => void;
+    assetUrl?: (asset: CourseAsset) => string;
+    newId?: () => string;
+};
+
+export type Player = {
+    session: Session;
+    setTheme(theme: Theme): void;
+    suspend(): void;
+    resume(): void;
+    exit(): void;
+    /** Starts a fresh course attempt. */
+    restart(): void;
+    destroy(): void;
+};
+
+type Attributes = Record<string, string | boolean | ((event: Event) => void)>;
+
+function element<K extends keyof HTMLElementTagNameMap>(tag: K, attributes: Attributes = {},
+    ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
+    const made = document.createElement(tag);
+    for (const [name, value] of Object.entries(attributes)) {
+        if (typeof value === 'function') made.addEventListener(name, value);
+        else if (typeof value === 'boolean') made.toggleAttribute(name, value);
+        else made.setAttribute(name, value);
+    }
+    made.append(...children);
+    return made;
+}
+
+const button = (label: string, click: () => void, attributes: Attributes = {}) =>
+    element('button', { type: 'button', click, ...attributes }, label);
+
+// Blank lines separate paragraphs. Each takes its own direction from its first strong character.
+const prose = (text: string) =>
+    text.split(/\n\s*\n/).filter(p => p.trim()).map(p => element('p', { dir: 'auto' }, p));
+
+let players = 0;
+
+export function createPlayer(root: HTMLElement, options: PlayerOptions): Player {
+    const course = loadCourse(options.course);
+    const session = new Session(course, options.state ?? null,
+        { event: options.onEvent, state: options.onState }, options.newId);
+    const url = options.assetUrl ?? ((asset: CourseAsset) => asset.path);
+    const prefix = `enl${++players}`;
+    const domId = (name: string) => `${prefix}-${name}`;
+
+    let pageId = '';
+    let updates: (() => void)[] = [];
+
+    const logo = element('img', { class: 'enl-logo', hidden: true, alt: '' });
+    const progressText = element('span', { class: 'enl-progress-text' });
+    const bar = element('progress', { 'aria-label': 'Required activities done' });
+    const toggleMenu = button('Menu', () => setMenu(!menuOpen()),
+        { class: 'enl-menu-button', 'aria-expanded': 'false', 'aria-controls': domId('menu') });
+    const menu = element('nav', { id: domId('menu'), class: 'enl-menu', 'aria-label': 'Course menu' });
+    const main = element('main', { id: domId('main'), class: 'enl-main', tabindex: '-1' });
+    const skip = element('a', {
+        href: `#${domId('main')}`, class: 'enl-skip',
+        click: e => { e.preventDefault(); main.focus(); },
+    }, 'Skip to lesson');
+    const shell = element('div', { class: 'enl-player' },
+        skip,
+        element('header', { class: 'enl-header' },
+            toggleMenu, logo, element('h1', { dir: 'auto' }, course.source.title),
+            element('div', { class: 'enl-progress' }, bar, progressText)),
+        element('div', { class: 'enl-body' }, menu, main));
+
+    const menuOpen = () => shell.classList.contains('enl-menu-open');
+    function setMenu(open: boolean) {
+        shell.classList.toggle('enl-menu-open', open);
+        toggleMenu.setAttribute('aria-expanded', String(open));
+    }
+    shell.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' || !menuOpen()) return;
+        setMenu(false);
+        toggleMenu.focus();
+    });
+
+    function setTheme(theme: Theme) {
+        const { logo: brand, ...values } = theme;
+        for (const [name, value] of Object.entries(values))
+            shell.style.setProperty(`--enl-${name.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`, value);
+        logo.hidden = !brand;
+        if (brand) Object.assign(logo, { src: brand.url, alt: brand.alt });
+    }
+
+    function go(nextPage: string, nodeId: string | null = null, focus = true) {
+        if (!session.unlocked(nextPage)) return;
+        pageId = nextPage;
+        setMenu(false);
+        session.visit(nextPage, nodeId);
+        build();
+        const target = nodeId ? document.getElementById(domId(nodeId)) : null;
+        if (focus) (target ?? main.querySelector('h2'))?.focus();
+        else target?.scrollIntoView({ block: 'nearest' });
+    }
+
+    function buildMenu(parent: string): HTMLUListElement {
+        const list = element('ul');
+        for (const node of course.children(parent)) {
+            if (node.kind === 'group') {
+                list.append(element('li', {}, element('span', { class: 'enl-group', dir: 'auto' }, node.title), buildMenu(node.id)));
+            } else if (node.kind === 'page') {
+                const note = element('span', { class: 'enl-note' });
+                const link = element('button', { type: 'button', click: () => go(node.id) },
+                    element('span', { dir: 'auto' }, node.title), ' ', note);
+                menuUpdates.push(() => {
+                    const locked = !session.unlocked(node.id);
+                    link.disabled = locked;
+                    if (node.id === pageId) link.setAttribute('aria-current', 'page');
+                    else link.removeAttribute('aria-current');
+                    const complete = course.required.some(a => a.pageId === node.id) && session.satisfied(node.id);
+                    note.textContent = locked ? '(locked)' : complete ? '(done)' : '';
+                });
+                list.append(element('li', {}, link));
+            }
+        }
+        return list;
+    }
+
+    // A node's prerequisites hide its content behind a note saying what to finish first.
+    function gate(node: CourseNode, content: HTMLElement): HTMLElement {
+        if (!node.prerequisites.length) return content;
+        const titles = node.prerequisites.map(id => `“${course.node(id)!.title}”`).join(', ');
+        const note = element('p', { class: 'enl-locked' }, `Complete ${titles} to unlock this part.`);
+        updates.push(() => {
+            const locked = !session.unlocked(node.id);
+            content.hidden = locked;
+            note.hidden = !locked;
+        });
+        return element('div', {}, note, content);
+    }
+
+    function links(node: CourseNode): HTMLElement[] {
+        const targets = node.links.map(id => course.node(id)).filter(n => n !== undefined);
+        if (!targets.length) return [];
+        const list = element('ul', { class: 'enl-links' });
+        for (const target of targets) {
+            const activity = course.activity(target.id);
+            let page: CourseNode | undefined = target;
+            while (page && page.kind !== 'page') page = course.node(page.parentId);
+            if (!page) continue;
+            const destination = page.id;
+            const link = button(`Go to ${target.title}`, () => go(destination, activity?.id ?? null));
+            updates.push(() => { link.disabled = !session.unlocked(target.id); });
+            list.append(element('li', {}, link));
+        }
+        return [list];
+    }
+
+    function build() {
+        updates = [];
+        const page = course.node(pageId)!;
+        const content = element('div', {});
+        for (const article of course.children(page.id)) {
+            const section = element('section', { class: 'enl-article' }, element('h3', { dir: 'auto' }, article.title));
+            for (const block of course.children(article.id)) {
+                const group = element('div', { class: 'enl-block' });
+                for (const node of course.children(block.id)) group.append(gate(node, component(course.activity(node.id)!)));
+                group.append(...links(block));
+                section.append(gate(block, group));
+            }
+            section.append(...links(article));
+            content.append(gate(article, section));
+        }
+        content.append(...links(page));
+        if (course.questions.some(q => q.pageId === page.id)) content.append(assessmentPanel());
+
+        const at = course.pages.indexOf(page);
+        const pager = element('div', { class: 'enl-pager' });
+        for (const [label, step] of [['Previous', -1], ['Next', 1]] as const) {
+            const target = course.pages[at + step];
+            if (!target) continue;
+            const move = button(label, () => go(target.id), { class: `enl-${label.toLowerCase()}` });
+            updates.push(() => { move.disabled = !session.unlocked(target.id); });
+            pager.append(move);
+        }
+        main.replaceChildren(element('h2', { tabindex: '-1', dir: 'auto' }, page.title), gate(page, content), pager);
+        refresh();
+    }
+
+    function component(activity: Activity): HTMLElement {
+        const { module, node, id } = activity;
+        const box = element('div', {
+            class: `enl-component enl-${module.kind}`, id: domId(id), tabindex: '-1', 'data-node': id,
+        }, element('h4', { dir: 'auto' }, node.title));
+
+        switch (module.kind) {
+            case 'text':
+                box.append(...prose(module.text), ...assetImages(activity));
+                if (module.summary)
+                    box.append(disclosure(activity, 0, { title: module.summary, body: module.detail },
+                        () => session.data(id).open === true));
+                break;
+            case 'accordion':
+                module.sections.forEach((section, index) => box.append(disclosure(activity, index, section, () => {
+                    const open = session.data(id).open;
+                    return Array.isArray(open) && open.includes(index);
+                })));
+                break;
+            case 'image': {
+                const image = element('img', { src: url(module.asset), alt: module.alt });
+                box.append(element('figure', {}, image,
+                    ...module.caption ? [element('figcaption', { dir: 'auto' }, module.caption)] : []));
+                break;
+            }
+            case 'audio':
+            case 'video': {
+                const media = element(module.kind, {
+                    src: url(module.asset), controls: true, preload: 'metadata',
+                    'aria-label': node.title, ended: () => session.mediaEnded(id),
+                });
+                if (module.captions)
+                    media.append(element('track', { kind: 'captions', src: url(module.captions), label: 'Captions', default: true }));
+                box.append(element('figure', {}, media,
+                    ...module.caption ? [element('figcaption', { dir: 'auto' }, module.caption)] : []));
+                if (module.transcript)
+                    box.append(element('details', {}, element('summary', {}, 'Transcript'), ...prose(module.transcript)));
+                break;
+            }
+            case 'question':
+                question(activity, box);
+                break;
+        }
+        box.append(...links(node));
+        completionRow(activity, box);
+        updates.push(() => { if (!box.closest('[hidden]')) session.view(id); });
+        return box;
+    }
+
+    // Files a text activity carries have no alternative text in its data, so they are shown as decoration.
+    const assetImages = (activity: Activity) => activity.node.assetIds
+        .map(id => course.source.assets.find(a => a.id === id)!)
+        .filter(a => a.mediaType.startsWith('image/'))
+        .map(a => element('img', { src: url(a), alt: '' }));
+
+    function disclosure(activity: Activity, index: number, section: Section, isOpen: () => boolean) {
+        const panelId = domId(`${activity.id}-${index}`);
+        const panel = element('div', { id: panelId, class: 'enl-panel' }, ...prose(section.body));
+        const header = element('button', {
+            type: 'button', class: 'enl-disclosure', 'aria-controls': panelId, dir: 'auto',
+            click: () => session.toggle(activity.id, index),
+        }, section.title);
+        updates.push(() => {
+            const open = isOpen();
+            header.setAttribute('aria-expanded', String(open));
+            panel.hidden = !open;
+        });
+        return element('div', {}, header, panel);
+    }
+
+    function completionRow(activity: Activity, box: HTMLElement) {
+        const { id, trigger, required, graded, module } = activity;
+        if (module.kind === 'question' || !required) return;
+        const hint = {
+            view: '', acknowledge: '', ended: `Play the ${module.kind} to the end to complete this.`,
+            open: 'Open every section to complete this.', submit: '',
+        }[trigger];
+        const state = element('p', { class: 'enl-state', role: 'status' });
+        if (trigger === 'acknowledge') {
+            const done = button('Mark as done', () => session.acknowledge(id), { class: 'enl-acknowledge' });
+            // aria-disabled rather than disabled, so keyboard focus stays where it was.
+            updates.push(() => done.setAttribute('aria-disabled', String(session.isDone(id))));
+            box.append(done);
+        }
+        updates.push(() => { state.textContent = session.isDone(id) ? 'Completed' : graded ? '' : hint; });
+        box.append(state);
+    }
+
+    function question(activity: Activity, box: HTMLElement) {
+        const { module, id, graded } = activity;
+        if (module.kind !== 'question') return;
+        const hint = `${module.multiple ? 'Choose every correct answer.' : 'Choose one answer.'} ${graded ? 'Graded.' : 'Practice, not graded.'}`;
+        const inputs = module.choices.map((_, index) => element('input', {
+            type: module.multiple ? 'checkbox' : 'radio', name: domId(`q-${id}`), value: String(index),
+            change: () => session.select(id, inputs.flatMap((input, i) => input.checked ? [i] : [])),
+        }));
+        const fieldset = element('fieldset', {},
+            element('legend', { dir: 'auto' }, module.question),
+            element('p', { class: 'enl-hint' }, hint),
+            ...module.choices.map((choice, i) => element('label', {}, inputs[i]!, element('span', { dir: 'auto' }, choice))));
+        const feedback = element('p', { class: 'enl-feedback', role: 'status', tabindex: '-1' });
+        box.append(fieldset, feedback);
+
+        let check: HTMLButtonElement | undefined, again: HTMLButtonElement | undefined;
+        if (!graded) {
+            check = button('Check answer', () => { session.check(id); feedback.focus(); }, { class: 'enl-check' });
+            again = button('Try again', () => { session.tryAgain(id); inputs[0]!.focus(); }, { class: 'enl-again' });
+            box.append(check, again);
+        }
+        updates.push(() => {
+            const selected = session.selected(id), submitted = session.isSubmitted(id);
+            inputs.forEach((input, i) => {
+                input.checked = selected.includes(i);
+                input.disabled = submitted;
+            });
+            feedback.textContent = submitted ? session.isCorrect(id) ? 'Correct.' : 'Not correct.' : '';
+            if (check) {
+                check.hidden = submitted;
+                check.disabled = !selected.length;
+                again!.hidden = !submitted;
+            }
+        });
+    }
+
+    function assessmentPanel(): HTMLElement {
+        const status = element('p', { role: 'status', tabindex: '-1', class: 'enl-result' });
+        const submit = button('Submit answers', () => { session.submit(); status.focus(); }, { class: 'enl-submit' });
+        const retry = button('Try again', () => {
+            session.retry();
+            (main.querySelector<HTMLElement>('.enl-question input:not(:disabled)') ?? status).focus();
+        }, { class: 'enl-retry' });
+        updates.push(() => {
+            const a = session.assessment!;
+            const best = session.bestPercent;
+            let text: string;
+            if (a.submitted) {
+                text = `You scored ${percent(a.percent!, a.passPercent)} (${a.correct} of ${a.total}). `
+                    + `The pass mark is ${a.passPercent}%. ${a.percent! >= a.passPercent ? 'Passed' : 'Not passed'}.`
+                    + ` Best score ${percent(best!, a.passPercent)}.`
+                    + ` ${attempts(a.remaining)}`
+                    + (session.completion === 'completed' ? '' : ' Other required activities are still to do.');
+            } else {
+                text = `${a.answered} of ${a.total} graded questions answered. The pass mark is ${a.passPercent}%. `
+                    + attempts(a.remaining)
+                    + (best === null ? '' : ` Best score ${percent(best, a.passPercent)}.`);
+            }
+            status.textContent = text;
+            submit.hidden = a.submitted || a.remaining === 0;
+            submit.disabled = !a.canSubmit;
+            retry.hidden = !a.canRetry;
+        });
+        return element('section', { class: 'enl-assessment' }, element('h3', {}, 'Assessment'), status, submit, retry);
+    }
+
+    const attempts = (left: number) => left === 0 ? 'No submissions left.' : `${left} submission${left === 1 ? '' : 's'} left.`;
+    // Rounded, unless rounding would show a failed score as the pass mark.
+    const percent = (value: number, pass: number) =>
+        `${value < pass && Math.round(value) >= pass ? (Math.floor(value * 10) / 10).toFixed(1) : Math.round(value)}%`;
+
+    const menuUpdates: (() => void)[] = [];
+    let refreshing = false, again = false;
+    function refresh() {
+        if (session.pending) return;
+        // Showing a component can complete it, which changes what else is shown.
+        if (refreshing) { again = true; return; }
+        refreshing = true;
+        do {
+            again = false;
+            updates.forEach(update => update());
+            menuUpdates.forEach(update => update());
+            const { done, total } = session.progress();
+            bar.max = total || 1;
+            bar.value = done;
+            const outcome = session.completion === 'completed'
+                ? ` Course completed${session.success === 'unknown' ? '' : `, ${session.success}`}.` : '';
+            progressText.textContent = total ? `${done} of ${total} required activities done.${outcome}` : '';
+        } while (again);
+        refreshing = false;
+    }
+
+    function open(focus: boolean) {
+        menuUpdates.length = 0;
+        menu.replaceChildren(buildMenu(course.source.courseId));
+        menu.hidden = false;
+        const bookmark = session.bookmark;
+        const first = course.pages.find(p => session.unlocked(p.id)) ?? course.pages[0]!;
+        go(bookmark?.pageId ?? first.id, bookmark?.nodeId ?? null, focus);
+    }
+
+    // Progress from another revision is not touched until the learner chooses.
+    function offer() {
+        menu.hidden = true;
+        progressText.textContent = '';
+        bar.value = 0;
+        main.replaceChildren(
+            element('h2', {}, 'This course has been updated'),
+            element('p', {}, 'Your saved progress is from an earlier version. Continue with what still applies, or start again.'),
+            element('div', { class: 'enl-pager' },
+                button('Continue with saved progress', () => { session.accept(); open(true); }, { class: 'enl-accept' }),
+                button('Start again', () => { session.restart(); open(true); }, { class: 'enl-discard' })));
+    }
+
+    const unsubscribe = session.subscribe(() => {
+        shell.classList.toggle('enl-stopped', session.stopped);
+        main.inert = menu.inert = session.stopped;
+        if (session.stopped) main.querySelectorAll<HTMLMediaElement>('audio, video').forEach(media => media.pause());
+        refresh();
+    });
+
+    setTheme({ ...themes.light, ...options.theme });
+    root.replaceChildren(shell);
+    if (session.pending) offer();
+    else {
+        session.start();
+        open(false);
+    }
+
+    return {
+        session, setTheme,
+        suspend: () => session.suspend(),
+        resume: () => session.resume(),
+        exit: () => session.exit(),
+        restart: () => {
+            // The page on screen belongs to the old attempt, so it must not report anything to the new one.
+            updates = [];
+            session.restart();
+            open(false);
+        },
+        destroy: () => { unsubscribe(); root.replaceChildren(); },
+    };
+}

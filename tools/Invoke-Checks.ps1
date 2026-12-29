@@ -20,6 +20,11 @@ try {
     $name = if ($Full) { 'release' } else { $Task }
     $reports = (New-Item -Force -ItemType Directory "artifacts/reports/$name/$([guid]::NewGuid())").FullName
     Write-Host "Running $name checks in $reports"
+    # Built first: the L02 browser fixture loads the compiled player.
+    if ($Full -or $Task -in 'F03','L01','L02') {
+        npm.cmd --prefix src/Enlight.Player ci --ignore-scripts --no-audit --no-fund
+        npm.cmd --prefix src/Enlight.Player run build
+    }
     $required | ConvertTo-Json -Depth 5 | Set-Content "$reports/register.json"
     dotnet run --project tests/Enlight.Tests -c Release -- @filter --report-trx --report-trx-filename tests.trx --results-directory $reports
     if ($required.proofs.Count) {
@@ -28,10 +33,6 @@ try {
         dotnet dotnet-prove tests/Proofs/bin/Release/net11.0/Enlight.Proofs.dll --report json > "$reports/proofs.json"
     } else {
         '{"checks":[]}' | Set-Content "$reports/proofs.json"
-    }
-    if ($Full -or $Task -in 'F03','L01') {
-        npm.cmd --prefix src/Enlight.Player ci --ignore-scripts --no-audit --no-fund
-        npm.cmd --prefix src/Enlight.Player run build
     }
     if ($Full -or $Task -eq 'L01') { node src/Enlight.Player/test/contract.mjs }
     & "$PSScriptRoot/Check-Reports.ps1" -TestReport "$reports/tests.trx" -ProofReport "$reports/proofs.json" -Register "$reports/register.json"

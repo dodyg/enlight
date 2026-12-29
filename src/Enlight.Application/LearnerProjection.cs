@@ -10,6 +10,9 @@ namespace Enlight.Application;
     RespectRequiredConstructorParameters = true, RespectNullableAnnotations = true)]
 [JsonSerializable(typeof(TextData))]
 [JsonSerializable(typeof(QuestionData))]
+[JsonSerializable(typeof(AccordionData))]
+[JsonSerializable(typeof(ImageData))]
+[JsonSerializable(typeof(MediaData))]
 internal sealed partial class LessonData : JsonSerializerContext;
 
 /// <summary>
@@ -35,7 +38,12 @@ public static class LearnerProjection
     private static JsonElement Data(Activity activity) => (activity.ModuleId, activity.SchemaVersion) switch
     {
         (LearnerContract.TextModule, 1) => Keep(activity.Payload, LessonData.Default.TextData),
-        (LearnerContract.QuizModule, 1) => Keep(activity.Payload, LessonData.Default.QuestionData),
+        (LearnerContract.QuizModule or LearnerContract.MultipleResponseModule, 1) =>
+            Keep(activity.Payload, LessonData.Default.QuestionData),
+        (LearnerContract.AccordionModule, 1) => Keep(activity.Payload, LessonData.Default.AccordionData),
+        (LearnerContract.ImageModule, 1) => Keep(activity.Payload, LessonData.Default.ImageData),
+        (LearnerContract.AudioModule or LearnerContract.VideoModule, 1) =>
+            Keep(activity.Payload, LessonData.Default.MediaData),
         _ => throw new InvalidDataException(
             $"No learner projection for {activity.ModuleId} schema {activity.SchemaVersion}."),
     };

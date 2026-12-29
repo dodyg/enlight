@@ -1,0 +1,361 @@
+// The learner's course attempt: completion, grading, retries and resume. No DOM. Every change goes through
+// `change`, which emits the contract events and then one state snapshot.
+import { contractVersion, type Data, type LearnerEvent, type SessionState } from './contract.js';
+import type { Activity, Course } from './course.js';
+
+export type SessionSink = { event?: (event: LearnerEvent) => void; state?: (state: SessionState) => void };
+
+// What the player keeps in a module's own state.
+type ModuleData = { submitted?: boolean; open?: boolean | number[]; seen?: number[] };
+
+type Body = LearnerEvent extends infer E ? E extends LearnerEvent
+    ? Omit<E, 'schemaVersion' | 'courseId' | 'revision' | 'attemptId' | 'sequence'> : never : never;
+
+export class Session {
+    #state: SessionState;
+    #done = new Set<string>();
+    #answers = new Map<string, number[]>();
+    #modules = new Map<string, ModuleData>();
+    #stopped = false;
+    #listeners = new Set<() => void>();
+
+    /** True while progress saved by another revision waits for the learner. Nothing is emitted until then. */
+    pending = false;
+
+    constructor(readonly course: Course, saved: SessionState | null, private readonly sink: SessionSink = {},
+        private readonly newId: () => string = randomId) {
+        const restore = saved !== null && saved.courseId === course.source.courseId;
+        this.#state = this.#empty();
+        if (!restore) return;
+        this.#restore(saved);
+        this.pending = saved.revision !== course.source.revision;
+    }
+
+    /** Announces a restored attempt. A new one has nothing to announce. */
+    start() {
+        if (!this.pending && this.#state.sequence > 0) this.#change(() => this.#emit({ type: 'resumed' }));
+    }
+
+    accept() {
+        if (!this.pending) return;
+        this.pending = false;
+        this.start();
+        this.#notify();
+    }
+
+    restart() {
+        this.pending = false;
+        this.#stopped = false;
+        this.#state = this.#empty();
+        this.#done.clear();
+        this.#answers.clear();
+        this.#modules.clear();
+        this.sink.state?.(this.snapshot());
+        this.#notify();
+    }
+
+    subscribe(listener: () => void) {
+        this.#listeners.add(listener);
+        return () => this.#listeners.delete(listener);
+    }
+
+    snapshot(): SessionState {
+        return structuredClone({
+            ...this.#state,
+            completedActivities: [...this.#done],
+            responses: [...this.#answers].map(([activityId, selected]) => ({ activityId, selected })),
+            moduleStates: [...this.#modules].map(([activityId, data]) => ({
+                activityId, schemaVersion: this.course.activity(activityId)!.node.activity!.schemaVersion, data: data as Data,
+            })),
+        });
+    }
+
+    get bookmark() { return this.#state.bookmark; }
+    get stopped() { return this.#stopped; }
+    get submissions() { return this.#state.submissions; }
+    get bestPercent() { return this.#state.bestPercent; }
+    get completion() { return this.#state.completion; }
+    get success() { return this.#state.success; }
+
+    isDone(activityId: string) { return this.#done.has(activityId); }
+    unlocked(nodeId: string) { return this.course.unlocked(nodeId, this.#done); }
+    satisfied(nodeId: string) { return this.course.satisfied(nodeId, this.#done); }
+    progress() {
+        return { done: this.course.required.filter(a => this.#done.has(a.id)).length, total: this.course.required.length };
+    }
+    selected(activityId: string): readonly number[] { return this.#answers.get(activityId) ?? []; }
+    data(activityId: string): Readonly<ModuleData> { return this.#modules.get(activityId) ?? {}; }
+    isSubmitted(activityId: string) { return this.#modules.get(activityId)?.submitted === true; }
+
+    visit(pageId: string, nodeId: string | null = null) {
+        if (!this.course.pages.some(p => p.id === pageId) || !this.unlocked(pageId)) return;
+        this.#change(() => this.#locate(pageId, nodeId));
+    }
+
+    /** A component is on screen. Only the `view` trigger completes this way. */
+    view(activityId: string) {
+        const activity = this.#open(activityId);
+        if (activity?.trigger === 'view' && !this.#done.has(activityId)) this.#change(() => this.#complete(activity));
+    }
+
+    acknowledge(activityId: string) {
+        this.#interact(activityId, a => { if (a.trigger === 'acknowledge') this.#complete(a); });
+    }
+
+    mediaEnded(activityId: string) {
+        this.#interact(activityId, a => { if (a.trigger === 'ended') this.#complete(a); });
+    }
+
+    /** Shows or hides a disclosure. A text activity has the one section 0. */
+    toggle(activityId: string, section: number) {
+        this.#interact(activityId, a => {
+            const data = this.#modules.get(activityId) ?? {};
+            if (a.module.kind === 'text' && a.module.summary && section === 0) {
+                const open = data.open !== true;
+                this.#modules.set(activityId, { open });
+                if (open && a.trigger === 'open') this.#complete(a);
+            } else if (a.module.kind === 'accordion' && section >= 0 && section < a.module.sections.length) {
+                const open = Array.isArray(data.open) ? data.open : [];
+                const next = open.includes(section) ? open.filter(i => i !== section) : [...open, section];
+                const seen = [...new Set([...data.seen ?? [], ...next])];
+                this.#modules.set(activityId, { open: next, seen });
+                if (a.trigger === 'open' && seen.length === a.module.sections.length) this.#complete(a);
+            }
+        });
+    }
+
+    select(activityId: string, selected: readonly number[]) {
+        this.#interact(activityId, a => {
+            if (a.module.kind !== 'question' || this.isSubmitted(activityId)) return;
+            const clean = valid(a, selected);
+            if (clean.length) this.#answers.set(activityId, clean); else this.#answers.delete(activityId);
+        });
+    }
+
+    /** Practice: checking one question never touches the score. */
+    check(activityId: string) {
+        this.#interact(activityId, a => {
+            if (a.module.kind !== 'question' || a.graded || !this.#answers.has(activityId)) return;
+            this.#modules.set(activityId, { submitted: true });
+            this.#complete(a);
+        });
+    }
+
+    tryAgain(activityId: string) {
+        this.#interact(activityId, a => {
+            if (a.graded || !this.isSubmitted(activityId)) return;
+            this.#answers.delete(activityId);
+            this.#modules.delete(activityId);
+        });
+    }
+
+    /** Exact-response grading: a question counts only when the selection is the answer key, no more, no less. */
+    isCorrect(activityId: string) {
+        const module = this.course.activity(activityId)?.module;
+        if (module?.kind !== 'question') return false;
+        const selected = this.selected(activityId);
+        return selected.length === module.correct.length && module.correct.every(i => selected.includes(i));
+    }
+
+    get assessment() {
+        const { questions, source } = this.course;
+        if (!source.assessment) return null;
+        const submitted = questions.every(q => this.isSubmitted(q.id));
+        const answered = questions.filter(q => this.#answers.has(q.id)).length;
+        const correct = submitted ? questions.filter(q => this.isCorrect(q.id)).length : 0;
+        const remaining = Math.max(0, source.assessment.maxSubmissions - this.#state.submissions);
+        return {
+            total: questions.length, answered, submitted, correct,
+            percent: submitted ? correct * 100 / questions.length : null,
+            passPercent: source.assessment.passPercent, remaining,
+            canSubmit: !submitted && remaining > 0 && answered === questions.length
+                && questions.every(q => this.unlocked(q.id)),
+            canRetry: submitted && remaining > 0,
+        };
+    }
+
+    submit() {
+        const assessment = this.assessment;
+        if (!assessment?.canSubmit) return;
+        this.#change(() => {
+            const { questions } = this.course;
+            for (const question of questions) this.#modules.set(question.id, { submitted: true });
+            const answers = questions.map(q =>
+                ({ activityId: q.id, selected: [...this.selected(q.id)], correct: this.isCorrect(q.id) }));
+            const percent = answers.filter(a => a.correct).length * 100 / questions.length;
+            this.#state.submissions++;
+            const best = Math.max(percent, this.#state.bestPercent ?? 0);
+            this.#state.bestPercent = best;
+            this.#emit({ type: 'answersSubmitted', submission: this.#state.submissions, answers });
+            this.#emit({ type: 'scoreChanged', percent, bestPercent: best });
+            for (const question of questions) this.#complete(question);
+        });
+    }
+
+    /** Clears the graded answers for another submission. The best score and completed activities stay. */
+    retry() {
+        if (!this.assessment?.canRetry) return;
+        this.#change(() => {
+            for (const question of this.course.questions) {
+                this.#answers.delete(question.id);
+                this.#modules.delete(question.id);
+            }
+        });
+    }
+
+    suspend() {
+        if (this.pending || this.#stopped) return;
+        this.#change(() => this.#emit({ type: 'suspended' }));
+        this.#stopped = true;
+        this.#notify();
+    }
+
+    resume() {
+        if (this.pending || !this.#stopped) return;
+        this.#stopped = false;
+        this.#change(() => this.#emit({ type: 'resumed' }));
+    }
+
+    exit() {
+        if (this.pending || this.#stopped) return;
+        this.#change(() => this.#emit({ type: 'exited' }));
+        this.#stopped = true;
+        this.#notify();
+    }
+
+    #empty(): SessionState {
+        return {
+            schemaVersion: contractVersion, courseId: this.course.source.courseId, revision: this.course.source.revision,
+            attemptId: this.newId(), sequence: 0, bookmark: null, completion: 'incomplete', success: 'unknown',
+            completedActivities: [], responses: [], submissions: 0, bestPercent: null, moduleStates: [],
+        };
+    }
+
+    // Keeps only what still resolves in this revision, then works out the outcome again from what is left.
+    #restore(saved: SessionState) {
+        const { course } = this;
+        for (const id of saved.completedActivities) if (course.activity(id)) this.#done.add(id);
+        for (const { activityId, selected } of saved.responses) {
+            const activity = course.activity(activityId);
+            if (activity?.module.kind !== 'question') continue;
+            const clean = valid(activity, selected);
+            // A selection that lost a choice is no longer the answer the learner gave.
+            if (clean.length === selected.length && clean.length) this.#answers.set(activityId, clean);
+        }
+        for (const { activityId, schemaVersion, data } of saved.moduleStates) {
+            const activity = course.activity(activityId);
+            if (!activity || activity.node.activity!.schemaVersion !== schemaVersion) continue;
+            const kept = data as ModuleData;
+            if (activity.module.kind === 'question') {
+                if (kept.submitted === true && this.#answers.has(activityId)) this.#modules.set(activityId, { submitted: true });
+            } else if (activity.module.kind === 'text') {
+                this.#modules.set(activityId, { open: kept.open === true });
+            } else if (activity.module.kind === 'accordion') {
+                const count = activity.module.sections.length;
+                const sections = (list: unknown) => Array.isArray(list)
+                    ? list.filter((i): i is number => Number.isInteger(i) && i >= 0 && i < count) : [];
+                this.#modules.set(activityId, { open: sections(kept.open), seen: sections(kept.seen) });
+            }
+        }
+        // A changed assessment cannot be shown half submitted.
+        if (!course.questions.every(q => this.#modules.get(q.id)?.submitted))
+            for (const question of course.questions) this.#modules.delete(question.id);
+
+        const bookmark = saved.bookmark && course.pages.some(p => p.id === saved.bookmark!.pageId)
+            && course.unlocked(saved.bookmark.pageId, this.#done) ? saved.bookmark : null;
+        const node = bookmark?.nodeId ? course.activity(bookmark.nodeId) : undefined;
+        this.#state = {
+            ...this.#state,
+            attemptId: saved.attemptId,
+            sequence: Math.max(0, saved.sequence),
+            bookmark: bookmark && { pageId: bookmark.pageId, nodeId: node?.pageId === bookmark.pageId ? node.id : null },
+            submissions: Math.max(0, saved.submissions),
+            bestPercent: saved.bestPercent,
+        };
+        this.#state.completion = this.#completionNow();
+        this.#state.success = this.#successNow();
+    }
+
+    #completionNow(): SessionState['completion'] {
+        const { required, questions } = this.course;
+        return required.length && required.every(a => this.#done.has(a.id))
+            && (!questions.length || this.#state.submissions > 0) ? 'completed' : 'incomplete';
+    }
+
+    #successNow(): SessionState['success'] {
+        const pass = this.course.source.assessment?.passPercent;
+        const best = this.#state.bestPercent;
+        return pass === undefined || best === null ? 'unknown' : best >= pass ? 'passed' : 'failed';
+    }
+
+    #open(activityId: string): Activity | undefined {
+        const activity = this.course.activity(activityId);
+        return activity && !this.pending && !this.#stopped && this.unlocked(activityId) ? activity : undefined;
+    }
+
+    // Working with a component moves the bookmark to it.
+    #interact(activityId: string, work: (activity: Activity) => void) {
+        const activity = this.#open(activityId);
+        if (!activity) return;
+        this.#change(() => {
+            this.#locate(activity.pageId, activity.id);
+            work(activity);
+        });
+    }
+
+    #locate(pageId: string, nodeId: string | null) {
+        const current = this.#state.bookmark;
+        if (current?.pageId === pageId && current.nodeId === nodeId) return;
+        this.#state.bookmark = { pageId, nodeId };
+        this.#emit({ type: 'locationChanged', bookmark: { pageId, nodeId } });
+    }
+
+    #complete(activity: Activity) {
+        if (this.#done.has(activity.id)) return;
+        this.#done.add(activity.id);
+        this.#emit({ type: 'activityCompleted', activityId: activity.id });
+    }
+
+    #change(work: () => void) {
+        if (this.pending || this.#stopped) return;
+        const before = JSON.stringify(this.snapshot());
+        work();
+        const success = this.#successNow(), completion = this.#completionNow();
+        if (success !== this.#state.success) this.#emit({ type: 'successChanged', success: this.#state.success = success });
+        if (completion !== this.#state.completion)
+            this.#emit({ type: 'completionChanged', completion: this.#state.completion = completion });
+        if (JSON.stringify(this.snapshot()) === before) return;
+        this.sink.state?.(this.snapshot());
+        this.#notify();
+    }
+
+    #emit(body: Body) {
+        const { courseId, revision } = this.course.source;
+        const { type, ...rest } = body;
+        this.sink.event?.({
+            type, schemaVersion: contractVersion, courseId, revision,
+            attemptId: this.#state.attemptId, sequence: ++this.#state.sequence, ...rest,
+        } as LearnerEvent);
+    }
+
+    #notify() {
+        for (const listener of this.#listeners) listener();
+    }
+}
+
+// Not crypto.randomUUID, which a course served over plain http does not get.
+function randomId(): string {
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = bytes[6]! & 0x0f | 0x40;
+    bytes[8] = bytes[8]! & 0x3f | 0x80;
+    const hex = [...bytes].map(b => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+// Distinct choice positions in order, one only for single choice.
+function valid(activity: Activity, selected: readonly number[]): number[] {
+    if (activity.module.kind !== 'question') return [];
+    const { choices, multiple } = activity.module;
+    const clean = [...new Set(selected)].filter(i => Number.isInteger(i) && i >= 0 && i < choices.length).sort((a, b) => a - b);
+    return multiple ? clean : clean.slice(0, 1);
+}

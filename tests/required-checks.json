@@ -37,7 +37,16 @@
     "Enlight.Tests.H01.PluginTests.Safe_mode_leaves_optional_modules_off",
     "Enlight.Tests.H01.PluginTests.A_module_that_does_not_start_or_come_back_in_time_is_dropped",
     "Enlight.Tests.H01.PluginTests.Failures_in_a_row_turn_a_module_off_and_a_success_between_them_does_not",
-    "Enlight.Tests.H01.PluginTests.A_manifest_is_read_strictly_and_matches_its_schema"
+    "Enlight.Tests.H01.PluginTests.A_manifest_is_read_strictly_and_matches_its_schema",
+    "Enlight.Tests.L02.PlayerTests.Three_of_five_fails_and_four_of_five_passes_keeping_the_best_score",
+    "Enlight.Tests.L02.PlayerTests.An_early_pass_waits_for_outstanding_activities",
+    "Enlight.Tests.L02.PlayerTests.An_ungraded_course_completes_without_a_score",
+    "Enlight.Tests.L02.PlayerTests.Triggers_decide_completion_and_practice_never_changes_the_grade",
+    "Enlight.Tests.L02.PlayerTests.Resume_restores_the_attempt_and_a_new_attempt_starts_empty",
+    "Enlight.Tests.L02.PlayerTests.Progress_from_another_revision_waits_for_the_learner",
+    "Enlight.Tests.L02.PlayerTests.The_keyboard_and_a_narrow_screen_reach_everything",
+    "Enlight.Tests.L02.PlayerTests.A_course_that_cannot_be_completed_is_refused",
+    "Enlight.Tests.L02.PlayerTests.The_projection_delivers_every_bundled_module_as_the_player_reads_it"
   ],
   "proofs": {
     "Enlight.Proofs.RevisionSpecs::AcceptedRevisionAdvances(Int64)Boolean": "proved",
