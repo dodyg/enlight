@@ -13,6 +13,7 @@
     <ProjectReference Include="../Enlight.FaultHost/Enlight.FaultHost.csproj" ReferenceOutputAssembly="false" />
     <PackageReference Include="TUnit" />
     <PackageReference Include="FsCheck" />
+    <PackageReference Include="Microsoft.Playwright" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <ProjectReference Include="../../src/Enlight.Reactive/Enlight.Reactive.csproj" />
     <ProjectReference Include="../../src/Enlight.Core/Enlight.Core.fsproj" />

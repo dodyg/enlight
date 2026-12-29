@@ -42,7 +42,16 @@
     "Enlight.Tests.H02.PackageTests.Cycles_conflicts_and_missing_modules_are_refused_with_a_trace",
     "Enlight.Tests.H02.PackageTests.Dependencies_start_first_and_dependents_stop_first",
     "Enlight.Tests.H02.PackageTests.Two_courses_load_their_own_pinned_versions",
-    "Enlight.Tests.H02.PackageTests.An_untrusted_archive_is_inspected_without_running_a_module"
+    "Enlight.Tests.H02.PackageTests.An_untrusted_archive_is_inspected_without_running_a_module",
+    "Enlight.Tests.L02.PlayerTests.Three_of_five_fails_and_four_of_five_passes_keeping_the_best_score",
+    "Enlight.Tests.L02.PlayerTests.An_early_pass_waits_for_outstanding_activities",
+    "Enlight.Tests.L02.PlayerTests.An_ungraded_course_completes_without_a_score",
+    "Enlight.Tests.L02.PlayerTests.Triggers_decide_completion_and_practice_never_changes_the_grade",
+    "Enlight.Tests.L02.PlayerTests.Resume_restores_the_attempt_and_a_new_attempt_starts_empty",
+    "Enlight.Tests.L02.PlayerTests.Progress_from_another_revision_waits_for_the_learner",
+    "Enlight.Tests.L02.PlayerTests.The_keyboard_and_a_narrow_screen_reach_everything",
+    "Enlight.Tests.L02.PlayerTests.A_course_that_cannot_be_completed_is_refused",
+    "Enlight.Tests.L02.PlayerTests.The_projection_delivers_every_bundled_module_as_the_player_reads_it"
   ],
   "proofs": {
     "Enlight.Proofs.RevisionSpecs::AcceptedRevisionAdvances(Int64)Boolean": "proved",

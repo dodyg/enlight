@@ -10,6 +10,11 @@ public static class LearnerContract
     public const int Version = 1;
     public const string TextModule = "org.enlight.text";
     public const string QuizModule = "org.enlight.quiz";
+    public const string MultipleResponseModule = "org.enlight.multiple-response";
+    public const string AccordionModule = "org.enlight.accordion";
+    public const string ImageModule = "org.enlight.image";
+    public const string AudioModule = "org.enlight.audio";
+    public const string VideoModule = "org.enlight.video";
 }
 
 public sealed record LearnerCourse(int SchemaVersion, Guid CourseId, long Revision, string Title,
@@ -23,6 +28,11 @@ public sealed record LearnerAssessment(Guid[] Questions, int PassPercent, int Ma
 
 public sealed record TextData(string Text, string Summary, string Detail);
 public sealed record QuestionData(string Question, string[] Choices, int[] Correct);
+public sealed record AccordionData(AccordionSection[] Sections);
+public sealed record AccordionSection(string Title, string Body);
+public sealed record ImageData(string Alt, bool Decorative, string Caption);
+/// <summary>Audio and video. The file and any WebVTT captions are the node's assets.</summary>
+public sealed record MediaData(string Caption, string Transcript);
 
 public sealed record Bookmark(Guid PageId, Guid? NodeId);
 public sealed record Response(Guid ActivityId, int[] Selected);

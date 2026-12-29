@@ -16,6 +16,7 @@
     <PackageVersion Include="Goo" Version="0.34.2" />
     <PackageVersion Include="Goo.Accessibility" Version="0.34.2" />
     <PackageVersion Include="Goo.Widgets" Version="0.25.0" />
+    <PackageVersion Include="Microsoft.Playwright" Version="1.66.1" />
     <PackageVersion Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,198 @@
+// What the contract's reader leaves to the player: module data, references and rules that must hold before a
+// learner starts. A course that breaks one is refused whole, so a required activity is never silently dropped.
+import type { Data, LearnerCourse } from './contract.js';
+
+export class CourseError extends Error {
+    override name = 'CourseError';
+}
+
+export type CourseNode = LearnerCourse['nodes'][number];
+export type CourseAsset = LearnerCourse['assets'][number];
+export type Trigger = 'view' | 'acknowledge' | 'open' | 'ended' | 'submit';
+
+export type Section = { title: string; body: string };
+export type Module =
+    | { kind: 'text'; text: string; summary: string; detail: string }
+    | { kind: 'accordion'; sections: Section[] }
+    | { kind: 'image'; alt: string; decorative: boolean; caption: string; asset: CourseAsset }
+    | { kind: 'audio' | 'video'; caption: string; transcript: string; asset: CourseAsset; captions: CourseAsset | null }
+    | { kind: 'question'; multiple: boolean; question: string; choices: string[]; correct: number[] };
+
+export type Activity = {
+    id: string; node: CourseNode; pageId: string; required: boolean; trigger: Trigger; graded: boolean; module: Module;
+};
+
+export type Course = {
+    source: LearnerCourse;
+    pages: CourseNode[];
+    node(id: string): CourseNode | undefined;
+    children(id: string): CourseNode[];
+    activity(id: string): Activity | undefined;
+    activities: Activity[];
+    /** The activities completion waits for. */
+    required: Activity[];
+    /** Graded questions in assessment order, empty for an ungraded course. */
+    questions: Activity[];
+    /** Whether every prerequisite of the node and of its ancestors is met. */
+    unlocked(id: string, done: ReadonlySet<string>): boolean;
+    /** Whether every required activity at or below the node is done. */
+    satisfied(id: string, done: ReadonlySet<string>): boolean;
+};
+
+const triggers: Record<Module['kind'], readonly Trigger[]> = {
+    text: ['view', 'acknowledge', 'open'],
+    accordion: ['view', 'acknowledge', 'open'],
+    image: ['view', 'acknowledge'],
+    audio: ['view', 'acknowledge', 'ended'],
+    video: ['view', 'acknowledge', 'ended'],
+    question: ['submit'],
+};
+
+function refuse(why: string): never {
+    throw new CourseError(why);
+}
+const string = (data: Data, name: string): string =>
+    typeof data[name] === 'string' ? data[name] : refuse(`Activity data needs the text "${name}".`);
+
+function readModule(node: CourseNode, assets: Map<string, CourseAsset>): Module {
+    const { moduleId, schemaVersion, data } = node.activity!;
+    if (schemaVersion !== 1) refuse(`"${node.title}" uses a newer version of ${moduleId}.`);
+    const owned = node.assetIds.map(id => assets.get(id) ?? refuse(`"${node.title}" names a missing file.`));
+    const media = (type: string) => owned.find(a => a.mediaType.startsWith(type))
+        ?? refuse(`"${node.title}" has no ${type.slice(0, -1)} file.`);
+    switch (moduleId) {
+        case 'org.enlight.text':
+            return { kind: 'text', text: string(data, 'text'), summary: string(data, 'summary'), detail: string(data, 'detail') };
+        case 'org.enlight.accordion': {
+            const sections = data['sections'];
+            if (!Array.isArray(sections) || !sections.length) refuse(`"${node.title}" has no sections.`);
+            return {
+                kind: 'accordion',
+                sections: sections.map(s => ({ title: string(s ?? {}, 'title'), body: string(s ?? {}, 'body') })),
+            };
+        }
+        case 'org.enlight.image': {
+            const decorative = data['decorative'] === true;
+            const alt = string(data, 'alt');
+            if (!decorative && !alt.trim()) refuse(`"${node.title}" needs alternative text.`);
+            return { kind: 'image', alt: decorative ? '' : alt, decorative, caption: string(data, 'caption'), asset: media('image/') };
+        }
+        case 'org.enlight.audio':
+        case 'org.enlight.video': {
+            const kind = moduleId === 'org.enlight.audio' ? 'audio' : 'video';
+            return {
+                kind, caption: string(data, 'caption'), transcript: string(data, 'transcript'), asset: media(`${kind}/`),
+                captions: owned.find(a => a.mediaType === 'text/vtt') ?? null,
+            };
+        }
+        // One activity type per module: single choice and multiple response differ only by module ID.
+        case 'org.enlight.quiz':
+        case 'org.enlight.multiple-response': {
+            const multiple = moduleId === 'org.enlight.multiple-response';
+            const choices = data['choices'], correct = data['correct'];
+            if (!Array.isArray(choices) || choices.length < 2 || !choices.every(c => typeof c === 'string'))
+                refuse(`"${node.title}" needs at least two choices.`);
+            if (!Array.isArray(correct) || !correct.length || new Set(correct).size !== correct.length
+                || !correct.every(i => Number.isInteger(i) && i >= 0 && i < choices.length)
+                || !multiple && correct.length !== 1)
+                refuse(`"${node.title}" has an invalid answer key.`);
+            return { kind: 'question', multiple, question: string(data, 'question'), choices, correct };
+        }
+        default:
+            return refuse(`"${node.title}" needs ${moduleId}, which this player does not have.`);
+    }
+}
+
+export function loadCourse(source: LearnerCourse): Course {
+    const nodes = new Map(source.nodes.map(n => [n.id, n]));
+    const assets = new Map(source.assets.map(a => [a.id, a]));
+    if (nodes.size !== source.nodes.length || nodes.has(source.courseId)) refuse('Node IDs are not unique.');
+
+    const childMap = new Map<string, CourseNode[]>();
+    for (const node of source.nodes) {
+        const siblings = childMap.get(node.parentId);
+        if (siblings) siblings.push(node); else childMap.set(node.parentId, [node]);
+    }
+    for (const siblings of childMap.values())
+        if (siblings.every(n => n.kind === 'component')) siblings.sort((a, b) => a.readingOrder - b.readingOrder);
+    const children = (id: string) => childMap.get(id) ?? [];
+
+    const parents: Record<CourseNode['kind'], readonly string[]> = {
+        group: ['course', 'group'], page: ['course', 'group'], article: ['page'], block: ['article'], component: ['block'],
+    };
+    const pages: CourseNode[] = [];
+    const activities: Activity[] = [];
+    const questionIds = source.assessment?.questions ?? [];
+    let reached = 0;
+    const walk = (parent: string, parentKind: string, pageId: string) => {
+        for (const node of children(parent)) {
+            reached++;
+            if (!parents[node.kind].includes(parentKind)) refuse(`"${node.title}" is in the wrong place.`);
+            if ((node.kind === 'component') !== (node.activity !== null)) refuse(`"${node.title}" has the wrong content.`);
+            if (node.prerequisites.some(id => !nodes.has(id))) refuse(`"${node.title}" has a missing prerequisite.`);
+            const page = node.kind === 'page' ? node.id : pageId;
+            if (node.kind === 'page') pages.push(node);
+            if (node.activity) {
+                const module = readModule(node, assets);
+                const trigger = node.activity.trigger as Trigger;
+                if (!triggers[module.kind].includes(trigger))
+                    refuse(`"${node.title}" cannot be completed by "${trigger}".`);
+                if (module.kind === 'text' && trigger === 'open' && !module.summary) refuse(`"${node.title}" has nothing to open.`);
+                activities.push({
+                    id: node.id, node, pageId: page, required: node.activity.required, trigger,
+                    graded: questionIds.includes(node.id), module,
+                });
+            }
+            walk(node.id, node.kind, page);
+        }
+    };
+    walk(source.courseId, 'course', '');
+    if (reached !== nodes.size) refuse('Part of the course is not attached to it.');
+    if (!pages.length) refuse('The course has no pages.');
+
+    const byId = new Map(activities.map(a => [a.id, a]));
+    let questions: Activity[] = [];
+    if (source.assessment) {
+        const { passPercent, maxSubmissions } = source.assessment;
+        questions = questionIds.map(id => byId.get(id) ?? refuse('The assessment names a missing question.'));
+        if (!questions.length || new Set(questionIds).size !== questionIds.length
+            || questions.some(q => q.module.kind !== 'question'))
+            refuse('The assessment needs distinct questions.');
+        if (passPercent < 0 || passPercent > 100 || maxSubmissions < 1 || maxSubmissions > 5)
+            refuse('The pass mark or attempt limit is out of range.');
+    }
+    const required = activities.filter(a => a.required || a.graded);
+
+    const within = (id: string, activity: Activity) => {
+        for (let node: CourseNode | undefined = activity.node; node; node = nodes.get(node.parentId))
+            if (node.id === id) return true;
+        return false;
+    };
+    const below = new Map<string, Activity[]>();
+    const satisfied = (id: string, done: ReadonlySet<string>) => {
+        let inside = below.get(id);
+        if (!inside) below.set(id, inside = required.filter(a => within(id, a)));
+        return inside.every(a => done.has(a.id));
+    };
+    const unlocked = (id: string, done: ReadonlySet<string>) => {
+        for (let node = nodes.get(id); node; node = nodes.get(node.parentId))
+            if (!node.prerequisites.every(p => satisfied(p, done))) return false;
+        return true;
+    };
+
+    // Complete everything that can be reached, in any order. What is left can never be unlocked.
+    const done = new Set<string>();
+    for (let before = -1; before < done.size;) {
+        before = done.size;
+        for (const activity of required) if (unlocked(activity.id, done)) done.add(activity.id);
+    }
+    if (done.size < required.length) refuse('A required activity can never be unlocked.');
+    // The assessment is submitted whole, so no graded question may wait for another one.
+    const beforeSubmit = new Set(required.filter(a => !a.graded).map(a => a.id));
+    if (questions.some(q => !unlocked(q.id, beforeSubmit))) refuse('A graded question waits for the assessment itself.');
+
+    return {
+        source, pages, activities, required, questions, children, unlocked, satisfied,
+        node: id => nodes.get(id), activity: id => byId.get(id),
+    };
+}
