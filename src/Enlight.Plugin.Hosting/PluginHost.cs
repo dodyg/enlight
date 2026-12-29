@@ -1,0 +1,464 @@
+using System.Text.Json;
+using Enlight.Plugin.Abstractions;
+
+namespace Enlight.Plugin.Hosting;
+
+/// <summary>What went wrong and how often, without any project content.</summary>
+public sealed record PluginFailure(string ModuleId, string Category, string Detail, int Count = 1);
+
+/// <summary>A contribution of an active module with what its manifest says of it.</summary>
+public sealed record Registered<T>(string ModuleId, ContributionDeclaration Declaration, T Contribution)
+    where T : Contribution;
+
+/// <summary>
+/// Activates the bundled modules. What a manifest says is checked before any code of its module runs.
+/// A module's registrations appear all together or not at all and a failure in it stays in it. None of
+/// its code runs on the caller's thread. A module that keeps failing or does not come back in time is
+/// turned off.
+/// </summary>
+public sealed class PluginHost : IAsyncDisposable
+{
+    /// <summary>Failures in a row of one contribution after which its module is turned off.</summary>
+    public const int Patience = 3;
+
+    private const int KeptFailures = 100;
+
+    private readonly bool safeMode;
+    private readonly TimeProvider time;
+    private readonly TimeSpan activationLimit;
+    private readonly TimeSpan workLimit;
+    private readonly TimeSpan releaseLimit = TimeSpan.FromSeconds(2);
+    private readonly Lock gate = new();
+    private readonly Dictionary<string, BundledPlugin> bundled = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Module> modules = new(StringComparer.Ordinal);
+
+    /// <summary>Manifests whose modules are starting. Their names are taken already.</summary>
+    private readonly Dictionary<string, PluginManifest> starting = new(StringComparer.Ordinal);
+
+    private readonly List<PluginFailure> failures = [];
+    private bool disposed;
+
+    /// <exception cref="ArgumentException">Two bundled modules have one ID.</exception>
+    public PluginHost(
+        IReadOnlyList<BundledPlugin> registry, bool safeMode, TimeProvider? time = null,
+        TimeSpan? activationLimit = null, TimeSpan? workLimit = null)
+    {
+        this.safeMode = safeMode;
+        this.time = time ?? TimeProvider.System;
+        this.activationLimit = activationLimit ?? TimeSpan.FromSeconds(5);
+        this.workLimit = workLimit ?? TimeSpan.FromSeconds(10);
+        foreach (var plugin in registry)
+        {
+            // A copy, so that what is checked is what is shown.
+            bundled.Add(plugin.Manifest.Id, plugin with { Manifest = Copy(plugin.Manifest) });
+        }
+    }
+
+    /// <summary>Every bundled module, active or not, without running any of them.</summary>
+    public IReadOnlyList<PluginManifest> Manifests =>
+        [.. bundled.Values.Select(p => Copy(p.Manifest)).OrderBy(m => m.Id, StringComparer.Ordinal)];
+
+    /// <summary>Each kind of failure once, with how often it happened.</summary>
+    public IReadOnlyList<PluginFailure> Failures
+    {
+        get
+        {
+            lock (gate)
+            {
+                return [.. failures];
+            }
+        }
+    }
+
+    /// <summary>A module was turned off because it failed. Raised on any thread.</summary>
+    public event Action<string>? TurnedOff;
+
+    public IReadOnlyList<string> Active
+    {
+        get
+        {
+            lock (gate)
+            {
+                return [.. modules.Keys.Order(StringComparer.Ordinal)];
+            }
+        }
+    }
+
+    /// <summary>The help of the active modules, by module and then in the order each gave it.</summary>
+    public IReadOnlyList<(string ModuleId, HelpTopic Topic)> Help
+    {
+        get
+        {
+            lock (gate)
+            {
+                return [.. modules.Values.OrderBy(m => m.Id, StringComparer.Ordinal).SelectMany(m => m.Manifest.Help.Select(topic => (m.Id, topic)))];
+            }
+        }
+    }
+
+    public IReadOnlyList<Registered<CommandContribution>> Commands => Of<CommandContribution>();
+
+    /// <summary>The contributions of one type from the active modules, by ID.</summary>
+    public IReadOnlyList<Registered<T>> Of<T>()
+        where T : Contribution
+    {
+        lock (gate)
+        {
+            return
+            [
+                .. modules.Values
+                    .SelectMany(m => m.Added.OfType<T>().Select(c => new Registered<T>(
+                        m.Id, m.Manifest.Contributes.Single(d => d.Kind == c.Kind && d.Id == c.Id), c)))
+                    .OrderBy(r => r.Contribution.Id, StringComparer.Ordinal),
+            ];
+        }
+    }
+
+    /// <summary>False, with a recorded failure and nothing registered, when the module is not taken.</summary>
+    public async Task<bool> ActivateAsync(string moduleId)
+    {
+        if (!bundled.TryGetValue(moduleId, out var plugin))
+        {
+            return Refuse(moduleId, "unknown", "There is no such bundled module.");
+        }
+
+        var manifest = plugin.Manifest;
+        if (ManifestRules.Problem(manifest) is { } unfit)
+        {
+            return Refuse(moduleId, "descriptor", unfit);
+        }
+
+        if (PluginApi.Current < manifest.HostApi.Min || PluginApi.Current > manifest.HostApi.Max)
+        {
+            return Refuse(moduleId, "incompatible",
+                $"It needs API {manifest.HostApi.Min} to {manifest.HostApi.Max}; this is {PluginApi.Current}.");
+        }
+
+        // Until H02 resolves them, a module that needs or excludes another is not started without that.
+        if (manifest.Dependencies.Length > 0 || manifest.Conflicts.Length > 0)
+        {
+            return Refuse(moduleId, "incompatible", "Dependencies and conflicts cannot be resolved yet.");
+        }
+
+        if (safeMode && manifest.Optional)
+        {
+            return Refuse(moduleId, "safe-mode", "Optional modules are off in safe mode.");
+        }
+
+        lock (gate)
+        {
+            var conflict = disposed ? "The application is closing."
+                : modules.ContainsKey(moduleId) || starting.ContainsKey(moduleId) ? "A module with this ID is already active."
+                : Collision(manifest);
+            if (conflict is not null)
+            {
+                return Refuse(moduleId, "conflict", conflict);
+            }
+
+            // Turned on again, it starts with a clean record.
+            failures.RemoveAll(f => f.ModuleId == moduleId);
+            starting.Add(moduleId, manifest);
+        }
+
+        var module = new Module(manifest);
+        try
+        {
+            using var limit = new CancellationTokenSource(activationLimit, time);
+            var token = limit.Token;
+            await Task.Run(
+                () =>
+                {
+                    module.Plugin = plugin.Create();
+                    return module.Plugin.ActivateAsync(module, token).AsTask();
+                },
+                CancellationToken.None).WaitAsync(token).ConfigureAwait(false);
+
+            var added = module.Seal();
+            var problem = added.Select(ContributionRules.Problem).FirstOrDefault(p => p is not null)
+                ?? Mismatch(manifest, added);
+            lock (gate)
+            {
+                if (problem is null && !disposed)
+                {
+                    modules.Add(moduleId, module);
+                    return true;
+                }
+            }
+
+            Refuse(moduleId, "contribution", problem ?? "The application is closing.");
+        }
+        catch (OperationCanceledException)
+        {
+            Refuse(moduleId, "activation", "It did not start in time.");
+        }
+        catch (Exception error)
+        {
+            Refuse(moduleId, "activation", error.GetType().Name);
+        }
+        finally
+        {
+            lock (gate)
+            {
+                starting.Remove(moduleId);
+            }
+        }
+
+        await ReleaseAsync(module).ConfigureAwait(false);
+        return false;
+    }
+
+    /// <summary>
+    /// Runs one contribution of an active module on another thread. A failure is recorded and gives the
+    /// fallback, and so does a module that is slow or was turned off meanwhile.
+    /// </summary>
+    public async Task<T> RunAsync<T>(Contribution contribution, Func<T> call, T fallback)
+    {
+        Module? owner;
+        lock (gate)
+        {
+            owner = modules.Values.FirstOrDefault(m => m.Added.Any(own => ReferenceEquals(own, contribution)));
+        }
+
+        if (owner is null)
+        {
+            return fallback;
+        }
+
+        var running = Task.Run(call);
+        try
+        {
+            var result = await running.WaitAsync(workLimit, time).ConfigureAwait(false);
+            lock (gate)
+            {
+                owner.Failed.Remove(contribution);
+            }
+
+            return owner.Stopped ? fallback : result;
+        }
+        catch (TimeoutException) when (!running.IsCompleted)
+        {
+            // Its thread cannot be taken back, so it is not given another.
+            Fail(owner, contribution, "time-limit", "It took too long.", off: true);
+        }
+        catch (Exception error)
+        {
+            Fail(owner, contribution, "contribution", error.GetType().Name);
+        }
+
+        return fallback;
+    }
+
+    /// <summary>Runs a command. Returns why not, or null when it ran.</summary>
+    public async Task<string?> InvokeAsync(string commandId)
+    {
+        if (Commands.FirstOrDefault(c => c.Contribution.Id == commandId)?.Contribution is not { } command)
+        {
+            return "The command is not available. Its module may be turned off.";
+        }
+
+        return await RunAsync(
+            command,
+            () =>
+            {
+                if (command.Unavailable?.Invoke() is { } reason)
+                {
+                    return reason;
+                }
+
+                command.Execute();
+                return null;
+            },
+            "The command failed.").ConfigureAwait(false);
+    }
+
+    public async Task DisableAsync(string moduleId)
+    {
+        Module? module;
+        lock (gate)
+        {
+            if (!modules.Remove(moduleId, out module))
+            {
+                return;
+            }
+        }
+
+        await ReleaseAsync(module).ConfigureAwait(false);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        lock (gate)
+        {
+            disposed = true;
+        }
+
+        // Together, so that several slow ones take no longer than one.
+        await Task.WhenAll(Active.Select(DisableAsync)).ConfigureAwait(false);
+    }
+
+    /// <summary>A name that an active or starting module has already, or null.</summary>
+    private string? Collision(PluginManifest candidate)
+    {
+        foreach (var other in modules.Values.Select(m => m.Manifest).Concat(starting.Values))
+        {
+            foreach (var declared in candidate.Contributes)
+            {
+                if (other.Contributes.Any(c => c.Kind == declared.Kind && c.Id == declared.Id))
+                {
+                    return $"{declared.Id} belongs to {other.Id}.";
+                }
+
+                if (declared.Shortcut is { } shortcut &&
+                    other.Contributes.Any(c => string.Equals(c.Shortcut, shortcut, StringComparison.OrdinalIgnoreCase)))
+                {
+                    return $"The shortcut {shortcut} belongs to {other.Id}.";
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Why what was registered is not what was declared, or null.</summary>
+    private static string? Mismatch(PluginManifest manifest, IReadOnlyList<Contribution> added)
+    {
+        var missing = manifest.Contributes.Select(d => (d.Kind, d.Id)).ToHashSet();
+        foreach (var contribution in added)
+        {
+            if (!missing.Remove((contribution.Kind, contribution.Id)))
+            {
+                return "It registered a contribution twice or one that its manifest does not declare.";
+            }
+        }
+
+        return missing.Count > 0 ? "It did not register everything that its manifest declares." : null;
+    }
+
+    private void Fail(Module module, Contribution source, string category, string detail, bool off = false)
+    {
+        lock (gate)
+        {
+            Record(module.Id, category, detail);
+            var count = module.Failed[source] = module.Failed.GetValueOrDefault(source) + 1;
+            if ((!off && count < Patience) || modules.GetValueOrDefault(module.Id) != module)
+            {
+                return;
+            }
+
+            modules.Remove(module.Id);
+        }
+
+        _ = ReleaseAsync(module);
+        TurnedOff?.Invoke(module.Id);
+    }
+
+    private void Record(string id, string category, string detail)
+    {
+        lock (gate)
+        {
+            var at = failures.FindIndex(f => (f.ModuleId, f.Category, f.Detail) == (id, category, detail));
+            if (at >= 0)
+            {
+                failures[at] = failures[at] with { Count = failures[at].Count + 1 };
+            }
+            else if (failures.Count < KeptFailures)
+            {
+                failures.Add(new(id, category, detail));
+            }
+        }
+    }
+
+    private bool Refuse(string id, string category, string detail)
+    {
+        Record(id, category, detail);
+        return false;
+    }
+
+    private async Task ReleaseAsync(Module module)
+    {
+        module.Stop();
+        try
+        {
+            // What it registered on its lifetime is its own code too, and may throw or wait.
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    module.Cancel();
+                }
+                finally
+                {
+                    if (module.Plugin is { } plugin)
+                    {
+                        await plugin.DeactivateAsync().ConfigureAwait(false);
+                    }
+                }
+            }).WaitAsync(releaseLimit, time).ConfigureAwait(false);
+        }
+        catch (Exception error)
+        {
+            Record(module.Id, "deactivation", error.GetBaseException().GetType().Name);
+        }
+    }
+
+    private static PluginManifest Copy(PluginManifest manifest) =>
+        JsonSerializer.Deserialize(
+            JsonSerializer.SerializeToUtf8Bytes(manifest, PluginJson.Default.PluginManifest),
+            PluginJson.Default.PluginManifest)!;
+
+    private sealed class Module(PluginManifest manifest) : IPluginContext
+    {
+        private readonly CancellationTokenSource lifetime = new();
+        private readonly Lock adding = new();
+        private readonly List<Contribution> added = [];
+        private bool closed;
+        private volatile bool stopped;
+
+        public PluginManifest Manifest => manifest;
+
+        public string Id => manifest.Id;
+
+        public IEnlightPlugin? Plugin { get; set; }
+
+        /// <summary>Complete once <see cref="Seal"/> has run, and read only then.</summary>
+        public IReadOnlyList<Contribution> Added => added;
+
+        public bool Stopped => stopped;
+
+        /// <summary>How often in a row each contribution failed. Kept by the host.</summary>
+        public Dictionary<Contribution, int> Failed { get; } = new(ReferenceEqualityComparer.Instance);
+
+        public CancellationToken Lifetime => lifetime.Token;
+
+        public void Add(Contribution contribution)
+        {
+            ArgumentNullException.ThrowIfNull(contribution);
+            lock (adding)
+            {
+                if (closed)
+                {
+                    throw new InvalidOperationException("Registrations are made during activation.");
+                }
+
+                added.Add(contribution);
+            }
+        }
+
+        public IReadOnlyList<Contribution> Seal()
+        {
+            lock (adding)
+            {
+                closed = true;
+                return added;
+            }
+        }
+
+        public void Stop()
+        {
+            stopped = true;
+            Seal();
+        }
+
+        public void Cancel() => lifetime.Cancel();
+    }
+}

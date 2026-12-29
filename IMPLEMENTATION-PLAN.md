@@ -175,6 +175,8 @@ Each owner supplies fixtures or observations for its scenarios. These rows defin
 
 Append a short entry per session with the task, checks run, outstanding risks and next task. Link detailed evidence when available. Keep past failures and supersede them with linked rerun evidence.
 
+- **H01 built, box open** · 9/9 H01 checks passed. Added Plugin.Abstractions, the [manifest schema](src/Enlight.Plugin.Abstractions/plugin-manifest.schema.json) and a host over a static bundled registry, which ships no module yet. Manifest, help, API range and names are checked before module code runs, and a failed registration contributes nothing. Built ahead of its F06 dependency, which has not passed, so H01 stays unchecked. Modules with dependencies or conflicts are refused until H02. An activity uses its module ID. The shell is not connected to the host. No native publish run.
+
 - **C05** 3/3 transfer tests passed. Verified archive round trip with media and undo, fresh-identity Save As, pin reconciliation, cancellation, failed migration recovery and invalid ZIP refusal. Rechecked C03 and C04 after transfer changes.
 
 - **C04** 4/4 asset tests and 2/2 affected storage tests passed. Real process kills before and after promotion and commit exposed transient WAL truncation and lock errors. Reused Larik’s bounded retries. Verified deduplication, shared use, replacement, undo, digest checks, raster validation and LeanCorpus rebuild.

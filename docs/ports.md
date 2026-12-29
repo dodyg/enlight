@@ -70,3 +70,9 @@ installer/New-ReleaseManifest.ps1 | 69d1a2942565da45421c83dacef1bc8da7d62f77 | F
 src/Larik.Protocol/Protocol.cs | 8ca7d2933138e26c5e102a305ddef2bb2583863c | L01 · Strict source-generated options in Contracts/Learner.cs, adds refusal of unknown and duplicate properties
 src/Larik.Contracts/Events.cs | 4ddc9034ed94370077ab985eefc3d164d3a29e9f | L01 · Discriminated record pattern only, learner events and messages in Contracts/Learner.cs
 tests/Larik.Tests/L03/SyncTests.cs | 3c0663722e82578ec11f926845ee6313aed3385e | L01 · Shared fixture comparison pattern only, L01/PlayerContractTests.cs and Player/test/contract.mjs
+src/Larik.Plugin.Abstractions/Larik.Plugin.Abstractions.csproj | 35e3d8428b7cfcc172d63391c605ca228f0e4703 | H01 · Plugin.Abstractions project, adds the Contracts reference
+src/Larik.Plugin.Abstractions/Modules.cs | 2800c577f4f335ff65f674386922095245cc8912 | H01 · HelpTopic unchanged. API level, command, field, context and plugin contracts adapted to declared contributions, new validator, activity, theme, navigation and publisher kinds. Manuscript contributions, events, settings and extension data left out
+src/Larik.Plugin.Hosting/Larik.Plugin.Hosting.csproj | 22afa1d705c7163f127c9194a8275741b593aad1 | H01 · Enlight project names
+src/Larik.Plugin.Hosting/HelpRules.cs | e9d95e5d61090219c0a0112fe28c55c8b6d0fa25 | H01 · Namespace change only
+src/Larik.Plugin.Hosting/PluginHost.cs | 188dda17c7d76a1dd7971d7e2c54c19e139138f3 | H01 · Atomic registration, limits, failure record and release over a bundled registry. Manifest checks and name reservation before module code runs. Listeners, settings and data access left out
+tests/Larik.Tests/D11/PluginTests.cs | 379564d1b23ade42e09633f19f918422d25c5f4d | H01 · Registration, help, API range, safe mode, time limit and failure cases rewritten in H01/PluginTests.cs

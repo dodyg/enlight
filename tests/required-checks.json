@@ -28,7 +28,16 @@
     "Enlight.Tests.C06.ShellTests.Failed_save_keeps_the_course_open_until_copied_or_discarded",
     "Enlight.Tests.L01.PlayerContractTests.Shared_fixtures_round_trip",
     "Enlight.Tests.L01.PlayerContractTests.Invalid_fixtures_are_rejected",
-    "Enlight.Tests.L01.PlayerContractTests.Projection_drops_private_data_and_matches_fixture"
+    "Enlight.Tests.L01.PlayerContractTests.Projection_drops_private_data_and_matches_fixture",
+    "Enlight.Tests.H01.PluginTests.Every_kind_registers_together_and_leaves_together",
+    "Enlight.Tests.H01.PluginTests.A_failed_registration_leaves_no_command",
+    "Enlight.Tests.H01.PluginTests.Collisions_and_API_ranges_are_refused_before_any_code_runs",
+    "Enlight.Tests.H01.PluginTests.A_starting_module_holds_its_names",
+    "Enlight.Tests.H01.PluginTests.Help_that_is_not_fit_to_show_refuses_the_module_without_activating_it",
+    "Enlight.Tests.H01.PluginTests.Safe_mode_leaves_optional_modules_off",
+    "Enlight.Tests.H01.PluginTests.A_module_that_does_not_start_or_come_back_in_time_is_dropped",
+    "Enlight.Tests.H01.PluginTests.Failures_in_a_row_turn_a_module_off_and_a_success_between_them_does_not",
+    "Enlight.Tests.H01.PluginTests.A_manifest_is_read_strictly_and_matches_its_schema"
   ],
   "proofs": {
     "Enlight.Proofs.RevisionSpecs::AcceptedRevisionAdvances(Int64)Boolean": "proved",
