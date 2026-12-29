@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Enlight</AssemblyName>
+    <PublishAot>true</PublishAot>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Enlight.Core/Enlight.Core.fsproj" />
+    <PackageReference Include="Goo" />
+    <PackageReference Include="Goo.Widgets" />
+    <PackageReference Include="Microsoft.Web.WebView2" ExcludeAssets="all" GeneratePathProperty="true" />
+    <ProjectReference Include="../Enlight.Reactive/Enlight.Reactive.csproj" />
+    <ProjectReference Include="../Enlight.Scripting.Hosting/Enlight.Scripting.Hosting.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,27 @@
+# Enlight project format v1
+
+C01 defines the logical records in [Project.cs](../src/Enlight.Contracts/Project.cs). SQLite persistence and archive verification are C03–C05. Keep a working directory named `<name>.enlight` with a UTF-8 `manifest.json`, `project.sqlite` and `assets/originals/`. Read the manifest before opening for writes. Cross-check the database identity and format. No extra required features are supported in v1.
+
+```json
+{
+  "format": "enlight",
+  "formatVersion": 1,
+  "minimumReaderVersion": 1,
+  "projectId": "624fd93c-a5d5-4ccb-9058-831b14cce3df",
+  "requiredFeatures": []
+}
+```
+
+The course header shares the project UUID. Its signed 64-bit revision starts at zero. Nodes use UUIDs and explicit parent IDs. The header acts as the root. Sibling position in the node list gives visual order. Reading order is a zero-based permutation within each block. Prerequisites, internal links, assessment questions and asset references use IDs, never list offsets.
+
+An example activity inside a component uses base64 for its original UTF-8 JSON payload. The example decodes to an empty object.
+
+```json
+{"moduleId":"org.example.acknowledge","schemaVersion":1,"required":true,"trigger":"acknowledge","payload":"e30="}
+```
+
+Only the owning module may interpret or migrate the payload. Preserve unknown optional data in these byte fields and in extension values keyed by module, owner and key. Do not add optional data as unrecognized top-level properties. Store original bytes directly in SQLite. ProjectJson uses base64 at JSON boundaries to preserve bytes including whitespace.
+
+The asset catalog records media type, lowercase SHA-256 and a normalized project-relative path such as `assets/originals/<digest>.png`. Reject absolute paths, traversal and links before access. A closed archive contains a consistent database backup, retained originals, manifest, inventory and `modules.lock.json` generated from module pins. Each pin has a module ID, exact version, SHA-256 and enabled flag.
+
+Publisher options occupy a separate collection keyed by publisher ID and preset UUID. Never attach them to course nodes. Keep the lockfile, extension data, upload history, user grants, credentials and learner attempts out of learner-visible data. Missing optional modules remain inert and editable elsewhere. See [domain invariants](domain-invariants.md).

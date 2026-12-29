@@ -1,0 +1,7 @@
+{
+  "name": "enlight-player",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "tsc --project tsconfig.json" },
+  "devDependencies": { "typescript": "6.0.3" }
+}

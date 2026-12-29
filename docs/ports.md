@@ -1,0 +1,50 @@
+# Larik ports
+
+Source [3682178](https://github.com/dodyg/larik/tree/3682178c654e6845ea37c9014ed1756a4a1102b4) · [MIT notice](../third-party/Larik/LICENSE). These files are unchanged. F02 verifies build configuration and F03 verifies the tool manifest and report checker.
+
+Source | Git blob | Destination
+--- | --- | ---
+global.json | b840a0cb07936155f2125b3e2b972a42823efc6f | global.json
+Directory.Build.props | df990939e0dfb2b49caf566b72a850d6fd3e8e2f | Directory.Build.props
+nuget.config | 765346e5343d46ac83654843869dc06b65b2bdc4 | nuget.config
+dotnet-tools.json | b448c952f369dc0a55eed20eb7d8addf3adaceae | dotnet-tools.json
+tools/Check-Reports.ps1 | 52357f1063faa4a5184cf0eed765613a35de6275 | tools/Check-Reports.ps1
+LICENSE | 3095cc881283fd1c0e3c203598fb199958684e3b | third-party/Larik/LICENSE
+src/Larik.Contracts/Larik.Contracts.csproj | 35e3d8428b7cfcc172d63391c605ca228f0e4703 | src/Enlight.Contracts/Enlight.Contracts.csproj
+
+## Adapted and renamed sources
+
+Destination paths mirror the source under Enlight names unless noted. Each task identifies the verification in the [plan](../IMPLEMENTATION-PLAN.md).
+
+Source | Git blob | Changes and check
+--- | --- | ---
+Directory.Packages.props | 5dba1ea488db3aa0a5df465f8d7693068d8058b3 | F02–F05 · Select used dependencies and add WebView2
+src/Larik.Application/Analysis.cs | 4200a1fc24d4964b335fe0fccdc39ac4d7b7d20b | F04 · Application interfaces renamed
+src/Larik.Application/SaveCoordinator.cs | 4f8d2766969c38ae00943d4c0789c44e8e476467 | F04 · Extracted ITimers into Analysis.cs
+src/Larik.Core/Larik.Core.fsproj | d961f5e72680e8583f5ae53eac8707e7543d8dc1 | F02 · Core project with Enlight compile list
+src/Larik.Desktop/Larik.Desktop.csproj | fc1e52fc0e21440a117ee3dcbcaef792d18522ff | F02/F04 · Desktop project with new dependency set
+src/Larik.Desktop/Program.cs | 984737b1849c55b933d70b7ca8f453e466a38b9f | F02 · Program.cs command dispatch for Enlight probes
+src/Larik.Desktop/WorkspaceWindow.cs | e70bb631932da86c780fb67c40e6d325276cb4f0 | F04 · Workspace.cs Goo window lifecycle and panes
+src/Larik.Reactive/Larik.Reactive.csproj | f14c26ef05555ead7d51fe343d400df5771db36d | F04 · Reactive project names
+src/Larik.Reactive/LatestWork.cs | a83c4851e29b17630076bae1e62c27ffb806ed76 | F04 · Reactive namespace only
+src/Larik.Reactive/Timers.cs | da935499f5e28e2e74788395775e9fb58ebcaaa2 | F04 · Reactive namespace only
+src/Larik.Scripting.Hosting/Sandbox.cs | e1605fda22a7368cacc7436e3ebf1f8dfe0d8432 | F05 · Sandbox.cs identity, job failure probe
+src/Larik.Scripting.Worker/Larik.Scripting.Worker.csproj | 7df3ca60e264c6f52ea40dd9d913b512758d95af | F05 · Single-file worker with Jint
+src/Larik.Scripting.Worker/Program.cs | 84105b2e1995506c0aa3c2e7f64bc17b36dbdb50 | F05 · Program.cs adapted denial probes and bounded protocol
+tests/Larik.Tests/Larik.Tests.csproj | 1dbc2fe37cde53924af4d8a3f4574884c60b3e2c | F02 · Test project with focused references
+tests/Larik.Tests/P04/LatestWorkTests.cs | dabecd01baa65030e05b83c51d92e29167281dcd | F04 · Renamed test namespace
+tests/Proofs/Larik.Proofs.csproj | b73c1234bb700ab30e550dc443731d30e9013d89 | F03 · Enlight.Proofs.csproj references Enlight.Core
+tests/Proofs/Prove.cs | 19431914a2ce9901399eb8e390acae523b1afff8 | F03 · Extracted marker attributes in RevisionSpecs.cs
+tests/Proofs/RevisionSpecs.cs | 9553582aac377707af16cc9b41ea916b118f1c1b | F03 · RevisionSpecs.cs with Enlight guard and negative control
+tools/accepted-ilc-warnings.json | d35ff9933893325680f13abd879ffd5ffa009cad | F04 · Three reproduced Goo diagnostics only
+tools/Invoke-Checks.ps1 | 27ff4dd3d164825e650bfcfbb91460900093c040 | F03 · Task filtering and fresh report directories
+tools/Publish-Native.ps1 | 1cb0d265a7b97b1b6dc787495bdcfdaf7058a2c8 | F02/F05 · Adapted publish checks, worker and bridge
+tools/Test-ReportGate.ps1 | 62d2c32d55a8b03911c6093e4118ad1ca7810d61 | F03 · Fixture selection and renamed test
+src/Larik.Application/ProjectSession.cs | e5019ec0e33bf8418262079afdf319ab847ef820 | C02 · Commit-before-advance session
+src/Larik.Application/SaveCoordinator.cs | 4f8d2766969c38ae00943d4c0789c44e8e476467 | C03 · Deadline and pending edit model in Storage/SaveCoordinator.cs
+src/Larik.Core/Engine.fs | 15d2dd68ae0afc72e56ca11de2a86cdca6b2838e | C02 · Course decisions in Engine.fs
+src/Larik.Core/Replay.fs | 1e339f2ccd738ce50c738863df0929e1a694a758 | C02 · Replay pattern in Application/ProjectSession.cs
+src/Larik.Core/Tree.fs | 8bca950277f0c91f4491ef404c05b39d5aad5383 | C02 · Adapted hierarchy and ordering in Tree.fs
+src/Larik.Storage/Larik.Storage.csproj | 3e048d977ea6a33b107826d89e8c0c5d193c3b6c | C03 · Reduced Storage project
+src/Larik.Storage/Open.cs | dae479df322ff078ae189e6205808cf1f9b0915f | C03 · Project checks in Storage/Project.cs
+src/Larik.Storage/Writer.cs | d8c21ddebc1080ba92f208243894d248e9fd1faf | C03 · Atomic update pattern in Storage/Project.cs

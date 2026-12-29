@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="TUnit" />
+    <PackageReference Include="FsCheck" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <ProjectReference Include="../../src/Enlight.Reactive/Enlight.Reactive.csproj" />
+    <ProjectReference Include="../../src/Enlight.Core/Enlight.Core.fsproj" />
+    <ProjectReference Include="../../src/Enlight.Application/Enlight.Application.csproj" />
+    <ProjectReference Include="../../src/Enlight.Storage/Enlight.Storage.csproj" />
+  </ItemGroup>
+</Project>
