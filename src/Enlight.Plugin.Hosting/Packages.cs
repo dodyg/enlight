@@ -74,9 +74,29 @@ public static class PluginPackages
     /// <summary>The verified package, or why it is refused.</summary>
     public static (PluginPackage? Package, RejectedPackage? Refusal) Verify(string path, SigningPolicy policy)
     {
+        var (package, _, refusal) = Open(path, policy);
+        return (package, refusal);
+    }
+
+    /// <summary>
+    /// The text of one file of a package, for running it. The package is verified again from the same
+    /// bytes that are returned, under the policy of now, and has to be what was locked.
+    /// </summary>
+    /// <exception cref="InvalidDataException">It is no longer taken, or its content changed.</exception>
+    public static string ReadText(PluginPackage package, string file, SigningPolicy policy)
+    {
+        var (now, files, refusal) = Open(package.Path, policy);
+        return now is null ? throw new InvalidDataException(refusal!.Detail)
+            : now.Digest != package.Digest ? throw new InvalidDataException("The package changed since it was resolved.")
+            : files!.TryGetValue(file, out var content) ? System.Text.Encoding.UTF8.GetString(content)
+            : throw new InvalidDataException("The file is not in the package.");
+    }
+
+    private static (PluginPackage?, Dictionary<string, byte[]>?, RejectedPackage?) Open(string path, SigningPolicy policy)
+    {
         string? id = null;
-        (PluginPackage?, RejectedPackage?) Refuse(string category, string detail) =>
-            (null, new(path, id, category, detail));
+        (PluginPackage?, Dictionary<string, byte[]>?, RejectedPackage?) Refuse(string category, string detail) =>
+            (null, null, new(path, id, category, detail));
         try
         {
             if (new FileInfo(path).Length > MostBytes)
@@ -129,7 +149,7 @@ public static class PluginPackages
                     : "This device has no key of the publisher.");
             }
 
-            return (new(path, manifest, Convert.ToHexStringLower(SHA256.HashData(listing)), signed), null);
+            return (new(path, manifest, Convert.ToHexStringLower(SHA256.HashData(listing)), signed), files, null);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException
                                           or JsonException)

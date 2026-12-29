@@ -23,6 +23,7 @@ internal static class ContributionRules
             => "A menu needs player code within its module.",
         PublisherContribution p when !ManifestRules.IsLine(p.TargetSpecification) || p.PresetSchemaVersion < 1
             => "A publisher needs a target and a preset schema version.",
+        ListenerContribution { Handle: null } => "A listener has nothing to run.",
         _ => null,
     };
 }

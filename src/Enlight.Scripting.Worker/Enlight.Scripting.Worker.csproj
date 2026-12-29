@@ -6,6 +6,7 @@
     <IsAotCompatible>false</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Enlight.Scripting.Hosting/Enlight.Scripting.Hosting.csproj" />
     <PackageReference Include="Jint" />
   </ItemGroup>
 </Project>

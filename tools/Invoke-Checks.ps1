@@ -25,6 +25,11 @@ try {
         npm.cmd --prefix src/Enlight.Player ci --ignore-scripts --no-audit --no-fund
         npm.cmd --prefix src/Enlight.Player run build
     }
+    # H03 runs packages in the worker as it is shipped.
+    if ($Full -or $Task -eq 'H03') {
+        dotnet publish src/Enlight.Scripting.Worker -r win-x64 -c Release --self-contained true -p:PublishSingleFile=true -p:DebugType=none -o artifacts/worker
+        $env:ENLIGHT_WORKER = (Resolve-Path artifacts/worker/Enlight.Scripting.Worker.exe).Path
+    }
     $required | ConvertTo-Json -Depth 5 | Set-Content "$reports/register.json"
     dotnet run --project tests/Enlight.Tests -c Release -- @filter --report-trx --report-trx-filename tests.trx --results-directory $reports
     if ($required.proofs.Count) {

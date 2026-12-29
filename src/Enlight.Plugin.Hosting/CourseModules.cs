@@ -60,7 +60,7 @@ public static class CourseModules
     /// gets a host that knows no module.
     /// </summary>
     /// <param name="installed">
-    /// How code of a package is run, or null while it cannot be. The worker that runs it arrives with H03.
+    /// How code of a package is run, see <see cref="PackagedModules"/>. Null leaves packages out.
     /// </param>
     public static async Task<PluginHost> StartAsync(
         CourseModulePlan plan, IReadOnlyList<BundledPlugin> bundled,

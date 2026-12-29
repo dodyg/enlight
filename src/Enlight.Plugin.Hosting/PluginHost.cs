@@ -23,6 +23,9 @@ public sealed class PluginHost : IAsyncDisposable
 
     private const int KeptFailures = 100;
 
+    /// <summary>Events a listener can have waiting. More are dropped.</summary>
+    private const int Queue = 32;
+
     private readonly bool safeMode;
     private readonly TimeProvider time;
     private readonly TimeSpan activationLimit;
@@ -36,6 +39,7 @@ public sealed class PluginHost : IAsyncDisposable
     private readonly Dictionary<string, PluginManifest> starting = new(StringComparer.Ordinal);
 
     private readonly List<PluginFailure> failures = [];
+    private readonly Dictionary<Contribution, Listening> listening = new(ReferenceEqualityComparer.Instance);
     private bool disposed;
 
     /// <exception cref="ArgumentException">Two bundled modules have one ID.</exception>
@@ -272,6 +276,61 @@ public sealed class PluginHost : IAsyncDisposable
             "The command failed.").ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Tells the listeners of an event and does not wait for them. Each listener is told in turn and
+    /// apart from the others; one already waiting for an event is not told of it twice.
+    /// </summary>
+    /// <returns>Complete when those told now have run.</returns>
+    public Task Raise(CourseEvent raised)
+    {
+        var told = new List<Task>();
+        foreach (var listener in Of<ListenerContribution>().Where(l => l.Contribution.Event == raised.Kind))
+        {
+            var contribution = listener.Contribution;
+            lock (gate)
+            {
+                if (!listening.TryGetValue(contribution, out var queue))
+                {
+                    listening.Add(contribution, queue = new());
+                }
+
+                if (queue.Waiting.Contains(raised))
+                {
+                    continue;
+                }
+
+                if (queue.Waiting.Count >= Queue)
+                {
+                    Record(listener.ModuleId, "queue", "An event was dropped, as too many were waiting.");
+                    continue;
+                }
+
+                queue.Waiting.Add(raised);
+                queue.Last = queue.Last.ContinueWith(
+                    _ =>
+                    {
+                        lock (gate)
+                        {
+                            queue.Waiting.Remove(raised);
+                        }
+
+                        return RunAsync(
+                            contribution,
+                            () =>
+                            {
+                                contribution.Handle(raised);
+                                return true;
+                            },
+                            false);
+                    },
+                    CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
+                told.Add(queue.Last);
+            }
+        }
+
+        return Task.WhenAll(told);
+    }
+
     /// <summary>Turns a module off, and before it every active module that needs it.</summary>
     public async Task DisableAsync(string moduleId)
     {
@@ -326,6 +385,11 @@ public sealed class PluginHost : IAsyncDisposable
 
         if (modules.Remove(id, out var module))
         {
+            foreach (var contribution in module.Added)
+            {
+                listening.Remove(contribution);
+            }
+
             taken.Add(module);
         }
     }
@@ -469,6 +533,13 @@ public sealed class PluginHost : IAsyncDisposable
         JsonSerializer.Deserialize(
             JsonSerializer.SerializeToUtf8Bytes(manifest, PluginJson.Default.PluginManifest),
             PluginJson.Default.PluginManifest)!;
+
+    private sealed class Listening
+    {
+        public HashSet<CourseEvent> Waiting { get; } = [];
+
+        public Task Last { get; set; } = Task.CompletedTask;
+    }
 
     private sealed class Module(PluginManifest manifest) : IPluginContext
     {

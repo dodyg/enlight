@@ -21,7 +21,7 @@ public sealed record HelpTopic(string Title, string Markdown)
     public const int MostTopics = 20;
 }
 
-public enum ContributionKind { Command, Field, Validator, Activity, Theme, Navigation, Publisher }
+public enum ContributionKind { Command, Field, Validator, Activity, Theme, Navigation, Publisher, Listener }
 
 /// <summary>
 /// What a module registers while it is activated. Its manifest has already declared the ID, with the
@@ -99,6 +99,23 @@ public sealed record PublisherContribution(string Id, string TargetSpecification
     : Contribution(Id)
 {
     public override ContributionKind Kind => ContributionKind.Publisher;
+}
+
+/// <summary>Something that happened to a course. Listeners observe it and cannot veto it.</summary>
+public sealed record CourseEvent(string Kind, Guid? NodeId = null);
+
+/// <summary>What <see cref="CourseEvent.Kind"/> can be.</summary>
+public static class CourseEvents
+{
+    public const string CourseOpened = "courseOpened";
+    public const string CourseSaved = "courseSaved";
+    public const string ActivitySelected = "activitySelected";
+}
+
+/// <summary>Is told of one kind of event, apart from whatever raised it.</summary>
+public sealed record ListenerContribution(string Id, string Event, Action<CourseEvent> Handle) : Contribution(Id)
+{
+    public override ContributionKind Kind => ContributionKind.Listener;
 }
 
 /// <summary>What a module works with.</summary>

@@ -28,4 +28,33 @@ Resolution uses only what the project pins and enables, including dependencies. 
 
 Device rules (denied modules, publisher keys, developer mode, trusted courses) are kept in one device-local file. Trust is bound to the course folder, its ID and its enabled pins.
 
-Package code does not run yet: H03 adds the worker. It has to verify a package again against its digest when it reads the code.
+## Running package code
+
+H03. `entry.editor` is one JavaScript file. Activation runs nothing: contributions are registered from the manifest, and a worker starts only when one is used. Each use verifies the package again against the locked digest, under the signing policy of that moment, and runs the code in a new sandboxed worker.
+
+A package can contribute these. A module that declares any other kind is not activated.
+
+| Kind | Manifest | Registered in code with | Given | Returns |
+| --- | --- | --- | --- | --- |
+| Command | | `enlight.command(id, f)` | `null` | Ignored. |
+| Validator | | `enlight.validator(id, f)` | `{activities}`, those of its own module | Findings. |
+| Activity | `activity`: schema version, triggers, state size | `enlight.activity(id, f)` | One activity | Findings. |
+| Listener | `on`: `courseOpened`, `courseSaved` or `activitySelected` | `enlight.listener(id, f)` | `{kind, nodeId}` | Ignored. |
+
+A finding is `{severity, code, nodeId, message, repair}`. Publish checks run every validator and check every activity, opened or not. A module that is locked but cannot run them is an error.
+
+The host answers two requests. `enlight.ui.notify(text)` needs no permission. `enlight.course.outline()` needs `course.read`, declared in the manifest and approved for the project and package digest. Approval is checked at each request, and a result made with an approval that was revoked meanwhile is discarded. A module that asks for any other permission is not activated.
+
+### Worker protocol, version 1
+
+The worker is started with `--module`. Each line of standard input and output is one JSON object. The host sends the request (code, contribution, argument and interpreter limits). The worker sends `call` messages, which the host answers with `result`, then one `done`. An unknown version, a longer line or more calls than allowed ends the run.
+
+| Limit | Default |
+| --- | --- |
+| Time | 5 s |
+| Characters of a message | 1,048,576 |
+| Calls in a run | 100 |
+| Statements, recursion | 1,000,000, 64 |
+| Interpreter memory, process memory | 32 MiB, 256 MiB |
+
+If the sandbox cannot be set up, nothing runs.

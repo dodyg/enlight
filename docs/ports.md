@@ -78,4 +78,8 @@ src/Larik.Plugin.Hosting/PluginHost.cs | 188dda17c7d76a1dd7971d7e2c54c19e139138f
 tests/Larik.Tests/D11/PluginTests.cs | 379564d1b23ade42e09633f19f918422d25c5f4d | H01 · Registration, help, API range, safe mode, time limit and failure cases rewritten in H01/PluginTests.cs
 src/Larik.Desktop/Updates.cs | e6be7be24dee8e823b3b9f35003845ca69b14489 | H02 · Signed list and digest verification in Plugin.Hosting/Packages.cs, over ZIP entries with a publisher-bound key. Install and rollback left out
 src/Larik.Scripting.Hosting/Packages.cs | 26cf5033156e1feffb0ab84c0d0c655cc85ad569 | H02 · Read-without-running and returned refusals only, in Plugin.Hosting/Packages.cs
+src/Larik.Scripting.Hosting/ScriptHost.cs | 3439e9e99083b52c26e3546cd8987ebc719ac087 | H03 · One sandboxed process for each run, bounded line reading, call limit and permission check at each request in Scripting.Hosting/ModuleWorker.cs and Plugin.Hosting/PackagedModules.cs. Proposals, events and storage left out
+src/Larik.Scripting.Jint/Interpreter.cs | 989f79b733ccaa713aa8949f35b8a3be91650e9e | H03 · Restricted engine and prelude with one bridge in Scripting.Worker/Interpreter.cs, with Enlight registration and requests
+src/Larik.Scripting.Worker/Program.cs | 84105b2e1995506c0aa3c2e7f64bc17b36dbdb50 | H03 · One JSON message on each line, as `--module` beside the F05 modes
+src/Larik.Plugin.Hosting/PluginHost.cs | 188dda17c7d76a1dd7971d7e2c54c19e139138f3 | H03 · Listeners with a bounded queue each, over declared contributions
 src/Larik.Scripting.Hosting/Grants.cs | c26dd4e67e691c1b7cdcefd6de3d14f9975e2fcf | H02 · Device-local grants bound to content and project in Plugin.Hosting/DeviceModules.cs. JSON file, folder in the key, a damaged file is an error

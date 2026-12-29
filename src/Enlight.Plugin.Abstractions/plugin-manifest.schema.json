@@ -26,10 +26,22 @@
         "additionalProperties": false,
         "required": ["kind", "id", "title"],
         "properties": {
-          "kind": { "enum": ["Command", "Field", "Validator", "Activity", "Theme", "Navigation", "Publisher"] },
+          "kind": { "enum": ["Command", "Field", "Validator", "Activity", "Theme", "Navigation", "Publisher", "Listener"] },
           "id": { "$ref": "#/$defs/id", "description": "The module ID, or the module ID followed by dot-separated names. An activity uses the module ID." },
           "title": { "$ref": "#/$defs/line" },
-          "shortcut": { "type": ["string", "null"], "maxLength": 40, "description": "Commands only." }
+          "shortcut": { "type": ["string", "null"], "maxLength": 40, "description": "Commands only." },
+          "on": { "enum": ["courseOpened", "courseSaved", "activitySelected", null], "description": "Listeners only, and required for them." },
+          "activity": {
+            "type": ["object", "null"],
+            "description": "Activities only. A package needs it.",
+            "additionalProperties": false,
+            "required": ["schemaVersion", "triggers", "maxStateCharacters"],
+            "properties": {
+              "schemaVersion": { "type": "integer", "minimum": 1 },
+              "triggers": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/line" } },
+              "maxStateCharacters": { "type": "integer", "minimum": 0 }
+            }
+          }
         }
       }
     },

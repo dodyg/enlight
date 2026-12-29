@@ -100,6 +100,20 @@ public static partial class ManifestRules
                 return $"The title of {declared.Id} is not one short line.";
             }
 
+            if (declared.Kind == ContributionKind.Listener
+                ? declared.On is not (CourseEvents.CourseOpened or CourseEvents.CourseSaved or CourseEvents.ActivitySelected)
+                : declared.On is not null)
+            {
+                return "A listener, and nothing else, names a known event.";
+            }
+
+            if (declared.Activity is { } activity && (declared.Kind != ContributionKind.Activity ||
+                activity.SchemaVersion < 1 || activity.MaxStateCharacters < 0 || activity.Triggers is not { Length: > 0 } ||
+                !activity.Triggers.All(IsLine)))
+            {
+                return "Only an activity has a schema version, a state size and completion triggers.";
+            }
+
             if (!seen.Add((declared.Kind, declared.Id)))
             {
                 return $"{declared.Id} is declared twice.";

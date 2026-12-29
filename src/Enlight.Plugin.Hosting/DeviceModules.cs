@@ -12,7 +12,13 @@ public sealed record DeviceRules(
     string[] Denied, TrustedPublisher[] Publishers, bool DeveloperMode, string[] Trusted)
 {
     public static DeviceRules None { get; } = new([], [], false, []);
+
+    /// <summary>What modules may ask the host for. Each belongs to one project and one package content.</summary>
+    public PermissionGrant[] Grants { get; init => field = value ?? []; } = [];
 }
+
+/// <param name="Digest">Of the package, so that changed code has to be approved again.</param>
+public sealed record PermissionGrant(Guid ProjectId, string Digest, string Permission);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, WriteIndented = true,
     UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow, AllowDuplicateProperties = false,
@@ -73,6 +79,15 @@ public sealed class DeviceModules(string file)
 
     public bool IsTrusted(string folder, Guid projectId, IEnumerable<ModulePin> pins) =>
         Rules.Trusted.Contains(Course(folder, projectId, pins));
+
+    public void Approve(Guid projectId, string digest, string permission) =>
+        Change(r => r with { Grants = [.. r.Grants.Append(new(projectId, digest, permission)).Distinct()] });
+
+    public void Revoke(Guid projectId, string digest, string permission) =>
+        Change(r => r with { Grants = [.. r.Grants.Where(g => g != new PermissionGrant(projectId, digest, permission))] });
+
+    public bool Approved(Guid projectId, string digest, string permission) =>
+        Rules.Grants.Contains(new(projectId, digest, permission));
 
     private static string Course(string folder, Guid projectId, IEnumerable<ModulePin> pins)
     {

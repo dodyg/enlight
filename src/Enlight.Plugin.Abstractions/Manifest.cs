@@ -7,7 +7,13 @@ namespace Enlight.Plugin.Abstractions;
 public sealed record ApiRange(int Min, int Max);
 
 /// <param name="Shortcut">For commands only.</param>
-public sealed record ContributionDeclaration(ContributionKind Kind, string Id, string Title, string? Shortcut = null);
+/// <param name="On">For listeners only: the event, one of <see cref="CourseEvents"/>.</param>
+/// <param name="Activity">For the activity of a package only, so that it is known without running its code.</param>
+public sealed record ContributionDeclaration(
+    ContributionKind Kind, string Id, string Title, string? Shortcut = null, string? On = null,
+    ActivityDeclaration? Activity = null);
+
+public sealed record ActivityDeclaration(int SchemaVersion, string[] Triggers, int MaxStateCharacters);
 
 public sealed record PluginDependency(string Id, string Version);
 
