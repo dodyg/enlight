@@ -43,6 +43,11 @@ internal sealed partial class Workspace
         store.Save(desk, block, "Probe");
         if (store.Insert(desk, store.List().Single(), page).Problem is not null || desk.Media.Single().Uses.Length != 2) return 1;
         Console.WriteLine("passed media and block template");
+        var quiz = desk.Course.Assessment!.Questions[0];
+        if (desk.SetGraded(quiz, false).Problem is not null || desk.Course.Assessment is not null
+            || desk.SetGraded(quiz, true).Problem is not null || desk.Findings.Length != 0
+            || desk.SetTheme(new("dark")).Problem is not null || desk.Theme.Preset != "dark") return 1;
+        Console.WriteLine("passed course rules and theme");
         return 0;
     }
 

@@ -25,7 +25,7 @@ Dragging a row's mark drops it before, after or into another row. Every such mov
 
 A field edit is pending until you leave the node, press Enter or Apply, make a structural change, or 15 seconds pass. Undo then takes back that edit and the structural change one at a time. A value that cannot be written, such as a question with one choice, is reported and not applied.
 
-Moving keeps a node's ID, so links and prerequisites still point to it. Undo selects what it brought back. Delete is refused for the last lesson, a graded question, and anything another node links to or waits for. Redo lasts until the next edit or until the course is closed.
+Moving keeps a node's ID, so links and prerequisites still point to it. Undo selects what it brought back. Delete is refused for the last lesson and for anything another node links to or waits for. Deleting a graded question also takes it out of the assessment. Redo lasts until the next edit or until the course is closed.
 
 ## Media library
 
@@ -45,4 +45,16 @@ Select a block, or an article to take all its blocks, and save it from the libra
 
 Inserting makes an independent copy after the selected block: new IDs, links among the copied nodes pointed at the copies, and files stored once in the course. A link or prerequisite that pointed outside the selection is left out and listed for repair. A module the course cannot show is named before anything changes, and you can cancel. A damaged template changes nothing. Undo removes the inserted blocks but leaves their files in the library.
 
-There is no window control to create a link or prerequisite yet.
+There is no window control to create a link yet.
+
+## Completion, scoring and locks
+
+The inspector of an activity sets whether it is required and what completes it. A question is practice until it is marked **Graded**, which puts it in the assessment, and it takes one correct answer or several. A question's inspector and the **Course** page state what completes the course, how it is scored, the fewest correct answers that pass and the submissions allowed. With no graded question the course has no assessment.
+
+A lesson, article, block or activity can stay locked until another lesson is completed. A lock that would go in a circle or could never open is refused. Moving content afterwards can still make something unreachable; the **Course** page and the node's inspector report it.
+
+The **Course** page lists such problems, with a button to go to each: invalid answer keys, fewer than two choices, triggers that do not fit, nothing required, and work that can never be unlocked.
+
+## Theme
+
+The **Course** page sets light or dark colours, three own colours, a typeface, spacing and a logo with its description. A colour pair below 4.5 to 1 contrast is flagged. The theme belongs to the project, not to the course: it makes no revision, undo leaves it, and the preview restyles without loading the player again, so the attempt goes on.

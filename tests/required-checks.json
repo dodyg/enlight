@@ -73,7 +73,11 @@
     "Enlight.Tests.U02.LibraryTests.Captions_transcripts_and_descriptions_reach_the_preview",
     "Enlight.Tests.U02.LibraryTests.A_template_inserted_twice_makes_independent_copies_that_outlive_their_source",
     "Enlight.Tests.U02.LibraryTests.A_missing_dependency_is_told_first_and_a_damaged_template_changes_nothing",
-    "Enlight.Tests.U02.LibraryTests.Formatted_text_becomes_lists_and_emphasis_and_never_markup"
+    "Enlight.Tests.U02.LibraryTests.Formatted_text_becomes_lists_and_emphasis_and_never_markup",
+    "Enlight.Tests.U03.RulesTests.Graded_and_practice_questions_change_the_assessment_and_what_is_expected",
+    "Enlight.Tests.U03.RulesTests.Locks_that_can_never_open_are_refused_and_problems_name_their_node",
+    "Enlight.Tests.U03.RulesTests.The_theme_is_kept_with_the_project_and_is_no_part_of_the_course",
+    "Enlight.Tests.U03.RulesTests.A_new_theme_restyles_the_preview_and_keeps_the_attempt"
   ],
   "proofs": {
     "Enlight.Proofs.RevisionSpecs::AcceptedRevisionAdvances(Int64)Boolean": "proved",

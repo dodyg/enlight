@@ -10,6 +10,29 @@ internal static class PreviewScript
 {
     private const string Player = "https://player.enlight.invalid";
 
+    /// <summary>Sets the look of the preview. It reaches the player without loading it again.</summary>
+    public static string Theme(CourseContent course, CourseTheme theme)
+    {
+        var accent = CourseRules.Colours(theme).Accent;
+        var values = new System.Text.Json.Nodes.JsonObject
+        {
+            ["preset"] = theme.Preset, ["font"] = theme.Font, ["spacing"] = theme.Spacing,
+        };
+        if (theme.Background is { } background) values["background"] = background;
+        if (theme.Text is { } text) values["text"] = text;
+        if (theme.Accent is { })
+        {
+            values["accent"] = accent;
+            // Black or white on the accent, whichever reads better.
+            values["accentText"] = CourseRules.Ratio("#ffffff", accent) >= CourseRules.Ratio("#000000", accent)
+                ? "#ffffff" : "#000000";
+        }
+        if (course.Assets.FirstOrDefault(a => a.Id == theme.Logo) is { } logo)
+            values["logo"] = new System.Text.Json.Nodes.JsonObject
+                { ["url"] = $"assets/{Path.GetFileName(logo.RelativePath)}", ["alt"] = theme.LogoAlt };
+        return $"window.enlightPreview.theme({values.ToJsonString()})";
+    }
+
     public static string Show(CourseContent course, Guid page)
     {
         try

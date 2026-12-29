@@ -182,7 +182,7 @@ public partial class PreviewTests
         return folder?.FullName ?? throw new InvalidOperationException("The source tree was not found.");
     }
 
-    private sealed class Fixture : IAsyncDisposable
+    internal sealed class Fixture : IAsyncDisposable
     {
         private IPlaywright playwright = null!;
         private IBrowser browser = null!;

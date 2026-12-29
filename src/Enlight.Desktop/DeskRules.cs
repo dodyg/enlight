@@ -1,0 +1,103 @@
+using System.Text.Json;
+using Enlight.Application;
+using Enlight.Contracts;
+using Microsoft.Data.Sqlite;
+
+/// <summary>Completion and grading rules, navigation locks and the theme.</summary>
+internal sealed partial class Desk
+{
+    public CourseFinding[] Findings => CourseRules.Check(course);
+
+    public CourseTheme Theme => view?.Theme ?? project!.Theme;
+
+    public bool IsGraded(Guid node) => course.Assessment?.Questions.Contains(node) == true;
+
+    /// <summary>Whether completion waits for the activity, and what completes it.</summary>
+    public Edited SetCompletion(Guid component, bool required, string trigger)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        if (Find(component) is not { Activity: { } activity } node) return Edited.Refused("Select an activity.");
+        if (!CourseRules.Triggers(activity.ModuleId).Contains(trigger))
+            return Edited.Refused("That does not complete this kind of activity.");
+        return Apply(component, new EditNode(node with
+            { Activity = activity with { Required = required, Trigger = trigger } }));
+    }
+
+    /// <summary>A graded question counts toward the score. Any other is practice.</summary>
+    public Edited SetGraded(Guid component, bool graded)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        if (!CourseRules.IsQuestion(Find(component)?.Activity?.ModuleId)) return Edited.Refused("Select a question.");
+        var now = course.Assessment ?? new([], 80, 1);
+        // In the order the learner meets them.
+        var wanted = InOrder(course.Header.Id).Select(n => n.Id)
+            .Where(id => id == component ? graded : now.Questions.Contains(id)).ToArray();
+        return Apply(component, new SetAssessment(wanted.Length == 0 ? null : now with { Questions = wanted }));
+    }
+
+    public Edited SetPassing(int percent, int submissions)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        if (course.Assessment is not { } now) return Edited.Refused("Mark a question as graded first.");
+        if (percent is < 0 or > 100) return Edited.Refused("The pass mark is from 0 to 100.");
+        if (submissions is < 1 or > 5) return Edited.Refused("Allow one to five submissions.");
+        return Apply(course.Header.Id, new SetAssessment(now with { PassPercent = percent, MaxSubmissions = submissions }));
+    }
+
+    /// <summary>One correct answer or several. Going back to one keeps the first of them.</summary>
+    public Edited SetMultiple(Guid component, bool multiple)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        if (Find(component) is not { Activity: { } activity } node || !CourseRules.IsQuestion(activity.ModuleId)
+            || JsonSerializer.Deserialize(activity.Payload, LessonJson.Default.QuizQuestion) is not { } quiz)
+            return Edited.Refused("Select a question.");
+        if (!multiple) quiz = quiz with { Correct = [.. quiz.Correct.Take(1)] };
+        return Apply(component, new EditNode(node with { Activity = activity with
+        {
+            ModuleId = multiple ? LearnerContract.MultipleResponseModule : Templates.QuizModule,
+            Payload = JsonSerializer.SerializeToUtf8Bytes(quiz, LessonJson.Default.QuizQuestion),
+        } }));
+    }
+
+    /// <summary>
+    /// Keeps a node closed until another is done. A lock that nothing could ever open, or that goes in a
+    /// circle, is refused.
+    /// </summary>
+    public Edited SetLock(Guid node, Guid until, bool locked)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        if (Find(node) is not { } held || Find(until) is null) return Edited.Refused("Select something to lock.");
+        var changed = held with
+        {
+            Prerequisites = locked ? [.. held.Prerequisites.Where(p => p != until), until]
+                : [.. held.Prerequisites.Where(p => p != until)],
+        };
+        if (locked)
+        {
+            const string Never = "That would leave something locked for ever.";
+            if (Line(node).Any(n => n.Id == until) || Line(until).Any(n => n.Id == node))
+                return Edited.Refused(Never);
+            var known = Findings.Select(f => f.Message).ToHashSet();
+            var after = course with { Nodes = [.. course.Nodes.Select(n => n.Id == node ? changed : n)] };
+            if (CourseRules.Check(after).Any(f => !known.Contains(f.Message))) return Edited.Refused(Never);
+        }
+        var result = Apply(node, new EditNode(changed));
+        return result.Problem is null ? result : Edited.Refused("That would make the lessons wait for each other.");
+    }
+
+    /// <summary>The theme is a project setting, so it is kept at once and undo leaves it.</summary>
+    public Edited SetTheme(CourseTheme theme)
+    {
+        if (ReadOnly) return Edited.Refused("Save a copy to edit.");
+        if (new[] { theme.Accent, theme.Background, theme.Text }.Any(c => c is not null && !CourseRules.IsColour(c)))
+            return Edited.Refused("Write a colour as # and six hexadecimal digits, such as #1f4fbf.");
+        if (theme.Logo is { } logo && FindAsset(logo)?.MediaType.StartsWith("image/", StringComparison.Ordinal) != true)
+            return Edited.Refused("The logo is an image from the library.");
+        try
+        {
+            project!.SetTheme(theme);
+            return new(null, null);
+        }
+        catch (SqliteException error) { return Edited.Refused($"Not saved: {error.Message}"); }
+    }
+}

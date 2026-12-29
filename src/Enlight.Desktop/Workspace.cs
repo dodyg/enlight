@@ -57,7 +57,7 @@ internal sealed partial class Workspace : Cell
         {
             shown = launcher.Desk;
             Forget();
-            (managing, browsing, asked) = (false, false, null);
+            (managing, browsing, settling, asked) = (false, false, false, null);
             ShowPreview(shown is null ? 0 : 1);
             Render();
         }
@@ -106,7 +106,7 @@ internal sealed partial class Workspace : Cell
     }
 
     protected override Blob Build() => managing ? ModulesPage()
-        : shown is { } desk ? browsing ? LibraryPage(desk) : Editor(desk) : Start();
+        : shown is { } desk ? settling ? CoursePage(desk) : browsing ? LibraryPage(desk) : Editor(desk) : Start();
 
     private Blob Start()
     {

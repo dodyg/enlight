@@ -29,6 +29,13 @@ public sealed record Asset(Guid Id, string RelativePath, string Sha256, string M
 public sealed record CourseContent(Course Header, CourseNode[] Nodes, Asset[] Assets,
     Assessment? Assessment);
 
+/// <summary>
+/// How the player looks. It is a setting of the project, not part of the course, so changing it is no course
+/// revision. A null colour keeps the preset's.
+/// </summary>
+public sealed record CourseTheme(string Preset = "light", string? Accent = null, string? Background = null,
+    string? Text = null, string Font = "system", string Spacing = "normal", Guid? Logo = null, string LogoAlt = "");
+
 public sealed record ModulePin(string ModuleId, string Version, string Sha256, bool Enabled);
 public sealed record ExtensionValue(string ModuleId, Guid OwnerId, string Key, int SchemaVersion, byte[] Data);
 public sealed record PublishPreset(string PublisherId, Guid PresetId, int SchemaVersion, byte[] Options);
@@ -38,6 +45,7 @@ public sealed record PublishPreset(string PublisherId, Guid PresetId, int Schema
 [JsonSerializable(typeof(ProjectManifest))]
 [JsonSerializable(typeof(CourseContent))]
 [JsonSerializable(typeof(ModulePin[]))]
+[JsonSerializable(typeof(CourseTheme))]
 [JsonSerializable(typeof(ExtensionValue[]))]
 [JsonSerializable(typeof(PublishPreset[]))]
 public partial class ProjectJson : JsonSerializerContext;

@@ -226,15 +226,18 @@ internal sealed partial class Desk
         if (!Ready(out var problem)) return Edited.Refused(problem);
         if (Find(id) is not { } node) return Edited.Refused("Select something to delete.");
         var gone = InOrder(id).Select(n => n.Id).Prepend(id).ToHashSet();
-        if (course.Assessment?.Questions.Any(gone.Contains) == true)
-            return Edited.Refused("It holds a graded question, which cannot be removed here yet.");
         if (Pages.All(p => gone.Contains(p.Id))) return Edited.Refused("A course needs at least one lesson.");
         if (course.Nodes.Any(n => !gone.Contains(n.Id) && n.Links.Concat(n.Prerequisites).Any(gone.Contains)))
             return Edited.Refused("Something else links to it or waits for it.");
         var siblings = Children(node.ParentId);
         var at = Array.FindIndex(siblings, n => n.Id == id);
         var next = at + 1 < siblings.Length ? siblings[at + 1].Id : at > 0 ? siblings[at - 1].Id : node.ParentId;
-        return Apply(next, new DeleteNode(id));
+        // Graded questions that go leave the assessment in the same change. With none left the course is ungraded.
+        NodeEdit[] changes = course.Assessment is { } a && a.Questions.Any(gone.Contains)
+            ? [new SetAssessment(a.Questions.All(gone.Contains) ? null
+                : a with { Questions = [.. a.Questions.Where(q => !gone.Contains(q))] }), new DeleteNode(id)]
+            : [new DeleteNode(id)];
+        return Apply(next, changes);
     }
 
     /// <summary>
@@ -301,7 +304,7 @@ internal sealed partial class Desk
     {
         if (!redo.TryPeek(out var next)) return Rejection.EmptyHistory;
         var result = project!.Session.Execute(new(course.Header.Id, course.Header.Revision,
-            [new RevertContent(next.Nodes, next.Assets)]));
+            [new RevertContent(next.Nodes, next.Assets), new SetAssessment(next.Assessment)]));
         if (result == Rejection.None) redo.Pop();
         return result;
     }, "There is nothing to redo.");

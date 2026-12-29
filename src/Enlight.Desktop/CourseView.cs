@@ -1,0 +1,216 @@
+using System.Globalization;
+using Enlight.Application;
+using Enlight.Contracts;
+using Goo;
+using Goo.Widgets;
+
+// The course page (problems, completion, scoring and theme) and the rules part of the inspector.
+internal sealed partial class Workspace
+{
+    private bool settling;
+    private string passMark = "";
+    private CourseTheme look = new();
+
+    private void ShowCourseSettings(bool open)
+    {
+        if (open && !Apply()) return;
+        settling = open;
+        asked = null;
+        passMark = shown?.Course.Assessment?.PassPercent.ToString(CultureInfo.InvariantCulture) ?? "";
+        look = shown?.Theme ?? new();
+        launcher.Say("");
+        ShowPreview(!open && shown is not null ? 1 : 0);
+        Reload();
+        Render();
+        Rebuild();
+        if (!open) FocusSelected();
+    }
+
+    // A rule change from the inspector. Focus stays on the control that made it.
+    private void Rule(Func<Desk, Edited> edit)
+    {
+        if (shown is not { } desk || !Apply()) return;
+        launcher.Say(edit(desk).Problem ?? "");
+        Reload();
+        Render();
+        Rebuild();
+    }
+
+    // One of a few, each a button that says whether it is the one in force.
+    private Blob Choice(string name, string current, Action<string> choose, params (string Value, string Label)[] options) =>
+        Buttons(name, [.. options.Select(o => (Blob)new ActionButton(o.Label, () => choose(o.Value),
+            o.Value == current ? ButtonVariant.Primary : ButtonVariant.Outline)
+            { Pressed = o.Value == current, AccessibilityName = $"{name}: {o.Label}" })]);
+
+    private void Rules(List<Blob> column, Desk desk, CourseNode node)
+    {
+        foreach (var finding in desk.Findings.Where(f => f.Node == node.Id))
+            column.Add(new Banner(finding.Message, Tone.Warning));
+
+        if (node.Activity is { } activity)
+        {
+            var question = CourseRules.IsQuestion(activity.ModuleId);
+            var graded = desk.IsGraded(node.Id);
+            if (question)
+            {
+                column.Add(new Checkbox(activity.ModuleId == LearnerContract.MultipleResponseModule,
+                    value => Rule(d => d.SetMultiple(node.Id, value)), "Several answers are correct"));
+                column.Add(new Checkbox(graded, value => Rule(d => d.SetGraded(node.Id, value)),
+                    "Graded: counts toward the score"));
+            }
+            if (!graded)
+                column.Add(new Checkbox(activity.Required,
+                    value => Rule(d => d.SetCompletion(node.Id, value, activity.Trigger)), "Required to complete"));
+            var triggers = CourseRules.Triggers(activity.ModuleId);
+            if (activity.Required && triggers.Length > 1)
+            {
+                column.Add(new Text("Completes when the learner") { FontSize = 13 });
+                column.Add(Choice("trigger", activity.Trigger,
+                    trigger => Rule(d => d.SetCompletion(node.Id, activity.Required, trigger)),
+                    [.. triggers.Select(t => (t, t switch
+                    {
+                        "view" => "sees it", "acknowledge" => "marks it done", "open" => "opens it",
+                        "ended" => "plays it through", _ => "finishes it",
+                    }))]));
+            }
+            if (question) Expected(column, desk);
+        }
+
+        // Navigation: the lessons this part waits for, and any other lock it already has.
+        var pages = desk.Pages.Where(p => desk.PageOf(node.Id) != p.Id).Select(p => p.Id);
+        var targets = pages.Concat(node.Prerequisites).Distinct().Select(desk.Find).OfType<CourseNode>().ToArray();
+        if (targets.Length == 0) return;
+        column.Add(new Text("Stays locked until the learner completes") { FontSize = 13 });
+        foreach (var target in targets)
+            column.Add(new Checkbox(node.Prerequisites.Contains(target.Id),
+                value => Rule(d => d.SetLock(node.Id, target.Id, value)), target.Title));
+    }
+
+    private void Expected(List<Blob> column, Desk desk)
+    {
+        foreach (var line in CourseRules.Expected(desk.Course)) column.Add(new Text(line) { FontSize = 13 });
+    }
+
+    private void SetLook(CourseTheme next) => Do(() =>
+    {
+        var result = shown!.SetTheme(next);
+        if (result.Problem is { } problem) launcher.Say(problem);
+        else
+        {
+            look = next;
+            launcher.Say("");
+        }
+    });
+
+    private Blob CoursePage(Desk desk)
+    {
+        var column = new List<Blob>
+        {
+            new Text("Course") { FontSize = 25 },
+            new ActionButton("Back (Esc)", () => ShowCourseSettings(false), ButtonVariant.Outline),
+        };
+        if (launcher.Message.Length > 0) column.Add(new Banner(launcher.Message, Tone.Info));
+
+        column.Add(new Text("Problems") { FontSize = 18 });
+        var findings = desk.Findings;
+        if (findings.Length == 0) column.Add(new Text("Nothing stops a learner from completing the course."));
+        for (var i = 0; i < findings.Length; i++)
+        {
+            var finding = findings[i];
+            column.Add(new Banner(finding.Message, Tone.Warning));
+            if (finding.Node is { } node)
+                column.Add(Buttons($"finding-{i}", new ActionButton("Go to it",
+                    () => { ShowCourseSettings(false); Select(node); }, ButtonVariant.Outline)
+                    { AccessibilityName = $"Go to: {finding.Message}" }));
+        }
+
+        column.Add(new Text("Completion and score") { FontSize = 18 });
+        Expected(column, desk);
+        if (desk.Course.Assessment is { } assessment)
+        {
+            foreach (var id in assessment.Questions)
+                if (desk.Find(id) is { } question)
+                    column.Add(new Text($"Graded: {question.Title}, on {desk.Find(desk.PageOf(id)!.Value)!.Title}")
+                        { FontSize = 13 });
+            if (!desk.ReadOnly)
+            {
+                void Passing(int percent, int submissions) => Change(() => desk.SetPassing(percent, submissions));
+                column.Add(new TextField(passMark, text => passMark = text, "Pass mark")
+                {
+                    Label = "Pass mark, percent", AccessibilityName = "Pass mark, percent", MaxLength = 3,
+                    OnSubmit = _ => Passing(Percent(), assessment.MaxSubmissions),
+                });
+                column.Add(Buttons("pass", new ActionButton("Set the pass mark",
+                    () => Passing(Percent(), assessment.MaxSubmissions), ButtonVariant.Outline)));
+                column.Add(new Text("Submissions allowed") { FontSize = 13 });
+                column.Add(Choice("submissions", assessment.MaxSubmissions.ToString(CultureInfo.InvariantCulture),
+                    value => Passing(assessment.PassPercent, int.Parse(value, CultureInfo.InvariantCulture)),
+                    ("1", "1"), ("2", "2"), ("3", "3"), ("4", "4"), ("5", "5")));
+            }
+        }
+        else column.Add(new Text("Mark a question as graded in its inspector to add an assessment.") { FontSize = 13 });
+
+        if (!desk.ReadOnly) ThemeRows(column, desk);
+        return new Column(new Column([.. column]) { Gap = 10, Padding = 24, Width = 640, FlexShrink = 0 })
+        {
+            FlexGrow = 1, OverflowY = Overflow.Scroll, AlignItems = AlignItems.Center,
+            OnKeyDown = key =>
+            {
+                if (key.IsComposing || key.Key != Goo.Key.Escape) return false;
+                ShowCourseSettings(false);
+                return true;
+            },
+        };
+    }
+
+    private int Percent() => int.TryParse(passMark, CultureInfo.InvariantCulture, out var value) ? value : -1;
+
+    private void ThemeRows(List<Blob> column, Desk desk)
+    {
+        column.Add(new Text("Theme") { FontSize = 18 });
+        column.Add(new Text("Changes the look only. Course content and preview answers stay as they are.")
+            { FontSize = 13 });
+        column.Add(Choice("colours", look.Preset, v => SetLook(look with { Preset = v }),
+            ("light", "Light"), ("dark", "Dark")));
+        column.Add(Choice("typeface", look.Font, v => SetLook(look with { Font = v }),
+            ("system", "Sans"), ("serif", "Serif"), ("mono", "Monospace")));
+        column.Add(Choice("spacing", look.Spacing, v => SetLook(look with { Spacing = v }),
+            ("compact", "Compact"), ("normal", "Normal"), ("roomy", "Roomy")));
+        void Colour(string name, string? value, Func<string?, CourseTheme> with) =>
+            column.Add(new TextField(value ?? "", text => look = with(text.Trim() is { Length: > 0 } t ? t : null),
+                    "#rrggbb, or empty for the preset")
+                { Label = name, AccessibilityName = name, MaxLength = 7, OnSubmit = _ => SetLook(look) });
+        Colour("Accent colour", look.Accent, v => look with { Accent = v });
+        Colour("Background colour", look.Background, v => look with { Background = v });
+        Colour("Text colour", look.Text, v => look with { Text = v });
+        column.Add(Buttons("colour-apply", new ActionButton("Set the colours", () => SetLook(look), ButtonVariant.Outline),
+            new ActionButton("Preset colours", () => SetLook(look with { Accent = null, Background = null, Text = null }),
+                ButtonVariant.Ghost)));
+        foreach (var weak in CourseRules.Contrast(desk.Theme)) column.Add(new Banner(weak, Tone.Warning));
+
+        var logo = look.Logo is { } id ? desk.FindAsset(id) : null;
+        column.Add(new Text(logo is null ? "No logo." : "A logo is set.") { FontSize = 13 });
+        var actions = new List<Blob>
+        {
+            new ActionButton("Choose a logo", () => Choose("Choose a logo", "png;jpg;jpeg;webp", path => Do(() =>
+            {
+                var stored = desk.Import(path);
+                if (stored.Node is { } asset)
+                    SetLook(look with { Logo = asset, LogoAlt = Path.GetFileNameWithoutExtension(path) });
+                else launcher.Say(stored.Problem ?? "");
+            })), ButtonVariant.Outline),
+        };
+        if (logo is not null)
+        {
+            column.Add(new TextField(look.LogoAlt, text => look = look with { LogoAlt = text }, "What the logo says")
+            {
+                Label = "Logo description", AccessibilityName = "Logo description", MaxLength = 120,
+                OnSubmit = _ => SetLook(look),
+            });
+            actions.Add(new ActionButton("Save the description", () => SetLook(look), ButtonVariant.Outline));
+            actions.Add(new ActionButton("Remove the logo", () => SetLook(look with { Logo = null, LogoAlt = "" }),
+                ButtonVariant.Ghost));
+        }
+        column.Add(Buttons("logo", [.. actions]));
+    }
+}

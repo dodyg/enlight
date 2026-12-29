@@ -58,7 +58,8 @@ internal sealed partial class Workspace
         if (shown is not { } desk || desk.Pages.Length == 0 || PreviewStatus() < 0) return;
         shownRevision = desk.Course.Header.Revision;
         ShowCourse(Path.Combine(desk.Folder, "assets", "originals"),
-            PreviewScript.Show(desk.Course, desk.PageOf(selected) ?? desk.Pages[0].Id));
+            PreviewScript.Theme(desk.Course, desk.Theme) + ";"
+                + PreviewScript.Show(desk.Course, desk.PageOf(selected) ?? desk.Pages[0].Id));
     }
 
     // The recovery timer writes typing on its own, and the preview shows what has been written.
@@ -72,7 +73,7 @@ internal sealed partial class Workspace
     // The preview is a native window laid over the canvas.
     private void Place(double scale)
     {
-        if (!canvas.IsMounted || browsing || managing) return;
+        if (!canvas.IsMounted || browsing || managing || settling) return;
         var box = canvas.BorderBox;
         var next = ((int)Math.Round(box.X * scale), (int)Math.Round(box.Y * scale),
             (int)Math.Round(box.Width * scale), (int)Math.Round(box.Height * scale));
@@ -282,6 +283,7 @@ internal sealed partial class Workspace
             new ActionButton("Export", () => Run(launcher.ExportAsync), ButtonVariant.Outline),
             new ActionButton("Close course", Close, ButtonVariant.Outline)) { Gap = 8, FlexShrink = 0 });
         column.Add(new Row(
+            new ActionButton("Course", () => ShowCourseSettings(true), ButtonVariant.Outline),
             new ActionButton("Library", () => ShowLibrary(true), ButtonVariant.Outline),
             new ActionButton("Modules", () => { if (Apply()) ShowModules(true); }, ButtonVariant.Outline))
             { Gap = 8, FlexShrink = 0 });
@@ -301,7 +303,7 @@ internal sealed partial class Workspace
         column.Add(new Text(page ? "Lesson" : node.Activity?.ModuleId switch
         {
             Templates.TextModule => "Text",
-            Templates.QuizModule => "Question",
+            Templates.QuizModule or LearnerContract.MultipleResponseModule => "Question",
             LearnerContract.ImageModule => "Image",
             LearnerContract.AudioModule => "Audio",
             LearnerContract.VideoModule => "Video",
@@ -338,7 +340,9 @@ internal sealed partial class Workspace
                 case Templates.QuizModule or LearnerContract.MultipleResponseModule:
                     column.Add(Area("Question", fields.Question, text => fields with { Question = text }));
                     column.Add(Area("Choices, one on each line", fields.Choices, text => fields with { Choices = text }));
-                    column.Add(Line("Correct choice number", fields.Correct, text => fields with { Correct = text }));
+                    column.Add(Line(node.Activity.ModuleId == Templates.QuizModule
+                        ? "Correct choice number" : "Correct choice numbers, with commas", fields.Correct,
+                        text => fields with { Correct = text }));
                     break;
                 case LearnerContract.ImageModule:
                     column.Add(new Checkbox(fields.Decorative,
@@ -361,6 +365,7 @@ internal sealed partial class Workspace
                     break;
             }
             column.Add(new ActionButton("Apply", Submit, ButtonVariant.Outline));
+            Rules(column, desk, node);
             column.Add(new Row(
                 new ActionButton("Move up", () => Act(d => d.Shift(selected, -1)), ButtonVariant.Outline),
                 new ActionButton("Move down", () => Act(d => d.Shift(selected, 1)), ButtonVariant.Outline))
@@ -390,6 +395,7 @@ internal sealed partial class Workspace
             ["save"] = ("Save", "Ctrl+S", Save),
             ["preview"] = ("Focus preview", "F6", EnterPreview),
             ["library"] = ("Open the library and templates", "", () => ShowLibrary(true)),
+            ["course"] = ("Course rules, theme and problems", "", () => ShowCourseSettings(true)),
         };
         if (!desk.ReadOnly)
         {

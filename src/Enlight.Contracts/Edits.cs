@@ -12,8 +12,11 @@ namespace Enlight.Contracts;
 [JsonDerivedType(typeof(PutAsset), "asset-put")]
 [JsonDerivedType(typeof(RemoveAsset), "asset-remove")]
 [JsonDerivedType(typeof(RevertContent), "revert")]
+[JsonDerivedType(typeof(SetAssessment), "assessment")]
 public abstract record NodeEdit;
 public sealed record PutAsset(Asset Asset) : NodeEdit;
+// Null makes the course ungraded.
+public sealed record SetAssessment(Assessment? Assessment) : NodeEdit;
 public sealed record RemoveAsset(Guid Id) : NodeEdit;
 public sealed record InsertNode(CourseNode Node, int Position) : NodeEdit;
 public sealed record EditNode(CourseNode Node) : NodeEdit;

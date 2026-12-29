@@ -136,6 +136,8 @@ A module other than the bundled seven supplies `modules/<moduleId>.js`, listed i
 
 `preview.html` and `dist/preview/` belong to the editor and are not part of a delivery package. They hold the width choice (360, 768, 1280 px or fit), suspend and resume, and reset. These act through `window.enlightPreview`, not through new messages, so the contract has no editor-only message. Resume launches the player again with the last saved state, as a learner's next visit does.
 
+A theme reaches the player after the `#` of its address, as URL-encoded JSON: `preset` (`light` or `dark`), optional `background`, `text`, `accent` and `accentText` as `#rrggbb`, `font` (`system`, `serif`, `mono`), `spacing` (`compact`, `normal`, `roomy`) and `logo` (`url` of a course image under `assets/`, `alt`). Changing only that part loads nothing again. The player ignores any other value. It is not course data and not a contract message.
+
 The editor serves these files to its WebView2 from `player/` beside the executable, at `preview.enlight.invalid` and `player.enlight.invalid`. Every other request is refused, and web messages and host objects are turned off.
 
 Not done: an installed package cannot yet declare code for the player or a learner projection, so only test components use the component frame.

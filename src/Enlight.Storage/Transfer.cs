@@ -41,6 +41,27 @@ public sealed partial class Project
     [System.Text.RegularExpressions.GeneratedRegex(@"\A[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?\z")]
     private static partial System.Text.RegularExpressions.Regex PinVersion();
 
+    public CourseTheme Theme
+    {
+        get
+        {
+            using var command = db.CreateCommand();
+            command.CommandText = "SELECT value FROM setting WHERE name='theme'";
+            return command.ExecuteScalar() is byte[] value ? DecodeTheme(value) : new();
+        }
+    }
+
+    public void SetTheme(CourseTheme theme)
+    {
+        using var tx = db.BeginTransaction();
+        Write(tx, "INSERT OR REPLACE INTO setting VALUES('theme',$value)",
+            ("$value", JsonSerializer.SerializeToUtf8Bytes(theme, ProjectJson.Default.CourseTheme)));
+        tx.Commit();
+    }
+
+    private static CourseTheme DecodeTheme(byte[] value) =>
+        JsonSerializer.Deserialize(value, ProjectJson.Default.CourseTheme) ?? new();
+
     private static string Digest(string file)
     {
         using var input = File.OpenRead(file);
@@ -118,7 +139,7 @@ public sealed partial class Project
 
     internal Project Fork(string destination, CourseContent copy)
     {
-        Install(destination, stage => CreateCopy(stage, copy, root, Pins).Dispose(), default);
+        Install(destination, stage => CreateCopy(stage, copy, root, Pins, Theme).Dispose(), default);
         return Open(destination);
     }
 

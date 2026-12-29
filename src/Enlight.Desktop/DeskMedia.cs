@@ -93,6 +93,8 @@ internal sealed partial class Desk
         if (!Ready(out var problem)) return Edited.Refused(problem);
         if (FindAsset(asset) is null) return Edited.Refused("That file is not in the library.");
         var uses = Enlight.Assets.Library.Uses(course, asset);
+        var logo = Theme.Logo == asset;
+        if (logo && !unlink) return Edited.Refused("It is the course logo. Replace it, or unlink it.");
         if (uses.Length > 0 && !unlink)
             return Edited.Refused($"It is shown on {string.Join(", ", LessonsShowing(asset).Select(p => p.Title))}. "
                 + "Replace it, or unlink it.");
@@ -108,7 +110,9 @@ internal sealed partial class Desk
             .. gone.Select(id => new DeleteNode(id)),
             new RemoveAsset(asset),
         ];
-        return Apply(asset, changes);
+        var removed = Apply(asset, changes);
+        if (logo && removed.Problem is null) SetTheme(Theme with { Logo = null, LogoAlt = "" });
+        return removed;
     }
 
     /// <summary>Adds a template's blocks as one change, after copying in the files the course does not have.</summary>

@@ -36,10 +36,11 @@ public sealed partial class Project : IProjectStore, IDisposable
         catch { writer.Dispose(); throw; }
     }
 
-    public static Project Create(string folder, CourseContent initial) => CreateCopy(folder, initial, null, []);
+    public static Project Create(string folder, CourseContent initial) => CreateCopy(folder, initial, null, [], null);
 
     // A source folder and its pins are given when the new project is a copy that keeps media.
-    private static Project CreateCopy(string folder, CourseContent initial, string? source, ModulePin[] pins)
+    private static Project CreateCopy(string folder, CourseContent initial, string? source, ModulePin[] pins,
+        CourseTheme? theme)
     {
         var manifest = new ProjectManifest("enlight", 1, 1, initial.Header.Id, []);
         manifest.RequireWritable(initial.Header.Id);
@@ -65,6 +66,7 @@ public sealed partial class Project : IProjectStore, IDisposable
                     File.Copy(Original(source, item), project.Original(item));
             project.PrepareAssets(initial);
             project.SetPins(pins);
+            if (theme != null) project.SetTheme(theme);
             using var file = new FileStream(Path.Combine(folder, "manifest.json"), FileMode.CreateNew);
             JsonSerializer.Serialize(file, manifest, ProjectJson.Default.ProjectManifest);
             file.Flush(true);
@@ -147,7 +149,7 @@ public sealed partial class Project : IProjectStore, IDisposable
     {
         var saved = ManualSave;
         var header = Session.Snapshot().Header;
-        return Session.Execute(new(header.Id, header.Revision, [new RevertContent(saved.Nodes, saved.Assets)]));
+        return Session.Execute(new(header.Id, header.Revision, [new RevertContent(saved.Nodes, saved.Assets), new SetAssessment(saved.Assessment)]));
     }
 
     private static CourseContent Decode(byte[] content) =>

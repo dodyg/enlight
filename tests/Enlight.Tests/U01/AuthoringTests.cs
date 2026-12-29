@@ -156,7 +156,11 @@ public sealed class AuthoringTests : IDisposable
         await Assert.That(desk.Drop(block, first, Place.Into).Problem).IsNotNull();
 
         var graded = desk.Course.Assessment!.Questions[0];
-        await Assert.That(desk.Delete(graded).Problem).IsNotNull();
+        // A graded question takes its place in the assessment with it.
+        await Assert.That(desk.Delete(graded).Problem).IsNull();
+        await Assert.That(desk.Course.Assessment).IsNull();
+        desk.Undo();
+        await Assert.That(desk.Course.Assessment).IsNotNull();
         await Assert.That(desk.Delete(first).Problem).IsNull();
         await Assert.That(desk.Delete(second).Problem).IsNotNull();
 

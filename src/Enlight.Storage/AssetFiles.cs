@@ -85,6 +85,7 @@ public sealed partial class Project
             CREATE TABLE IF NOT EXISTS module_pin(
                 id TEXT PRIMARY KEY, version TEXT NOT NULL, digest TEXT NOT NULL, enabled INTEGER NOT NULL
             ) STRICT;
+            CREATE TABLE IF NOT EXISTS setting(name TEXT PRIMARY KEY, value BLOB NOT NULL) STRICT;
             """;
         command.ExecuteNonQuery();
         RecoverImport(retained);

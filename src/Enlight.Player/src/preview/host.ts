@@ -14,6 +14,7 @@ let shown: Show | null = null;
 let state: SessionState | null = null;
 let frame: HTMLIFrameElement | null = null;
 let suspended = false;
+let theme = '';
 
 const preview = {
     /** True once the player of the current course has reported where it is. */
@@ -21,6 +22,13 @@ const preview = {
     /** Messages that came from elsewhere or belonged to another revision. */
     rejected: 0,
     get state() { return state; },
+    /** Restyles the player in place. The frame stays, and so does everything done in it. */
+    theme(next: object) {
+        const asked = `#${encodeURIComponent(JSON.stringify(next))}`;
+        if (asked === theme) return;
+        theme = asked;
+        if (frame && shown) frame.src = address();
+    },
     /** The course cannot be shown, and why. */
     fail(why: string) {
         shown = null;
@@ -43,7 +51,6 @@ const preview = {
 (window as unknown as { enlightPreview: typeof preview }).enlightPreview = preview;
 
 function load() {
-    const { course, player } = shown!;
     suspended = false;
     suspend.textContent = 'Suspend';
     preview.ready = false;
@@ -54,10 +61,15 @@ function load() {
     // Its own origin, apart from this page's.
     frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
     frame.style.width = width.value;
+    frame.src = address();
+    stage.append(frame);
+}
+
+function address() {
+    const { course, player } = shown!;
     const query = new URLSearchParams(
         { course: course.courseId, revision: String(course.revision), host: location.origin });
-    frame.src = `${player}/player.html?${query}`;
-    stage.append(frame);
+    return `${player}/player.html?${query}${theme}`;
 }
 
 const send = (message: object) => frame!.contentWindow!.postMessage(JSON.stringify({
