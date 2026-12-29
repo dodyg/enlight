@@ -58,7 +58,10 @@
         "type": "object",
         "additionalProperties": false,
         "required": ["id", "version"],
-        "properties": { "id": { "$ref": "#/$defs/id" }, "version": { "$ref": "#/$defs/line" } }
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "version": { "$ref": "#/$defs/line", "description": "An exact version, or ^x.y.z for that release and later compatible ones." }
+        }
       }
     },
     "conflicts": { "type": "array", "items": { "$ref": "#/$defs/id" } },

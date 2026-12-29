@@ -76,3 +76,6 @@ src/Larik.Plugin.Hosting/Larik.Plugin.Hosting.csproj | 22afa1d705c7163f127c9194a
 src/Larik.Plugin.Hosting/HelpRules.cs | e9d95e5d61090219c0a0112fe28c55c8b6d0fa25 | H01 · Namespace change only
 src/Larik.Plugin.Hosting/PluginHost.cs | 188dda17c7d76a1dd7971d7e2c54c19e139138f3 | H01 · Atomic registration, limits, failure record and release over a bundled registry. Manifest checks and name reservation before module code runs. Listeners, settings and data access left out
 tests/Larik.Tests/D11/PluginTests.cs | 379564d1b23ade42e09633f19f918422d25c5f4d | H01 · Registration, help, API range, safe mode, time limit and failure cases rewritten in H01/PluginTests.cs
+src/Larik.Desktop/Updates.cs | e6be7be24dee8e823b3b9f35003845ca69b14489 | H02 · Signed list and digest verification in Plugin.Hosting/Packages.cs, over ZIP entries with a publisher-bound key. Install and rollback left out
+src/Larik.Scripting.Hosting/Packages.cs | 26cf5033156e1feffb0ab84c0d0c655cc85ad569 | H02 · Read-without-running and returned refusals only, in Plugin.Hosting/Packages.cs
+src/Larik.Scripting.Hosting/Grants.cs | c26dd4e67e691c1b7cdcefd6de3d14f9975e2fcf | H02 · Device-local grants bound to content and project in Plugin.Hosting/DeviceModules.cs. JSON file, folder in the key, a damaged file is an error
