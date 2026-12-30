@@ -111,6 +111,13 @@ internal sealed class HelpGuide
                 ("Put it right", "Choose Go to it and make the change. Open Course Health again to see what is left."),
                 ("Check again", "Choose Check again to rerun the publishing check, for example after choosing another target under Publish.")
             ], "Publishing checks the course whether or not this module is on.", "health check problems broken missing validation review"),
+        new("coursetemplates", "Build lessons", "Course templates",
+            "Start new courses from an approved structure, theme and assessment policy.",
+            [
+                ("Save", "Open the approved course, press Ctrl+K and choose Save course as template."),
+                ("Create", "On the courses page, enter a course name and choose Create from template."),
+                ("Check", "Read any notice about missing modules before you create, and open Course Health afterwards.")
+            ], "Each course is independent. Changing the template's source changes nothing made from it.", "course template reuse start structure theme"),
         new("media", "Build lessons", "Images, video and captions",
             "Library shows the files in this course, their uses and the lessons where they appear.",
             [

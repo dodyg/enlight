@@ -846,6 +846,7 @@ internal sealed partial class Workspace
             case DesktopModules.Video: InsertFile("a video", "mp4"); break;
             case DesktopModules.Search: ShowSearch(true); break;
             case DesktopModules.Health: ShowHealth(true); break;
+            case DesktopModules.CourseTemplates: SaveCourseTemplate(); break;
             case DesktopModules.Exchange + ".file": ImportMarkdown(folder: false); break;
             case DesktopModules.Exchange + ".folder": ImportMarkdown(folder: true); break;
             case DesktopModules.Exchange + ".export": ExportMarkdown(); break;
@@ -889,6 +890,7 @@ internal sealed partial class Workspace
             var id = command.Declaration.Id;
             if (id.StartsWith(DesktopModules.Markdown + ".", StringComparison.Ordinal) && !MarkdownSelected) continue;
             if (desk.ReadOnly && id is not (DesktopModules.Media or DesktopModules.Templates or DesktopModules.Search or DesktopModules.Health
+                    or DesktopModules.CourseTemplates
                     or DesktopModules.Exchange + ".export")) continue;
             if (id == DesktopModules.SaveTemplate && Selected is not { Kind: NodeKind.Block or NodeKind.Article }) continue;
             commands[id] = (command.Declaration.Title, "", command.Contribution.Execute);

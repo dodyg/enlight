@@ -76,6 +76,14 @@ internal sealed class ModuleDesk(
         .. Store.Discover(Policy).Packages.Where(p => !BuiltIn(p.Manifest.Id)).Select(p => new AvailableModule(p.Manifest, p)),
     ];
 
+    /// <summary>The modules a course locks on that are not installed here.</summary>
+    public string[] Missing(ModulePin[] pins)
+    {
+        var available = Available();
+        return [.. pins.Where(p => p.Enabled && !BuiltIn(p.ModuleId) && !available.Any(a =>
+            a.Manifest.Id == p.ModuleId && $"{a.Manifest.Version}" == p.Version)).Select(p => $"{p.ModuleId} {p.Version}")];
+    }
+
     /// <summary>Every module installed here or locked by the course, that matches the search.</summary>
     public ModuleRow[] Rows(Desk? desk, string query = "")
     {

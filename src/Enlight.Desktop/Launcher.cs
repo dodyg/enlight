@@ -19,6 +19,7 @@ internal sealed class Launcher(string preferences, IPicker picker, ITimers timer
     public Desk? Desk { get; private set; }
 
     public TemplateStore Templates { get; } = new(Path.Combine(preferences, "templates"));
+    public CourseTemplateStore CourseTemplates { get; } = new(Path.Combine(preferences, "course-templates"));
 
     public ReleaseDesk Publishing => new(Path.Combine(preferences, "publishing"), time, Modules.Tools.Editions);
 
@@ -39,7 +40,13 @@ internal sealed class Launcher(string preferences, IPicker picker, ITimers timer
     private static bool Usable(string name) =>
         name.Length is > 0 and <= 100 && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && !name.EndsWith('.');
 
-    public async Task CreateAsync(Func<string, CourseContent> template)
+    public Task CreateAsync(Func<string, CourseContent> template) => CreateAsync((folder, name) =>
+        Project.Create(folder, template(name), Modules.NewCoursePins()).Dispose());
+
+    public Task CreateAsync(CourseTemplate template) => CreateAsync((folder, name) =>
+        CourseTemplates.Create(template, folder, name));
+
+    private async Task CreateAsync(Action<string, string> create)
     {
         var name = Name.Trim();
         if (!Usable(name))
@@ -58,7 +65,7 @@ internal sealed class Launcher(string preferences, IPicker picker, ITimers timer
 
         Try("The course could not be created", () =>
         {
-            Project.Create(folder, template(name), Modules.NewCoursePins()).Dispose();
+            create(folder, name);
             Open(folder);
         });
     }

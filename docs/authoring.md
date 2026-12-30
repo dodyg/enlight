@@ -125,6 +125,10 @@ Folder files are read in the order of their names. Images must lie beside the do
 
 **Course Health** in Ctrl+K lists what the course rules, the accessibility review, the Markdown messages and the publishing check for the chosen target find, by severity and lesson, each with a repair and **Go to it**. It rechecks the course as it stands when opened; **Check again** reruns the publishing check. It is the **Course Health** module. Turning it off does not turn off any check made before publishing.
 
+## Course templates
+
+**Save course as template** in Ctrl+K keeps the whole course on this device: structure, contents, files, theme, assessment settings and the module versions it needs. History, trust decisions and learner data are not kept. Under **New course**, each template shows its lessons and any module that is not installed; **Create from template** makes an independent course with its own identities, with links and graded questions pointing at its own lessons. It is the **Course templates** module.
+
 ## Block templates
 
 Select a block, or an article to take all its blocks, and save it from the library page. Templates live in this device's preferences folder, with their own copy of every file, and are searched by name and contents.

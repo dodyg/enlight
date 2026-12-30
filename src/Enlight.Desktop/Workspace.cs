@@ -184,7 +184,8 @@ internal sealed partial class Workspace : Cell
                     ButtonVariant.Primary) { Leading = Draw(Icon.Plus, White) },
                 new ActionButton("Use starter course", () => Run(() => launcher.CreateAsync(Templates.Starter)),
                     ButtonVariant.Outline) { Leading = Draw(Icon.Book) }),
-            Hint("The starter includes two sample lessons and a graded question."));
+            Hint("The starter includes two sample lessons and a graded question."),
+            new Column(CourseTemplateList()) { Gap = 10, FlexShrink = 0 });
         var open = Panel(Section(Icon.Folder, "Open a course"),
             Buttons("open",
                 new ActionButton("Open course folder", () => Run(launcher.OpenAsync), ButtonVariant.Outline)
