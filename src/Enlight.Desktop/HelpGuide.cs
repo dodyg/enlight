@@ -176,6 +176,13 @@ internal sealed class HelpGuide
                 ("Add stops", "Choose Add a question, Add a note or Add a link. Type the time, a heading and, for a question, one choice a line with * before each correct one."),
                 ("Require", "Under Completion rules choose completed to require the questions, or ended to require the whole video.")
             ], "Questions are never scored. A learner cannot seek past an unanswered one, and every stop is also listed under the video. The editor's preview plays no video.", "video question cue pause timed stop"),
+        new("images", "Build lessons", "Edit an image",
+            "Cut, turn, resize and compress a component’s picture.",
+            [
+                ("Open", "Select an image or hotspot activity and choose Edit the image."),
+                ("Change", "Give what to cut from each side, a turn, a widest size and PNG or JPEG. Estimate the size to see the result."),
+                ("Apply or revert", "Apply makes a new file for this component only. Use the original again brings the first picture back.")
+            ], "The original stays in the library. Check hotspot places after cutting or turning.", "image crop rotate resize compress picture"),
         new("inspection", "Build lessons", "Inspect a package",
             "Read a built ZIP back before uploading it.",
             [

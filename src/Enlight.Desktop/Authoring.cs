@@ -569,6 +569,7 @@ internal sealed partial class Workspace
                     break;
                 case LearnerContract.HotspotsModule:
                     SpotFields(column, desk, node);
+                    ImageFields(column, desk, node);
                     column.Add(Area("Description (alternative text)", fields.Alt, text => fields with { Alt = text }, descriptionBox));
                     properties.Add(Line("Caption", fields.Caption, text => fields with { Caption = text }));
                     break;
@@ -578,6 +579,7 @@ internal sealed partial class Workspace
                     if (!fields.Decorative)
                         column.Add(Area("Description (alternative text)", fields.Alt, text => fields with { Alt = text }, descriptionBox));
                     if (Tools.Active(DesktopModules.Media)) MediaButtons(column, node);
+                    ImageFields(column, desk, node);
                     properties.Add(Line("Caption", fields.Caption, text => fields with { Caption = text }));
                     break;
                 case LearnerContract.AudioModule or LearnerContract.VideoModule:
@@ -882,6 +884,14 @@ internal sealed partial class Workspace
             case DesktopModules.SaveTemplate: ShowLibrary(true); break;
             case DesktopModules.Appearance: ShowCourseSettings(true); break;
             case DesktopModules.Hotspots: InsertHotspotImage(); break;
+            case DesktopModules.Images:
+                if (shown is { } current && current.Find(selected) is { } chosen && current.Picture(chosen) is not null)
+                {
+                    imaging = new() { Node = selected };
+                    Rebuild();
+                }
+                else launcher.Say("Select an image or a hotspot activity first.");
+                break;
             case DesktopModules.References: AddPictureToText(); break;
             case DesktopModules.Timing: Narrate(); break;
             case DesktopModules.InteractiveVideo: InsertInteractiveVideo(); break;

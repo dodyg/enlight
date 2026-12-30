@@ -189,7 +189,8 @@ internal sealed partial class Desk
         if (!Ready(out var problem)) return Edited.Refused(problem);
         if (Find(component) is not { Activity.ModuleId: { } module } node
             || FindAsset(asset) is not { } file || ModuleFor(file.MediaType)
-                != (module == LearnerContract.InteractiveVideoModule ? LearnerContract.VideoModule : module))
+                != (module == LearnerContract.InteractiveVideoModule ? LearnerContract.VideoModule
+                : module == LearnerContract.HotspotsModule ? LearnerContract.ImageModule : module))
             return Edited.Refused("That file does not fit this component.");
         var captions = node.AssetIds.Where(a => FindAsset(a)?.MediaType == "text/vtt");
         return Apply(component, new EditNode(node with { AssetIds = [asset, .. captions] }));

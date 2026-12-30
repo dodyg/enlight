@@ -1,5 +1,6 @@
 {
   "tests": [
+    "Enlight.Tests.MEDIA01.ImageTests.An_edit_makes_a_new_file_for_one_component_and_can_be_undone",
     "Enlight.Tests.QA04.InspectionTests.Missing_files_network_addresses_and_oversize_are_named",
     "Enlight.Tests.QA04.InspectionTests.A_file_that_is_no_ZIP_is_reported_not_thrown",
     "Enlight.Tests.AUTH04.StatisticsTests.Words_are_counted_without_Markdown_and_practice_by_its_parts",

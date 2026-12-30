@@ -103,7 +103,7 @@ internal sealed partial class Workspace
     // The built-in modules by what they are for. Publishers are told by the targets they name.
     private static readonly (string Group, string[] Ids)[] Groups =
     [
-        ("Content", [DesktopModules.Media, DesktopModules.Timing, DesktopModules.Hotspots, DesktopModules.InteractiveVideo,
+        ("Content", [DesktopModules.Media, DesktopModules.Images, DesktopModules.Timing, DesktopModules.Hotspots, DesktopModules.InteractiveVideo,
             DesktopModules.Tabs, DesktopModules.Flashcards, DesktopModules.References, DesktopModules.Banks]),
         ("Writing and reuse", [DesktopModules.Markdown, DesktopModules.Search, DesktopModules.Exchange,
             DesktopModules.Templates, DesktopModules.CourseTemplates, DesktopModules.Appearance]),
