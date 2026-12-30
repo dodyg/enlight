@@ -111,7 +111,7 @@ internal sealed class TemplateStore(string folder)
 
     private static bool Bundled(string module) => module is LearnerContract.TextModule or LearnerContract.QuizModule
         or LearnerContract.MultipleResponseModule or LearnerContract.AccordionModule or LearnerContract.ImageModule
-        or LearnerContract.AudioModule or LearnerContract.VideoModule;
+        or LearnerContract.AudioModule or LearnerContract.VideoModule or LearnerContract.HotspotsModule;
 
     /// <summary>A copy with its own identities, after the selected block or at the end of the article.</summary>
     public Edited Insert(Desk desk, BlockTemplate template, Guid selected)

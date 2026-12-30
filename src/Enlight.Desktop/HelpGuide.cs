@@ -147,6 +147,13 @@ internal sealed class HelpGuide
                 ("Make media accessible", "Select audio or video and fill in Transcript. Select Choose a caption file to attach timed WebVTT (.vtt) captions. Play the clip and check the timing and wording."),
                 ("Replace carefully", "Library → Replace changes every use of that file. Check usage before removing a file. Unlinking can remove the component that displays it.")
             ], "If Library is missing, check Media library and Block templates in Modules. Safe mode pauses both.", "photo picture sound mp4 png jpg webp mp3 wav subtitles alt text import"),
+        new("hotspots", "Build lessons", "Image hotspots",
+            "Mark places on a picture. Learners open a place from its number on the picture or from the list under it.",
+            [
+                ("Insert", "Select a block. Press Ctrl+K, choose Insert image hotspots and pick the picture."),
+                ("Place", "Choose Place by click for a place, then click the picture. Or type how far across and down it is, from 0 to 100."),
+                ("Explain", "Give each place a name and a text, and describe the whole picture in Description. The list must say everything the picture does.")
+            ], "To require every place, set Completion rules to open. If the command is missing, check Image hotspots in Modules.", "diagram label marker explore picture hotspot"),
         new("templates", "Build lessons", "Reuse block templates",
             "Save an independent copy of a block or an article’s blocks on this device.",
             [

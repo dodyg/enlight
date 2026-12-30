@@ -14,7 +14,7 @@ internal sealed record Fields(string Title, string Text = "", string Summary = "
     string Question = "", Answer[]? Answers = null,
     string Alt = "", bool Decorative = false, string Caption = "", string Transcript = "",
     string FeedbackCorrect = "", string FeedbackIncorrect = "", AccordionSection[]? Sections = null,
-    ModuleValue[]? Values = null, bool Unreadable = false);
+    ModuleValue[]? Values = null, bool Unreadable = false, Hotspot[]? Spots = null);
 
 /// <summary>What a structural edit did: the node to select, or why nothing changed.</summary>
 internal readonly record struct Edited(Guid? Node, string? Problem)
@@ -93,6 +93,9 @@ internal sealed partial class Desk
                 case LearnerContract.AccordionModule
                     when JsonSerializer.Deserialize(node.Activity.Payload, LessonJson.Default.AccordionData) is { } accordion:
                     return fields with { Sections = accordion.Sections };
+                case LearnerContract.HotspotsModule
+                    when JsonSerializer.Deserialize(node.Activity.Payload, LessonJson.Default.HotspotData) is { } marked:
+                    return fields with { Alt = marked.Alt, Caption = marked.Caption, Spots = marked.Sections };
                 case LearnerContract.ImageModule
                     when JsonSerializer.Deserialize(node.Activity.Payload, LessonJson.Default.ImageData) is { } image:
                     return fields with { Alt = image.Alt, Decorative = image.Decorative, Caption = image.Caption };
@@ -144,6 +147,14 @@ internal sealed partial class Desk
                     return (null, "Give every section a heading.");
                 return (node with { Activity = node.Activity with { Payload = JsonSerializer.SerializeToUtf8Bytes(
                     new AccordionData(sections), LessonJson.Default.AccordionData) } }, null);
+            case LearnerContract.HotspotsModule:
+                if (string.IsNullOrWhiteSpace(fields.Alt)) return (null, "Describe the image.");
+                if (fields.Spots is not { Length: > 0 and <= 30 } spots || spots.Any(s => string.IsNullOrWhiteSpace(s.Title)))
+                    return (null, "Give every place a name. There can be up to 30.");
+                if (spots.Any(s => s.X is not (>= 0 and <= 100) || s.Y is not (>= 0 and <= 100)))
+                    return (null, "A place is from 0 to 100 across and down the image.");
+                return (node with { Activity = node.Activity with { Payload = JsonSerializer.SerializeToUtf8Bytes(
+                    new HotspotData(fields.Alt.Trim(), fields.Caption, spots), LessonJson.Default.HotspotData) } }, null);
             case LearnerContract.ImageModule:
                 if (!fields.Decorative && string.IsNullOrWhiteSpace(fields.Alt))
                     return (null, "Describe the image, or mark it decorative.");

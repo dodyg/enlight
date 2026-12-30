@@ -22,6 +22,7 @@ internal sealed record QuizQuestion(string Question, string[] Choices, int[] Cor
 [JsonSerializable(typeof(ImageData))]
 [JsonSerializable(typeof(MediaData))]
 [JsonSerializable(typeof(AccordionData))]
+[JsonSerializable(typeof(HotspotData))]
 internal sealed partial class LessonJson : JsonSerializerContext;
 
 /// <summary>The blank course and the starter lessons. Each page gets its first article and block.</summary>

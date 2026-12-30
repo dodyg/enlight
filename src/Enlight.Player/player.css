@@ -43,6 +43,15 @@
 .enl-player img, .enl-player video, .enl-player audio { display: block; max-width: 100%; height: auto; }
 .enl-player audio { width: 100%; height: 2.5rem; }
 .enl-player figure { margin: 0; }
+.enl-hotspots { position: relative; display: inline-block; max-width: 100%; }
+.enl-hotspots img { display: block; max-width: 100%; }
+.enl-player button.enl-spot {
+    position: absolute; transform: translate(-50%, -50%); min-width: 2rem; height: 2rem; padding: 0; margin: 0;
+    border-radius: 50%; border: 2px solid var(--enl-accent-text); background: var(--enl-accent); color: var(--enl-accent-text);
+}
+.enl-player button.enl-spot.enl-visited { background: var(--enl-text); color: var(--enl-background); }
+.enl-player button.enl-spot[aria-expanded="true"] { outline: 3px solid var(--enl-accent); outline-offset: 2px; }
+.enl-places { padding-inline-start: 1.5rem; }
 
 .enl-player button {
     font: inherit; min-height: 2.75rem; padding: 0.4rem 1rem; cursor: pointer;

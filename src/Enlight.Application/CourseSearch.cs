@@ -131,7 +131,7 @@ public static class CourseSearch
         {
             LearnerContract.TextModule => SearchKind.Text,
             LearnerContract.QuizModule or LearnerContract.MultipleResponseModule => SearchKind.Questions,
-            LearnerContract.AccordionModule => SearchKind.Sections,
+            LearnerContract.AccordionModule or LearnerContract.HotspotsModule => SearchKind.Sections,
             LearnerContract.ImageModule or LearnerContract.AudioModule or LearnerContract.VideoModule => SearchKind.Media,
             _ => SearchKind.Modules,
         };

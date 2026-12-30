@@ -20,6 +20,13 @@ internal sealed partial class Desk
             if (node.Kind is NodeKind.Page or NodeKind.Article && string.IsNullOrWhiteSpace(node.Title))
                 yield return new(node.Id, ReviewField.Heading, "Give this heading a descriptive title.");
             var kind = node.Activity?.ModuleId;
+            if (kind == LearnerContract.HotspotsModule)
+            {
+                var alt = FieldsOf(node).Alt;
+                if (string.IsNullOrWhiteSpace(alt) || alt == node.Title)
+                    yield return new(node.Id, ReviewField.Description, $"Review the image description for “{node.Title}”. Say what the picture shows.");
+                continue;
+            }
             if (kind is not (LearnerContract.ImageModule or LearnerContract.VideoModule or LearnerContract.AudioModule))
                 continue;
             var fields = FieldsOf(node);

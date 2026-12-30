@@ -62,7 +62,7 @@ export function decode(text: string, course: LearnerCourse): SessionState {
             state.moduleStates.push({ activityId: found.id, schemaVersion, data: { component } });
             continue;
         }
-        const data: Kept = moduleId === 'org.enlight.accordion' ? { open: positions(open), seen: positions(seen) }
+        const data: Kept = moduleId === 'org.enlight.accordion' || moduleId === 'org.enlight.hotspots' ? { open: positions(open), seen: positions(seen) }
             : moduleId === 'org.enlight.text' ? { open: open === 1 } : submitted ? { submitted: true } : {};
         if (open || seen || submitted) state.moduleStates.push({ activityId: found.id, schemaVersion, data });
     }

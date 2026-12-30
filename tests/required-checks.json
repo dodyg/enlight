@@ -1,5 +1,7 @@
 {
   "tests": [
+    "Enlight.Tests.I03.HotspotTests.An_author_places_a_mark_and_the_module_adds_the_command",
+    "Enlight.Tests.I03.HotspotTests.A_learner_opens_every_place_and_resumes_where_they_were",
     "Enlight.Tests.U01.HelpTests.Every_context_opens_a_readable_topic_offline",
     "Enlight.Tests.U01.HelpTests.Search_uses_steps_and_aliases_and_recovers_from_no_matches",
     "Enlight.Tests.H04.ModuleManagerTests.Installed_commands_follow_trust_grants_and_the_exact_version",

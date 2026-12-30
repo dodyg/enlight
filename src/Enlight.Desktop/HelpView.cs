@@ -19,6 +19,7 @@ internal sealed partial class Workspace
         Templates.QuizModule or LearnerContract.MultipleResponseModule => "quiz",
         LearnerContract.ImageModule or LearnerContract.AudioModule or LearnerContract.VideoModule => "media",
         Templates.TextModule or LearnerContract.AccordionModule => "text",
+        LearnerContract.HotspotsModule => "hotspots",
         _ => "editor",
     } : HelpContext);
 

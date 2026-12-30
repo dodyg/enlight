@@ -15,6 +15,7 @@ public static class LearnerContract
     public const string ImageModule = "org.enlight.image";
     public const string AudioModule = "org.enlight.audio";
     public const string VideoModule = "org.enlight.video";
+    public const string HotspotsModule = "org.enlight.hotspots";
 
     /// <summary>The most another module's activity can save for a learner, in characters.</summary>
     public const int MostModuleState = 4096;
@@ -24,7 +25,7 @@ public static class LearnerContract
 
     /// <summary>Whether the player draws this activity itself.</summary>
     public static bool IsBuiltIn(string module) => module is TextModule or QuizModule or MultipleResponseModule
-        or AccordionModule or ImageModule or AudioModule or VideoModule;
+        or AccordionModule or ImageModule or AudioModule or VideoModule or HotspotsModule;
 }
 
 public sealed record LearnerCourse(int SchemaVersion, Guid CourseId, long Revision, string Title,
@@ -102,6 +103,14 @@ public sealed record QuestionData(string Question, string[] Choices, int[] Corre
 public sealed record AccordionData(AccordionSection[] Sections);
 public sealed record AccordionSection(string Title, string Body);
 public sealed record ImageData(string Alt, bool Decorative, string Caption);
+/// <summary>
+/// Places marked on an image. They are named sections, so that a learner can read them as a list too and saved
+/// progress keeps them as it keeps an accordion's.
+/// </summary>
+public sealed record HotspotData(string Alt, string Caption, Hotspot[] Sections);
+/// <param name="X">From the left edge of the image, in hundredths of its width.</param>
+/// <param name="Y">From the top edge, in hundredths of its height.</param>
+public sealed record Hotspot(string Title, string Body, double X, double Y);
 /// <summary>Audio and video. The file and any WebVTT captions are the node's assets.</summary>
 public sealed record MediaData(string Caption, string Transcript);
 

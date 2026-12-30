@@ -470,6 +470,7 @@ internal sealed partial class Workspace
                 LearnerContract.AudioModule => "Audio",
                 LearnerContract.VideoModule => "Video",
                 LearnerContract.AccordionModule => "Accordion",
+                LearnerContract.HotspotsModule => "Image hotspots",
                 { } module => ModuleOf(node)?.Name ?? module,
                 null => node.Kind.ToString(),
             }, 21),
@@ -529,6 +530,11 @@ internal sealed partial class Workspace
                     break;
                 case LearnerContract.AccordionModule:
                     SectionFields(column, node);
+                    break;
+                case LearnerContract.HotspotsModule:
+                    SpotFields(column, desk, node);
+                    column.Add(Area("Description (alternative text)", fields.Alt, text => fields with { Alt = text }, descriptionBox));
+                    properties.Add(Line("Caption", fields.Caption, text => fields with { Caption = text }));
                     break;
                 case LearnerContract.ImageModule:
                     column.Add(new Checkbox(fields.Decorative,
@@ -642,7 +648,7 @@ internal sealed partial class Workspace
         var media = Tools.Commands.Where(c => inside(c.Declaration.Id))
             .Select(c => (c.Declaration.Id, c.Declaration.Title, c.Contribution.Execute));
         bool inside(string id) => desk.PageOf(selected) is not null
-            && id is DesktopModules.Image or DesktopModules.Audio or DesktopModules.Video;
+            && id is DesktopModules.Image or DesktopModules.Audio or DesktopModules.Video or DesktopModules.Hotspots;
         return new MenuButton("Add content",
             [.. insertions.Select(i => (i.Id, i.Label, i.Run)).Concat(media.Select(m => (m.Id, m.Title, (Action)m.Execute)))
                 .Select(i => new Goo.Widgets.MenuItem(i.Item1, i.Item2, i.Item3, ""))],
@@ -826,6 +832,7 @@ internal sealed partial class Workspace
             case DesktopModules.Templates:
             case DesktopModules.SaveTemplate: ShowLibrary(true); break;
             case DesktopModules.Appearance: ShowCourseSettings(true); break;
+            case DesktopModules.Hotspots: InsertHotspotImage(); break;
             case DesktopModules.Image: InsertFile("an image", "png;jpg;jpeg;webp"); break;
             case DesktopModules.Audio: InsertFile("audio", "mp3;wav"); break;
             case DesktopModules.Video: InsertFile("a video", "mp4"); break;

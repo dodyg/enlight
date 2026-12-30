@@ -271,6 +271,9 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
                     return Array.isArray(open) && open.includes(index);
                 })));
                 break;
+            case 'hotspots':
+                box.append(hotspots(activity));
+                break;
             case 'image': {
                 const image = element('img', { src: url(module.asset), alt: module.alt });
                 box.append(element('figure', {}, image,
@@ -334,6 +337,33 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             panel.hidden = !open;
         });
         return element('div', {}, header, panel);
+    }
+
+    // Numbered buttons on the picture open the same places that the list under it names.
+    function hotspots(activity: Activity): HTMLElement {
+        const { module, id } = activity;
+        if (module.kind !== 'hotspots') throw new Error('Not hotspots.');
+        const state = () => {
+            const { open, seen } = session.data(id);
+            return { open: Array.isArray(open) ? open : [], seen: seen ?? [] };
+        };
+        const picture = element('div', { class: 'enl-hotspots' }, element('img', { src: url(module.asset), alt: module.alt }));
+        const list = element('ol', { class: 'enl-places' });
+        module.sections.forEach((spot, index) => {
+            const marker = button(String(index + 1), () => session.toggle(id, index), {
+                class: 'enl-spot', 'aria-label': `Place ${index + 1}: ${spot.title}`,
+                'aria-controls': domId(`${id}-${index}`), style: `left:${spot.x}%;top:${spot.y}%`,
+            });
+            picture.append(marker);
+            updates.push(() => {
+                const { open, seen } = state();
+                marker.setAttribute('aria-expanded', String(open.includes(index)));
+                marker.classList.toggle('enl-visited', seen.includes(index));
+            });
+            list.append(element('li', {}, disclosure(activity, index, spot, () => state().open.includes(index))));
+        });
+        return element('figure', {}, picture,
+            ...module.caption ? [element('figcaption', { dir: 'auto' }, module.caption)] : [], list);
     }
 
     // Another module's code never shares a document with the player: it has a frame without an origin, and

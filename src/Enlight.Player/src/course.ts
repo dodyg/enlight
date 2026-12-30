@@ -17,6 +17,8 @@ export type Module =
     /** Text written in Markdown, as content to draw. */
     | { kind: 'formatted'; summary: string; body: MarkdownNode[]; detail: MarkdownNode[] }
     | { kind: 'accordion'; sections: Section[] }
+    /** Places on an image. Also a list of sections, so that nothing depends on seeing the picture. */
+    | { kind: 'hotspots'; alt: string; caption: string; asset: CourseAsset; sections: (Section & { x: number; y: number })[] }
     | { kind: 'image'; alt: string; decorative: boolean; caption: string; asset: CourseAsset }
     | { kind: 'audio' | 'video'; caption: string; transcript: string; asset: CourseAsset; captions: CourseAsset | null }
     /** Another module's activity, drawn by its own code in an isolated frame. */
@@ -49,6 +51,7 @@ const triggers: Record<Module['kind'], readonly Trigger[]> = {
     text: ['view', 'acknowledge', 'open'],
     formatted: ['view', 'acknowledge', 'open'],
     accordion: ['view', 'acknowledge', 'open'],
+    hotspots: ['view', 'acknowledge', 'open'],
     image: ['view', 'acknowledge'],
     audio: ['view', 'acknowledge', 'ended'],
     video: ['view', 'acknowledge', 'ended'],
@@ -83,6 +86,23 @@ function readModule(node: CourseNode, assets: Map<string, CourseAsset>, componen
             return {
                 kind: 'accordion',
                 sections: sections.map(s => ({ title: string(s ?? {}, 'title'), body: string(s ?? {}, 'body') })),
+            };
+        }
+        case 'org.enlight.hotspots': {
+            const sections = data['sections'];
+            if (!Array.isArray(sections) || !sections.length || sections.length > 30) refuse(`"${node.title}" has no places.`);
+            const at = (spot: Data, name: string): number => {
+                const value = spot[name];
+                return typeof value === 'number' && value >= 0 && value <= 100 ? value
+                    : refuse(`"${node.title}" has a place outside its image.`);
+            };
+            const alt = string(data, 'alt');
+            if (!alt.trim()) refuse(`"${node.title}" needs alternative text.`);
+            return {
+                kind: 'hotspots', alt, caption: string(data, 'caption'), asset: media('image/'),
+                sections: sections.map(s => ({
+                    title: string(s ?? {}, 'title'), body: string(s ?? {}, 'body'), x: at(s ?? {}, 'x'), y: at(s ?? {}, 'y'),
+                })),
             };
         }
         case 'org.enlight.image': {

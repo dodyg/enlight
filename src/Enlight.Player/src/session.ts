@@ -136,7 +136,7 @@ export class Session {
                 const open = data.open !== true;
                 this.#modules.set(activityId, { open });
                 if (open && a.trigger === 'open') this.#complete(a);
-            } else if (a.module.kind === 'accordion' && section >= 0 && section < a.module.sections.length) {
+            } else if ((a.module.kind === 'accordion' || a.module.kind === 'hotspots') && section >= 0 && section < a.module.sections.length) {
                 const open = Array.isArray(data.open) ? data.open : [];
                 const next = open.includes(section) ? open.filter(i => i !== section) : [...open, section];
                 const seen = [...new Set([...data.seen ?? [], ...next])];
@@ -296,7 +296,7 @@ export class Session {
                 if (kept.component) this.#modules.set(activityId, { component: kept.component });
             } else if (activity.module.kind === 'text' || activity.module.kind === 'formatted') {
                 this.#modules.set(activityId, { open: kept.open === true });
-            } else if (activity.module.kind === 'accordion') {
+            } else if (activity.module.kind === 'accordion' || activity.module.kind === 'hotspots') {
                 const count = activity.module.sections.length;
                 const sections = (list: unknown) => Array.isArray(list)
                     ? list.filter((i): i is number => Number.isInteger(i) && i >= 0 && i < count) : [];

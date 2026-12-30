@@ -68,6 +68,17 @@ internal sealed partial class Desk
         return InsertComponent(selected, title, new(module, 1, false, "view", payload), [asset]);
     }
 
+    /// <summary>An image with one marked place in its middle, after the selection.</summary>
+    public Edited InsertHotspots(Guid asset, Guid selected, string name)
+    {
+        if (FindAsset(asset) is not { } file || ModuleFor(file.MediaType) != LearnerContract.ImageModule)
+            return Edited.Refused("Choose an image file.");
+        var title = UsableTitle(name) ? name.Trim() : "Image hotspots";
+        var data = new HotspotData(title, "", [new("First place", "", 50, 50)]);
+        return InsertComponent(selected, title, new(LearnerContract.HotspotsModule, 1, false, "view",
+            JsonSerializer.SerializeToUtf8Bytes(data, LessonJson.Default.HotspotData)), [asset]);
+    }
+
     /// <summary>
     /// Adds the lessons of a Markdown import after the course's own, as one change that one undo takes back.
     /// Every image is checked before anything is added; the files stay in the library after an undo.

@@ -15,6 +15,7 @@ namespace Enlight.Application;
 [JsonSerializable(typeof(AccordionData))]
 [JsonSerializable(typeof(ImageData))]
 [JsonSerializable(typeof(MediaData))]
+[JsonSerializable(typeof(HotspotData))]
 internal sealed partial class LessonData : JsonSerializerContext;
 
 /// <summary>
@@ -79,6 +80,7 @@ public static class LearnerProjection
         (LearnerContract.QuizModule or LearnerContract.MultipleResponseModule, 1) =>
             Keep(activity.Payload, LessonData.Default.QuestionData),
         (LearnerContract.AccordionModule, 1) => Keep(activity.Payload, LessonData.Default.AccordionData),
+        (LearnerContract.HotspotsModule, 1) => Keep(activity.Payload, LessonData.Default.HotspotData),
         (LearnerContract.ImageModule, 1) => Keep(activity.Payload, LessonData.Default.ImageData),
         (LearnerContract.AudioModule or LearnerContract.VideoModule, 1) =>
             Keep(activity.Payload, LessonData.Default.MediaData),
