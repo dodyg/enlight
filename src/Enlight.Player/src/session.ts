@@ -122,7 +122,7 @@ export class Session {
     toggle(activityId: string, section: number) {
         this.#interact(activityId, a => {
             const data = this.#modules.get(activityId) ?? {};
-            if (a.module.kind === 'text' && a.module.summary && section === 0) {
+            if ((a.module.kind === 'text' || a.module.kind === 'formatted') && a.module.summary && section === 0) {
                 const open = data.open !== true;
                 this.#modules.set(activityId, { open });
                 if (open && a.trigger === 'open') this.#complete(a);
@@ -262,7 +262,7 @@ export class Session {
                 if (kept.submitted === true && this.#answers.has(activityId)) this.#modules.set(activityId, { submitted: true });
             } else if (activity.module.kind === 'component') {
                 if (kept.component) this.#modules.set(activityId, { component: kept.component });
-            } else if (activity.module.kind === 'text') {
+            } else if (activity.module.kind === 'text' || activity.module.kind === 'formatted') {
                 this.#modules.set(activityId, { open: kept.open === true });
             } else if (activity.module.kind === 'accordion') {
                 const count = activity.module.sections.length;

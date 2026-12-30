@@ -1,6 +1,7 @@
 // What the contract's reader leaves to the player: module data, references and rules that must hold before a
 // learner starts. A course that breaks one is refused whole, so a required activity is never silently dropped.
 import type { Data, LearnerCourse } from './contract.js';
+import { readMarkdown, type MarkdownNode } from './markdown.js';
 
 export class CourseError extends Error {
     override name = 'CourseError';
@@ -13,6 +14,8 @@ export type Trigger = 'view' | 'acknowledge' | 'open' | 'ended' | 'submit' | 'co
 export type Section = { title: string; body: string };
 export type Module =
     | { kind: 'text'; text: string; summary: string; detail: string }
+    /** Text written in Markdown, as content to draw. */
+    | { kind: 'formatted'; summary: string; body: MarkdownNode[]; detail: MarkdownNode[] }
     | { kind: 'accordion'; sections: Section[] }
     | { kind: 'image'; alt: string; decorative: boolean; caption: string; asset: CourseAsset }
     | { kind: 'audio' | 'video'; caption: string; transcript: string; asset: CourseAsset; captions: CourseAsset | null }
@@ -44,6 +47,7 @@ export type Course = {
 
 const triggers: Record<Module['kind'], readonly Trigger[]> = {
     text: ['view', 'acknowledge', 'open'],
+    formatted: ['view', 'acknowledge', 'open'],
     accordion: ['view', 'acknowledge', 'open'],
     image: ['view', 'acknowledge'],
     audio: ['view', 'acknowledge', 'ended'],
@@ -60,13 +64,19 @@ const string = (data: Data, name: string): string =>
 
 function readModule(node: CourseNode, assets: Map<string, CourseAsset>, components: Pick<ReadonlySet<string>, 'has'>): Module {
     const { moduleId, schemaVersion, data } = node.activity!;
-    if (schemaVersion !== 1) refuse(`"${node.title}" uses a newer version of ${moduleId}.`);
+    const formatted = moduleId === 'org.enlight.text' && schemaVersion === 2;
+    if (schemaVersion !== 1 && !formatted) refuse(`"${node.title}" uses a newer version of ${moduleId}.`);
     const owned = node.assetIds.map(id => assets.get(id) ?? refuse(`"${node.title}" names a missing file.`));
     const media = (type: string) => owned.find(a => a.mediaType.startsWith(type))
         ?? refuse(`"${node.title}" has no ${type.slice(0, -1)} file.`);
     switch (moduleId) {
-        case 'org.enlight.text':
-            return { kind: 'text', text: string(data, 'text'), summary: string(data, 'summary'), detail: string(data, 'detail') };
+        case 'org.enlight.text': {
+            if (!formatted)
+                return { kind: 'text', text: string(data, 'text'), summary: string(data, 'summary'), detail: string(data, 'detail') };
+            const content = (name: string) =>
+                readMarkdown(data[name]) ?? refuse(`"${node.title}" has content that this player cannot draw.`);
+            return { kind: 'formatted', summary: string(data, 'summary'), body: content('body'), detail: content('detail') };
+        }
         case 'org.enlight.accordion': {
             const sections = data['sections'];
             if (!Array.isArray(sections) || !sections.length) refuse(`"${node.title}" has no sections.`);
@@ -146,7 +156,7 @@ export function loadCourse(source: LearnerCourse, components: Pick<ReadonlySet<s
                 const trigger = node.activity.trigger as Trigger;
                 if (!triggers[module.kind].includes(trigger))
                     refuse(`"${node.title}" cannot be completed by "${trigger}".`);
-                if (module.kind === 'text' && trigger === 'open' && !module.summary) refuse(`"${node.title}" has nothing to open.`);
+                if ((module.kind === 'text' || module.kind === 'formatted') && trigger === 'open' && !module.summary) refuse(`"${node.title}" has nothing to open.`);
                 activities.push({
                     id: node.id, node, pageId: page, required: node.activity.required, trigger,
                     graded: questionIds.includes(node.id), module,

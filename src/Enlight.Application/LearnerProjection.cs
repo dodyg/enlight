@@ -9,6 +9,8 @@ namespace Enlight.Application;
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     RespectRequiredConstructorParameters = true, RespectNullableAnnotations = true)]
 [JsonSerializable(typeof(TextData))]
+[JsonSerializable(typeof(MarkdownTextData))]
+[JsonSerializable(typeof(FormattedTextData))]
 [JsonSerializable(typeof(QuestionData))]
 [JsonSerializable(typeof(AccordionData))]
 [JsonSerializable(typeof(ImageData))]
@@ -51,7 +53,9 @@ public static class LearnerProjection
     /// <summary>Why another module's activity cannot be delivered, or null. The player's own are not judged.</summary>
     public static string? Problem(CourseNode node, IReadOnlyList<LearnerModule>? modules)
     {
-        if (node.Activity is not { } activity || LearnerContract.IsBuiltIn(activity.ModuleId)) return null;
+        if (node.Activity is not { } activity) return null;
+        // The player draws its own, but text may be in a dialect this build cannot read.
+        if (LearnerContract.IsBuiltIn(activity.ModuleId) && activity.ModuleId != LearnerContract.TextModule) return null;
         try
         {
             Data(node, activity, modules);
@@ -68,6 +72,7 @@ public static class LearnerProjection
         (activity.ModuleId, activity.SchemaVersion) switch
     {
         (LearnerContract.TextModule, 1) => Keep(activity.Payload, LessonData.Default.TextData),
+        (LearnerContract.TextModule, MarkdownTextData.Schema) => Formatted(node, activity.Payload),
         (LearnerContract.QuizModule or LearnerContract.MultipleResponseModule, 1) =>
             Keep(activity.Payload, LessonData.Default.QuestionData),
         (LearnerContract.AccordionModule, 1) => Keep(activity.Payload, LessonData.Default.AccordionData),
@@ -77,6 +82,26 @@ public static class LearnerProjection
         _ => Declared(node, activity, modules?.FirstOrDefault(m =>
                 m.ModuleId == activity.ModuleId && m.SchemaVersion == activity.SchemaVersion)),
     };
+
+    // The source stays with the author. The learner receives what it means.
+    private static JsonElement Formatted(CourseNode node, byte[] payload)
+    {
+        var source = JsonSerializer.Deserialize(payload, LessonData.Default.MarkdownTextData)
+            ?? throw new InvalidDataException("An activity payload is empty.");
+        if (source.Dialect != MarkdownTextData.Current)
+            throw new InvalidDataException(
+                $"“{node.Title}” is written in {source.Dialect}, which this version cannot read.");
+        MarkdownNode[] Read(string text)
+        {
+            var read = EnlightMarkdown.Parse(text);
+            return read.Diagnostics.FirstOrDefault(d => d.Blocks) is { } problem
+                ? throw new InvalidDataException($"“{node.Title}”, line {problem.Line}: {problem.Message}")
+                : read.Nodes;
+        }
+        return JsonSerializer.SerializeToElement(
+            new FormattedTextData(source.Summary, Read(source.Text), Read(source.Detail)),
+            LessonData.Default.FormattedTextData);
+    }
 
     // Only the declared properties are written, each in its declared type. Whatever else the payload holds stays.
     private static JsonElement Declared(CourseNode node, Activity activity, LearnerModule? module)

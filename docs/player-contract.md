@@ -35,6 +35,7 @@ Bundled activity data, schema 1:
 | Module | `data` |
 | --- | --- |
 | `org.enlight.text` | `text`, `summary`, `detail` |
+| `org.enlight.text`, schema 2 | `summary`, `body[]`, `detail[]`. Each item is a content node (`type`, `text`, `href`, `level`, `checked`, `children`) of [Markdown](markdown.md), never markup or source. A player refuses a node type it does not know and a link that is not web or mail. |
 | `org.enlight.quiz` | `question`, `choices[]`, `correct[]` (exactly one choice position), optional `feedbackCorrect`, `feedbackIncorrect` |
 | `org.enlight.multiple-response` | `question`, `choices[]`, `correct[]` (one or more choice positions), optional `feedbackCorrect`, `feedbackIncorrect` |
 | `org.enlight.accordion` | `sections[]` of `title`, `body` |

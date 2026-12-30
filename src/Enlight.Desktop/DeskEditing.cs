@@ -78,7 +78,8 @@ internal sealed partial class Desk
             switch (node.Activity?.ModuleId)
             {
                 case Templates.TextModule
-                    when JsonSerializer.Deserialize(node.Activity.Payload, LessonJson.Default.LessonText) is { } text:
+                    when JsonSerializer.Deserialize(node.Activity.Payload, LessonJson.Default.LessonText) is { } text
+                        && Readable(node.Activity, text):
                     return fields with { Text = text.Text, Summary = text.Summary, Detail = text.Detail };
                 case Templates.QuizModule or LearnerContract.MultipleResponseModule
                     when JsonSerializer.Deserialize(node.Activity.Payload, LessonJson.Default.QuizQuestion) is { } quiz:
@@ -103,6 +104,9 @@ internal sealed partial class Desk
         return fields;
     }
 
+    private static bool Readable(Activity activity, LessonText text) => activity.SchemaVersion == 1
+        || activity.SchemaVersion == MarkdownTextData.Schema && text.Dialect == MarkdownTextData.Current;
+
     /// <summary>The node with the fields written into it, or what has to be corrected first.</summary>
     public static (CourseNode? Node, string? Problem) Compose(CourseNode node, Fields fields)
     {
@@ -112,7 +116,10 @@ internal sealed partial class Desk
         switch (node.Activity?.ModuleId)
         {
             case Templates.TextModule:
-                var text = new LessonText(fields.Text, fields.Summary.Trim(), fields.Detail);
+                // Text in a form this version cannot read is kept as it is. Only its title changes.
+                if (JsonSerializer.Deserialize(node.Activity.Payload, LessonJson.Default.LessonText) is not { } held
+                    || !Readable(node.Activity, held)) return (node, null);
+                var text = held with { Text = fields.Text, Summary = fields.Summary.Trim(), Detail = fields.Detail };
                 return (node with { Activity = node.Activity with
                     { Payload = JsonSerializer.SerializeToUtf8Bytes(text, LessonJson.Default.LessonText) } }, null);
             case Templates.QuizModule or LearnerContract.MultipleResponseModule:
@@ -173,8 +180,7 @@ internal sealed partial class Desk
             return node;
         }
         CourseNode Text(Guid block, int position) => Add(block, NodeKind.Component, "Text", position,
-            new(Templates.TextModule, 1, false, "view",
-                JsonSerializer.SerializeToUtf8Bytes(new LessonText("New text", "", ""), LessonJson.Default.LessonText)));
+            Templates.Text("New text"));
         CourseNode Block(Guid article, int position)
         {
             var block = Add(article, NodeKind.Block, "New block", position);

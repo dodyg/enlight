@@ -91,3 +91,4 @@ src/Larik.Desktop/HelpTopics.cs | 5e0047084839b57183a1619cd9634987ad523cfa | U01
 src/Larik.Desktop/Look.cs | ecb4e0692c423b58b0cba02da765a731e32d842a | Desktop · selected SVG paths, icon cache, theme scope and recent-item row adapted in Studio.cs and Workspace.cs. Kit.Search adapted for Escape handling in HelpView.cs
 
 U02 took no further Larik source. It builds on the C04 asset import already recorded above. Larik's review templates and format bar solve different problems (review checklists, and rich-text spans in a document model Enlight does not have).
+src/Larik.Markdown/Parser.cs | 81b12c7370f75bba7cd390d42b80bcd4e1a1a2a6 | MD01 · From local commit 5177bf5: parser configuration and source locations only, in Enlight.Application/Markdown.cs. Manuscript directives, citations and YAML left out. D01 checks.

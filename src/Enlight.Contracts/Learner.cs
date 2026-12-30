@@ -51,6 +51,40 @@ public sealed record LearnerModule(
     string[] Triggers, int MaxStateCharacters, IReadOnlyDictionary<string, string> Fields, byte[] Code);
 
 public sealed record TextData(string Text, string Summary, string Detail);
+
+/// <summary>
+/// The author payload of a text component from schema 2: Markdown source in a named dialect. The learner never
+/// receives the source, only <see cref="FormattedTextData"/>.
+/// </summary>
+public sealed record MarkdownTextData(string Dialect, string Text, string Summary, string Detail)
+{
+    public const int Schema = 2;
+    public const string Current = "enlight-markdown-v1";
+}
+
+/// <summary>What the player receives for a schema 2 text component: content it draws, never markup.</summary>
+public sealed record FormattedTextData(string Summary, MarkdownNode[] Body, MarkdownNode[] Detail);
+
+/// <summary>
+/// One part of formatted text. Blocks: p, heading, quote, callout, ul, ol, li, hr, code, table, row, th, td,
+/// dl, dt, dd, footnotes, footnote. Inline: text, br, em, strong, del, codeSpan, link, courseLink, footnoteRef.
+/// </summary>
+public sealed record MarkdownNode(string Type)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Text { get; init; }
+    /// <summary>A web or mail address of a link, or the ID a course link leads to.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Href { get; init; }
+    /// <summary>A heading's level, a list's first number or a footnote's number.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Level { get; init; }
+    /// <summary>Only for a task list item.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Checked { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MarkdownNode[]? Children { get; init; }
+}
 /// <summary>The feedback is what the author adds under "Correct." or "Not correct.", and may be left out.</summary>
 public sealed record QuestionData(string Question, string[] Choices, int[] Correct)
 {

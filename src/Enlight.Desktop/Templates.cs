@@ -2,7 +2,12 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Enlight.Contracts;
 
-internal sealed record LessonText(string Text, string Summary, string Detail);
+internal sealed record LessonText(string Text, string Summary, string Detail)
+{
+    /// <summary>Null for schema 1 text, which is not Markdown.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Dialect { get; init; }
+}
 internal sealed record QuizQuestion(string Question, string[] Choices, int[] Correct)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -54,14 +59,19 @@ internal static class Templates
         return new(new Course(course, 0, title), nodes.ToArray(), [], new Assessment([quiz.Id], 80, 3));
     }
 
+    /// <summary>A new text component, written in Markdown.</summary>
+    public static Activity Text(string text, string summary = "", string detail = "") =>
+        new(TextModule, MarkdownTextData.Schema, false, "view", JsonSerializer.SerializeToUtf8Bytes(
+            new LessonText(text, summary, detail) { Dialect = MarkdownTextData.Current },
+            LessonJson.Default.LessonText));
+
     private static Guid Page(List<CourseNode> nodes, Guid course, string title, LessonText text)
     {
         var page = new CourseNode(Guid.NewGuid(), course, NodeKind.Page, title, 0, [], [], [], null);
         var article = new CourseNode(Guid.NewGuid(), page.Id, NodeKind.Article, title, 0, [], [], [], null);
         var block = new CourseNode(Guid.NewGuid(), article.Id, NodeKind.Block, title, 0, [], [], [], null);
         nodes.AddRange([page, article, block, new CourseNode(Guid.NewGuid(), block.Id, NodeKind.Component, "Text",
-            0, [], [], [], new Activity(TextModule, 1, false, "view",
-                JsonSerializer.SerializeToUtf8Bytes(text, LessonJson.Default.LessonText)))]);
+            0, [], [], [], Text(text.Text, text.Summary, text.Detail))]);
         return block.Id;
     }
 }

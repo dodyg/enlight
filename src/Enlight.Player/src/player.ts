@@ -2,7 +2,8 @@
 // survive every change. Author text is only ever set as text.
 import type { Components } from './components.js';
 import type { LearnerCourse, LearnerEvent, SessionState } from './contract.js';
-import { loadCourse, type Activity, type CourseAsset, type CourseNode, type Section } from './course.js';
+import { drawMarkdown, type MarkdownNode } from './markdown.js';
+import { loadCourse, type Activity, type CourseAsset, type CourseNode } from './course.js';
 import { Session } from './session.js';
 
 export type Theme = {
@@ -234,12 +235,21 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
         const box = element('div', {
             class: `enl-component enl-${module.kind}`, id: domId(id), tabindex: '-1', 'data-node': id,
         }, element(heading, { dir: 'auto' }, node.title));
+        const formatted = (nodes: MarkdownNode[], part: number) => drawMarkdown(nodes, {
+            heading: heading === 'h3' ? 4 : 5, prefix: domId(`${id}-${part}`), courseLink,
+        });
 
         switch (module.kind) {
             case 'text':
                 box.append(...prose(module.text), ...assetImages(activity));
                 if (module.summary)
                     box.append(disclosure(activity, 0, { title: module.summary, body: module.detail },
+                        () => session.data(id).open === true));
+                break;
+            case 'formatted':
+                box.append(...formatted(module.body, 0), ...assetImages(activity));
+                if (module.summary)
+                    box.append(disclosure(activity, 0, { title: module.summary, body: formatted(module.detail, 1) },
                         () => session.data(id).open === true));
                 break;
             case 'accordion':
@@ -287,9 +297,20 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
         .filter(a => a.mediaType.startsWith('image/'))
         .map(a => element('img', { src: url(a), alt: '' }));
 
-    function disclosure(activity: Activity, index: number, section: Section, isOpen: () => boolean) {
+    // A link written in the text to another lesson. It follows the same locks as the menu.
+    function courseLink(target: string, label: (Node | string)[]): Node | null {
+        if (!course.pages.some(p => p.id.toLowerCase() === target)) return null;
+        const page = course.pages.find(p => p.id.toLowerCase() === target)!.id;
+        const link = element('button', { type: 'button', class: 'enl-course-link', click: () => go(page) }, ...label);
+        updates.push(() => { link.disabled = !session.unlocked(page); });
+        return link;
+    }
+
+    function disclosure(activity: Activity, index: number, section: { title: string; body: string | Node[] },
+        isOpen: () => boolean) {
         const panelId = domId(`${activity.id}-${index}`);
-        const panel = element('div', { id: panelId, class: 'enl-panel' }, ...prose(section.body));
+        const panel = element('div', { id: panelId, class: 'enl-panel' },
+            ...typeof section.body === 'string' ? prose(section.body) : section.body);
         const header = element('button', {
             type: 'button', class: 'enl-disclosure', 'aria-controls': panelId, dir: 'auto',
             click: () => session.toggle(activity.id, index),

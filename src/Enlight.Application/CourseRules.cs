@@ -41,6 +41,9 @@ public static class CourseRules
             try
             {
                 if (IsQuestion(activity.ModuleId)) Question(node, activity, found);
+                else if (activity.ModuleId == LearnerContract.TextModule
+                    && activity.SchemaVersion == MarkdownTextData.Schema && Formatted(course, node, activity, found))
+                    continue;
                 else if (activity.ModuleId == LearnerContract.TextModule && activity.Trigger == "open"
                     && JsonSerializer.Deserialize(activity.Payload, LessonData.Default.TextData) is { Summary: "" })
                     found.Add(new(node.Id, $"“{node.Title}” completes on opening, but has nothing to open."));
@@ -69,6 +72,27 @@ public static class CourseRules
             if (!Unlocked(index, required, node.Id, beforeSubmit))
                 found.Add(new(node.Id, $"Graded question “{node.Title}” waits for the assessment itself."));
         return [.. found];
+    }
+
+    // What would be refused or lead nowhere. True when nothing more can be said of the text.
+    private static bool Formatted(CourseContent course, CourseNode node, Activity activity, List<CourseFinding> found)
+    {
+        var data = JsonSerializer.Deserialize(activity.Payload, LessonData.Default.MarkdownTextData)!;
+        if (data.Dialect != MarkdownTextData.Current)
+        {
+            found.Add(new(node.Id, $"“{node.Title}” is written in {data.Dialect}, which this version cannot read."));
+            return true;
+        }
+        var pages = course.Nodes.Where(n => n.Kind == NodeKind.Page).Select(n => n.Id.ToString("D")).ToHashSet();
+        foreach (var text in new[] { data.Text, data.Detail })
+        {
+            var read = EnlightMarkdown.Parse(text);
+            foreach (var problem in read.Diagnostics.Where(d => d.Blocks))
+                found.Add(new(node.Id, $"“{node.Title}”, line {problem.Line}: {problem.Message}"));
+            foreach (var target in EnlightMarkdown.CourseLinks(read.Nodes).Where(t => !pages.Contains(t)))
+                found.Add(new(node.Id, $"“{node.Title}” links to a lesson that is not in the course ({target})."));
+        }
+        return false;
     }
 
     private static void Question(CourseNode node, Activity activity, List<CourseFinding> found)
