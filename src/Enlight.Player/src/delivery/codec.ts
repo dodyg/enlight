@@ -11,6 +11,17 @@ const uuid = (h: string) => `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16
 const mask = (positions: readonly number[]) => positions.reduce((bits, at) => bits + 2 ** at, 0);
 const positions = (bits: number) => Array.from({ length: 30 }, (_, at) => at).filter(at => Math.floor(bits / 2 ** at) % 2 === 1);
 
+// Choice positions in order fit a mask. Typed text is kept as text, and anything else as the numbers.
+function packed(selected: readonly number[]): number | string | readonly number[] {
+    if (selected.every((at, i) => at >= 0 && at < 30 && at > (selected[i - 1] ?? -1))) return mask(selected);
+    return selected.every(at => at >= 0) && selected.some(at => at >= 32) ? String.fromCodePoint(...selected) : selected;
+}
+
+function unpacked(kept: unknown): number[] {
+    if (typeof kept === 'string') return [...kept].map(c => c.codePointAt(0)!);
+    return Array.isArray(kept) ? kept as number[] : positions(kept as number);
+}
+
 export function encode(state: SessionState): string {
     const done = new Set(state.completedActivities);
     const answers = new Map(state.responses.map(r => [r.activityId, r.selected]));
@@ -18,7 +29,7 @@ export function encode(state: SessionState): string {
     const entries = [...new Set([...done, ...answers.keys(), ...kept.keys()])].map(id => {
         const data = kept.get(id) ?? {};
         const entry: (string | number | object)[] = [
-            short(id), done.has(id) ? 1 : 0, mask(answers.get(id) ?? []), data.submitted ? 1 : 0,
+            short(id), done.has(id) ? 1 : 0, packed(answers.get(id) ?? []), data.submitted ? 1 : 0,
             data.open === true ? 1 : Array.isArray(data.open) ? mask(data.open) : 0, mask(data.seen ?? []),
             data.component ?? 0,
         ];
@@ -51,12 +62,12 @@ export function decode(text: string, course: LearnerCourse): SessionState {
     const at = nodes.get(page);
     if (at) state.bookmark = { pageId: at.id, nodeId: nodes.get(node)?.id ?? null };
     for (const [name, done = 0, selected = 0, submitted = 0, open = 0, seen = 0, component = 0] of
-        entries as [string, number?, number?, number?, number?, number?, unknown?][]) {
+        entries as [string, number?, unknown?, number?, number?, number?, unknown?][]) {
         const found = nodes.get(name);
         if (!found?.activity) continue;
         const { moduleId, schemaVersion } = found.activity;
         if (done) state.completedActivities.push(found.id);
-        if (selected) state.responses.push({ activityId: found.id, selected: positions(selected) });
+        if (selected) state.responses.push({ activityId: found.id, selected: unpacked(selected) });
         // Another module's own state, which only its code reads.
         if (component && typeof component === 'object') {
             state.moduleStates.push({ activityId: found.id, schemaVersion, data: { component } });

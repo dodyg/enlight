@@ -12,6 +12,8 @@ namespace Enlight.Application;
 [JsonSerializable(typeof(MarkdownTextData))]
 [JsonSerializable(typeof(FormattedTextData))]
 [JsonSerializable(typeof(QuestionData))]
+[JsonSerializable(typeof(ExerciseSource))]
+[JsonSerializable(typeof(ExerciseData))]
 [JsonSerializable(typeof(AccordionData))]
 [JsonSerializable(typeof(ImageData))]
 [JsonSerializable(typeof(MediaData))]
@@ -81,6 +83,8 @@ public static class LearnerProjection
         (LearnerContract.QuizModule or LearnerContract.MultipleResponseModule, 1) =>
             Keep(activity.Payload, LessonData.Default.QuestionData),
         (LearnerContract.AccordionModule or LearnerContract.TabsModule or LearnerContract.FlashcardsModule, 1) => Keep(activity.Payload, LessonData.Default.AccordionData),
+        (var exercise, 1) when LearnerContract.IsExercise(exercise) || exercise == LearnerContract.SurveyModule =>
+            Exercise(node, exercise, activity.Payload),
         (LearnerContract.HotspotsModule, 1) => Keep(activity.Payload, LessonData.Default.HotspotData),
         (LearnerContract.InteractiveVideoModule, 1) => Keep(activity.Payload, LessonData.Default.InteractiveVideoData),
         (LearnerContract.ImageModule, 1) => Keep(activity.Payload, LessonData.Default.ImageData),
@@ -89,6 +93,15 @@ public static class LearnerProjection
         _ => Declared(node, activity, modules?.FirstOrDefault(m =>
                 m.ModuleId == activity.ModuleId && m.SchemaVersion == activity.SchemaVersion)),
     };
+
+    private static JsonElement Exercise(CourseNode node, string module, byte[] payload)
+    {
+        var source = JsonSerializer.Deserialize(payload, LessonData.Default.ExerciseSource)
+            ?? throw new InvalidDataException("An activity payload is empty.");
+        var (data, problem) = ExerciseSources.Read(module, source);
+        return data is null ? throw new InvalidDataException($"“{node.Title}”: {problem}")
+            : JsonSerializer.SerializeToElement(data, LessonData.Default.ExerciseData);
+    }
 
     // The source stays with the author. The learner receives what it means.
     private static JsonElement Formatted(CourseNode node, byte[] payload)

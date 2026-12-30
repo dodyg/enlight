@@ -385,6 +385,7 @@ internal sealed partial class Workspace
             LearnerContract.AccordionModule => Icon.Rows,
             LearnerContract.TabsModule => Icon.Folder,
             LearnerContract.FlashcardsModule => Icon.Shelf,
+            var exercise when ExerciseTypes.Is(exercise) => Icon.Question,
             _ => Icon.Blocks,
         },
     };
@@ -496,6 +497,7 @@ internal sealed partial class Workspace
                 LearnerContract.AccordionModule => "Accordion",
                 LearnerContract.TabsModule => "Tabs",
                 LearnerContract.FlashcardsModule => "Flashcards",
+                var exercise when ExerciseTypes.Is(exercise) => ExerciseTypes.Name(exercise!),
                 LearnerContract.HotspotsModule => "Image hotspots",
                 LearnerContract.InteractiveVideoModule => "Interactive video",
                 { } module => ModuleOf(node)?.Name ?? module,
@@ -554,6 +556,10 @@ internal sealed partial class Workspace
                         text => fields with { FeedbackCorrect = text }));
                     properties.Add(Area("Feedback when not correct (optional)", fields.FeedbackIncorrect,
                         text => fields with { FeedbackIncorrect = text }));
+                    break;
+                case var exercise when ExerciseTypes.Is(exercise):
+                    ExerciseFields(column, properties, node, (label, value, with) => Area(label, value, with));
+                    if (exercise == LearnerContract.PinModule) ImageFields(column, desk, node);
                     break;
                 case LearnerContract.AccordionModule:
                     SectionFields(column, node);
@@ -696,7 +702,7 @@ internal sealed partial class Workspace
             && id is DesktopModules.Image or DesktopModules.Audio or DesktopModules.Video or DesktopModules.Hotspots
             or DesktopModules.InteractiveVideo
             or DesktopModules.Tabs
-            or DesktopModules.Flashcards;
+            or DesktopModules.Flashcards || id.StartsWith(DesktopModules.Questions, StringComparison.Ordinal);
         return new MenuButton("Add content",
             [.. insertions.Select(i => (i.Id, i.Label, i.Run)).Concat(media.Select(m => (m.Id, m.Title, (Action)m.Execute)))
                 .Select(i => new Goo.Widgets.MenuItem(i.Item1, i.Item2, i.Item3, ""))],
@@ -895,6 +901,12 @@ internal sealed partial class Workspace
             case DesktopModules.References: AddPictureToText(); break;
             case DesktopModules.Timing: Narrate(); break;
             case DesktopModules.InteractiveVideo: InsertInteractiveVideo(); break;
+            case DesktopModules.Questions + ".truefalse": Act(d => d.InsertTrueFalse(selected)); break;
+            case var question when question.StartsWith(DesktopModules.Questions + ".", StringComparison.Ordinal):
+                var type = question[(DesktopModules.Questions.Length + 1)..];
+                if (type == LearnerContract.PinModule) InsertImageQuestion();
+                else Act(d => d.InsertExercise(selected, type));
+                break;
             case DesktopModules.Flashcards:
                 Act(d => d.InsertParts(selected, LearnerContract.FlashcardsModule, "Flashcards", new AccordionSection("Front", "Back")));
                 break;

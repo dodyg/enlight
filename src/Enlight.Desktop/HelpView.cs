@@ -21,6 +21,7 @@ internal sealed partial class Workspace
         Templates.TextModule or LearnerContract.AccordionModule => "text",
         LearnerContract.TabsModule => "tabs",
         LearnerContract.FlashcardsModule => "flashcards",
+        var exercise when ExerciseTypes.Is(exercise) => "question-types",
         LearnerContract.HotspotsModule => "hotspots",
         LearnerContract.InteractiveVideoModule => "interactive",
         _ => "editor",

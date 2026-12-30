@@ -106,6 +106,13 @@ internal sealed partial class Desk
                 case LearnerContract.AccordionModule or LearnerContract.TabsModule or LearnerContract.FlashcardsModule
                     when JsonSerializer.Deserialize(node.Activity.Payload, LessonJson.Default.AccordionData) is { } accordion:
                     return fields with { Sections = accordion.Sections };
+                case var exercise when ExerciseTypes.Is(exercise)
+                    && JsonSerializer.Deserialize(node.Activity!.Payload, LessonJson.Default.ExerciseSource) is { } written:
+                    return fields with
+                    {
+                        Question = written.Question, Text = written.Source,
+                        FeedbackCorrect = written.FeedbackCorrect ?? "", FeedbackIncorrect = written.FeedbackIncorrect ?? "",
+                    };
                 case LearnerContract.InteractiveVideoModule
                     when JsonSerializer.Deserialize(node.Activity.Payload, LessonJson.Default.InteractiveVideoData) is { } video:
                     return fields with { Caption = video.Caption, Transcript = video.Transcript, Cues = video.Cues };
@@ -165,6 +172,13 @@ internal sealed partial class Desk
                     return (null, "Give every part a heading.");
                 return (node with { Activity = node.Activity with { Payload = JsonSerializer.SerializeToUtf8Bytes(
                     new AccordionData(sections), LessonJson.Default.AccordionData) } }, null);
+            case var exercise when ExerciseTypes.Is(exercise):
+                static string? Kept(string text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+                var source = new ExerciseSource(fields.Question, fields.Text.ReplaceLineEndings("\n"))
+                    { FeedbackCorrect = Kept(fields.FeedbackCorrect), FeedbackIncorrect = Kept(fields.FeedbackIncorrect) };
+                if (ExerciseSources.Read(exercise!, source).Problem is { } wrong) return (null, wrong);
+                return (node with { Activity = node.Activity! with
+                    { Payload = JsonSerializer.SerializeToUtf8Bytes(source, LessonJson.Default.ExerciseSource) } }, null);
             case LearnerContract.InteractiveVideoModule:
                 var cues = fields.Cues ?? [];
                 if (cues.Length > 30) return (null, "A video has up to 30 stops.");

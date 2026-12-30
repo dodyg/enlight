@@ -22,8 +22,7 @@ module Engine =
     let private isQuestion (nodes: CourseNode array) id =
         nodes |> Array.exists (fun n ->
             n.Id = id && not (isNull n.Activity)
-            && ((nonNull n.Activity).ModuleId = LearnerContract.QuizModule
-                || (nonNull n.Activity).ModuleId = LearnerContract.MultipleResponseModule))
+            && LearnerContract.IsGradable((nonNull n.Activity).ModuleId))
 
     // Draws take graded questions, each in one bank. A bank may hold fewer than it draws while it is being written.
     let private banked (assessment: Assessment) =

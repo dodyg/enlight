@@ -23,6 +23,7 @@ internal sealed record QuizQuestion(string Question, string[] Choices, int[] Cor
 [JsonSerializable(typeof(MediaData))]
 [JsonSerializable(typeof(AccordionData))]
 [JsonSerializable(typeof(HotspotData))]
+[JsonSerializable(typeof(Enlight.Application.ExerciseSource))]
 [JsonSerializable(typeof(InteractiveVideoData))]
 internal sealed partial class LessonJson : JsonSerializerContext;
 

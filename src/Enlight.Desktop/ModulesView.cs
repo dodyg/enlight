@@ -104,7 +104,7 @@ internal sealed partial class Workspace
     private static readonly (string Group, string[] Ids)[] Groups =
     [
         ("Content", [DesktopModules.Media, DesktopModules.Images, DesktopModules.Timing, DesktopModules.Hotspots, DesktopModules.InteractiveVideo,
-            DesktopModules.Tabs, DesktopModules.Flashcards, DesktopModules.References, DesktopModules.Banks]),
+            DesktopModules.Tabs, DesktopModules.Flashcards, DesktopModules.Questions, DesktopModules.References, DesktopModules.Banks]),
         ("Writing and reuse", [DesktopModules.Markdown, DesktopModules.Search, DesktopModules.Exchange,
             DesktopModules.Templates, DesktopModules.CourseTemplates, DesktopModules.Appearance]),
         ("Checking and history", [DesktopModules.Health, DesktopModules.Review, DesktopModules.Statistics,

@@ -5,6 +5,7 @@ import type { LearnerCourse, LearnerEvent, SessionState } from './contract.js';
 import { drawMarkdown, type MarkdownNode } from './markdown.js';
 import { loadCourse, type Activity, type CourseAsset, type CourseNode, type Cue } from './course.js';
 import { Session } from './session.js';
+import { drawExercise } from './exercise.js';
 
 export type Theme = {
     background?: string; surface?: string; text?: string; muted?: string; accent?: string; accentText?: string;
@@ -310,7 +311,11 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
                 box.append(...interactive(activity));
                 break;
             case 'question':
-                question(activity, box);
+                if (module.form === 'choice') question(activity, box);
+                else updates.push(drawExercise(activity, box, session, { domId, url }));
+                break;
+            case 'survey':
+                updates.push(drawExercise(activity, box, session, { domId, url }));
                 break;
             case 'component':
                 box.append(isolated(activity));
@@ -616,7 +621,7 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
 
     function completionRow(activity: Activity, box: HTMLElement) {
         const { id, trigger, required, graded, module } = activity;
-        if (module.kind === 'question' || !required) return;
+        if (module.kind === 'question' || module.kind === 'survey' || !required) return;
         const hint = {
             view: '', acknowledge: '', completed: module.kind === 'interactive' ? 'Answer the questions in the video to complete this.'
                 : module.kind === 'flashcards' ? 'Turn every card to complete this.' : '', ended: `Play the ${module.kind === 'interactive' ? 'video' : module.kind} to the end to complete this.`,
@@ -676,7 +681,7 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
         const submit = button('Submit answers', () => { session.submit(); status.focus(); }, { class: 'enl-submit' });
         const retry = button('Try again', () => {
             session.retry();
-            (main.querySelector<HTMLElement>('.enl-question input:not(:disabled)') ?? status).focus();
+            (main.querySelector<HTMLElement>('.enl-question :is(input, select, button):not(:disabled)') ?? status).focus();
         }, { class: 'enl-retry' });
         updates.push(() => {
             const a = session.assessment!;

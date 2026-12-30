@@ -130,7 +130,7 @@ public static class CourseSearch
         var own = activity.ModuleId switch
         {
             LearnerContract.TextModule => SearchKind.Text,
-            LearnerContract.QuizModule or LearnerContract.MultipleResponseModule => SearchKind.Questions,
+            var q when LearnerContract.IsGradable(q) => SearchKind.Questions,
             LearnerContract.AccordionModule or LearnerContract.HotspotsModule
                 or LearnerContract.TabsModule or LearnerContract.FlashcardsModule => SearchKind.Sections,
             LearnerContract.ImageModule or LearnerContract.AudioModule or LearnerContract.VideoModule

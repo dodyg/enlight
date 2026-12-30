@@ -1,5 +1,9 @@
 {
   "tests": [
+    "Enlight.Tests.ASMT02.PlayerTests.Every_type_is_answered_graded_and_resumed_from_the_saved_text",
+    "Enlight.Tests.ASMT02.SourceTests.Each_type_reads_its_example_and_refuses_what_is_wrong",
+    "Enlight.Tests.ASMT02.SourceTests.What_the_learner_receives_does_not_show_the_order_of_the_key",
+    "Enlight.Tests.ASMT02.EditorTests.An_inserted_question_can_be_written_graded_and_undone",
     "Enlight.Tests.MEDIA01.ImageTests.An_edit_makes_a_new_file_for_one_component_and_can_be_undone",
     "Enlight.Tests.QA04.InspectionTests.Missing_files_network_addresses_and_oversize_are_named",
     "Enlight.Tests.QA04.InspectionTests.A_file_that_is_no_ZIP_is_reported_not_thrown",

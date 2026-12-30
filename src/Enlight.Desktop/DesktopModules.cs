@@ -23,6 +23,7 @@ internal sealed class DesktopModules : IDisposable
     public const string History = "org.enlight.editor.history";
     public const string Banks = "org.enlight.editor.banks";
     public const string Review = "org.enlight.editor.accessibility";
+    public const string Questions = "org.enlight.editor.questions";
     public const string Images = "org.enlight.editor.images";
     public const string Inspection = "org.enlight.editor.inspection";
     public const string Statistics = "org.enlight.editor.statistics";
@@ -81,6 +82,9 @@ internal sealed class DesktopModules : IDisposable
             Tool(CourseTemplates, "Course templates", (CourseTemplates, "Save course as template")),
             Tool(History, "Version history", (History, "Version history")),
             Tool(Banks, "Question banks", (Banks, "Question banks")),
+            Tool(Questions, "More question types",
+                [(Questions + ".truefalse", "Insert true or false"),
+                    .. ExerciseTypes.All.Select(t => ($"{Questions}.{t.Module}", $"Insert {t.Name.ToLowerInvariant()}"))]),
             Tool(Flashcards, "Flashcards", (Flashcards, "Insert flashcards")),
             Tool(Tabs, "Tabs", (Tabs, "Insert tabs")),
             Tool(Hotspots, "Image hotspots", (Hotspots, "Insert image hotspots…")),

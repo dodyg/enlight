@@ -12,8 +12,7 @@ public sealed record CourseFinding(Guid? Node, string Message);
 /// </summary>
 public static class CourseRules
 {
-    public static bool IsQuestion(string? module) =>
-        module is LearnerContract.QuizModule or LearnerContract.MultipleResponseModule;
+    public static bool IsQuestion(string? module) => module is not null && LearnerContract.IsGradable(module);
 
     /// <summary>The triggers that fit a module, the usual one first. Another module's code also reports its own.</summary>
     public static string[] Triggers(string module) => module switch
@@ -23,7 +22,9 @@ public static class CourseRules
             ["view", "acknowledge", "open"],
         LearnerContract.ImageModule => ["view", "acknowledge"],
         LearnerContract.AudioModule or LearnerContract.VideoModule => ["view", "acknowledge", "ended"],
-        LearnerContract.QuizModule or LearnerContract.MultipleResponseModule => ["submit"],
+        LearnerContract.QuizModule or LearnerContract.MultipleResponseModule or LearnerContract.SurveyModule =>
+            ["submit"],
+        _ when LearnerContract.IsExercise(module) => ["submit"],
         LearnerContract.InteractiveVideoModule => ["view", "acknowledge", "ended", "completed"],
         LearnerContract.FlashcardsModule => ["view", "acknowledge", "completed"],
         _ => ["view", "acknowledge", "completed"],
@@ -44,7 +45,17 @@ public static class CourseRules
                 found.Add(new(node.Id, $"“{node.Title}” cannot be completed by “{activity.Trigger}”."));
             try
             {
-                if (IsQuestion(activity.ModuleId)) Question(node, activity, found);
+                if (LearnerContract.IsExercise(activity.ModuleId) || activity.ModuleId == LearnerContract.SurveyModule)
+                {
+                    var source = JsonSerializer.Deserialize(activity.Payload, LessonData.Default.ExerciseSource)!;
+                    if (ExerciseSources.Read(activity.ModuleId, source).Problem is { } problem)
+                        found.Add(new(node.Id, $"“{node.Title}”: {problem}"));
+                    if (activity.ModuleId == LearnerContract.PinModule
+                        && !course.Assets.Any(a => node.AssetIds.Contains(a.Id)
+                            && a.MediaType.StartsWith("image/", StringComparison.Ordinal)))
+                        found.Add(new(node.Id, $"“{node.Title}” has no image."));
+                }
+                else if (IsQuestion(activity.ModuleId)) Question(node, activity, found);
                 else if (activity.ModuleId == LearnerContract.InteractiveVideoModule) Cues(course, node, activity, found);
                 else if (activity.ModuleId == LearnerContract.TextModule
                     && activity.SchemaVersion == MarkdownTextData.Schema && Formatted(course, node, activity, found))

@@ -31,8 +31,25 @@ export type Module =
     | { kind: 'interactive'; caption: string; transcript: string; asset: CourseAsset; captions: CourseAsset | null; cues: Cue[] }
     /** Another module's activity, drawn by its own code in an isolated frame. */
     | { kind: 'component'; moduleId: string; data: Data }
-    | { kind: 'question'; multiple: boolean; question: string; choices: string[]; correct: number[];
-        feedbackCorrect: string; feedbackIncorrect: string };
+    /** Anything that is answered and can be graded. `form` says how. */
+    | ({ kind: 'question'; form: Form; multiple: boolean; question: string; choices: string[]; correct: number[];
+        feedbackCorrect: string; feedbackIncorrect: string } & Exercise)
+    /** Rated statements. Nothing is right, and nothing is scored. */
+    | { kind: 'survey'; question: string; choices: string[]; options: string[] };
+
+export type Form = 'choice' | 'text' | 'number' | 'blanks' | 'assign' | 'order' | 'pin';
+export type Exercise = {
+    options: string[]; accepted: string[][]; parts: string[]; value: number; tolerance: number; exactCase: boolean;
+    alt: string; places: { title: string; x: number; y: number }[]; asset: CourseAsset | null;
+};
+const noExercise: Exercise = {
+    options: [], accepted: [], parts: [], value: 0, tolerance: 0, exactCase: false, alt: '', places: [], asset: null,
+};
+const forms: Record<string, Form> = {
+    'org.enlight.short-answer': 'text', 'org.enlight.numeric': 'number', 'org.enlight.blanks': 'blanks',
+    'org.enlight.categorize': 'assign', 'org.enlight.matching': 'assign', 'org.enlight.ordering': 'order',
+    'org.enlight.image-question': 'pin',
+};
 
 export type Activity = {
     id: string; node: CourseNode; pageId: string; required: boolean; trigger: Trigger; graded: boolean; module: Module;
@@ -66,6 +83,7 @@ const triggers: Record<Module['kind'], readonly Trigger[]> = {
     audio: ['view', 'acknowledge', 'ended'],
     video: ['view', 'acknowledge', 'ended'],
     question: ['submit'],
+    survey: ['submit'],
     interactive: ['view', 'acknowledge', 'ended', 'completed'],
     component: ['view', 'acknowledge', 'completed'],
 };
@@ -179,7 +197,50 @@ function readModule(node: CourseNode, assets: Map<string, CourseAsset>, componen
                 refuse(`"${node.title}" has an invalid answer key.`);
             const extra = (name: string) => data[name] === undefined ? '' : string(data, name);
             return {
-                kind: 'question', multiple, question: string(data, 'question'), choices, correct,
+                ...noExercise, kind: 'question', form: 'choice', multiple, question: string(data, 'question'), choices, correct,
+                feedbackCorrect: extra('feedbackCorrect'), feedbackIncorrect: extra('feedbackIncorrect'),
+            };
+        }
+        case 'org.enlight.survey':
+        case 'org.enlight.short-answer':
+        case 'org.enlight.numeric':
+        case 'org.enlight.blanks':
+        case 'org.enlight.categorize':
+        case 'org.enlight.matching':
+        case 'org.enlight.ordering':
+        case 'org.enlight.image-question': {
+            const broken = () => refuse(`"${node.title}" has a question that this player cannot show.`);
+            const list = <T>(name: string, fits: (item: unknown) => item is T): T[] => {
+                const value = data[name];
+                return Array.isArray(value) && value.length <= 20 && value.every(fits) ? value : broken();
+            };
+            const text = (x: unknown): x is string => typeof x === 'string';
+            const whole = (x: unknown): x is number => Number.isInteger(x);
+            const choices = list('choices', text), options = list('options', text);
+            if (moduleId === 'org.enlight.survey') {
+                if (!choices.length || options.length < 2) broken();
+                return { kind: 'survey', question: string(data, 'question'), choices, options };
+            }
+            const form = forms[moduleId]!;
+            const correct = list('correct', whole), parts = list('parts', text);
+            const accepted = list('accepted', (x): x is string[] => Array.isArray(x) && x.every(text));
+            const places = list('places', (x): x is { title: string; x: number; y: number } => {
+                const p = x as { title?: unknown; x?: unknown; y?: unknown };
+                return typeof p?.title === 'string' && typeof p.x === 'number' && typeof p.y === 'number';
+            });
+            if (form === 'text' && accepted.length !== 1 || form === 'blanks' && (!accepted.length || parts.length !== accepted.length + 1)
+                || form === 'assign' && (correct.length !== choices.length || !choices.length
+                    || !correct.every(i => i >= 0 && i < options.length))
+                || form === 'order' && (correct.length !== choices.length || choices.length < 2
+                    || new Set(correct).size !== choices.length || !correct.every(i => i >= 0 && i < choices.length))
+                || form === 'pin' && (correct.length !== 1 || !places[correct[0]!])) broken();
+            const number = (name: string) => typeof data[name] === 'number' ? data[name] : broken();
+            const extra = (name: string) => data[name] === undefined ? '' : string(data, name);
+            return {
+                kind: 'question', form, multiple: false, question: string(data, 'question'), choices, options, correct,
+                accepted, parts, places, value: number('value'), tolerance: number('tolerance'),
+                exactCase: data['exactCase'] === true, alt: extra('alt'),
+                asset: form === 'pin' ? media('image/') : null,
                 feedbackCorrect: extra('feedbackCorrect'), feedbackIncorrect: extra('feedbackIncorrect'),
             };
         }
@@ -224,6 +285,7 @@ export function loadCourse(source: LearnerCourse, components: Pick<ReadonlySet<s
                 if (!triggers[module.kind].includes(trigger))
                     refuse(`"${node.title}" cannot be completed by "${trigger}".`);
                 if ((module.kind === 'text' || module.kind === 'formatted') && trigger === 'open' && !module.summary) refuse(`"${node.title}" has nothing to open.`);
+                if (module.kind === 'survey' && questionIds.includes(node.id)) refuse(`"${node.title}" is a survey and cannot be graded.`);
                 activities.push({
                     id: node.id, node, pageId: page, required: node.activity.required, trigger,
                     graded: questionIds.includes(node.id), module,

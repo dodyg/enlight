@@ -175,7 +175,7 @@ internal sealed partial class Desk
     public Edited SetMultiple(Guid component, bool multiple)
     {
         if (!Ready(out var problem)) return Edited.Refused(problem);
-        if (Find(component) is not { Activity: { } activity } node || !CourseRules.IsQuestion(activity.ModuleId)
+        if (Find(component) is not { Activity: { } activity } node || activity.ModuleId is not (Templates.QuizModule or LearnerContract.MultipleResponseModule)
             || JsonSerializer.Deserialize(activity.Payload, LessonJson.Default.QuizQuestion) is not { } quiz)
             return Edited.Refused("Select a question.");
         if (!multiple) quiz = quiz with { Correct = [.. quiz.Correct.Take(1)] };

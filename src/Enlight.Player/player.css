@@ -144,3 +144,16 @@
 .enl-card { border: 2px solid var(--enl-accent); border-radius: 0.75rem; padding: calc(2 * var(--enl-spacing)); text-align: center; min-height: 8rem; }
 .enl-card-front { font-weight: 600; font-size: 1.25rem; }
 .enl-card-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block: 0.5rem; }
+
+/* Questions that are typed, matched, ordered or placed. */
+.enl-player .enl-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; }
+.enl-player .enl-question select, .enl-player .enl-question input[type="text"] { font: inherit; padding: .4rem .5rem; max-width: 100%; }
+.enl-player .enl-passage { line-height: 2.4; white-space: pre-line; }
+.enl-player .enl-passage input { width: 12rem; }
+.enl-player .enl-order li { display: flex; gap: .5rem; align-items: center; margin-block: .35rem; }
+.enl-player .enl-order li > span { flex: 1; }
+.enl-player .enl-order button[aria-disabled="true"] { opacity: .4; }
+.enl-player .enl-map { position: relative; display: inline-block; max-width: 100%; }
+.enl-player .enl-map img { display: block; max-width: 100%; }
+.enl-player .enl-map .enl-spot[aria-pressed="true"] { outline: 3px solid var(--enl-text); }
+.enl-player .enl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

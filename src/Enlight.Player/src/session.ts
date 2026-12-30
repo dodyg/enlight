@@ -212,9 +212,24 @@ export class Session {
         });
     }
 
+    /** Whether everything it asks has an answer. */
+    isAnswered(activityId: string) {
+        const activity = this.course.activity(activityId);
+        return !!activity && answered(activity, this.selected(activityId));
+    }
+
+    /** Sends a survey. Nothing is right or wrong. */
+    respond(activityId: string) {
+        this.#interact(activityId, a => {
+            if (a.module.kind !== 'survey' || !answered(a, this.selected(activityId))) return;
+            this.#modules.set(activityId, { submitted: true });
+            this.#complete(a);
+        });
+    }
+
     select(activityId: string, selected: readonly number[]) {
         this.#interact(activityId, a => {
-            if (a.module.kind !== 'question' || this.isSubmitted(activityId)) return;
+            if (a.module.kind !== 'question' && a.module.kind !== 'survey' || this.isSubmitted(activityId)) return;
             const clean = valid(a, selected);
             if (clean.length) this.#answers.set(activityId, clean); else this.#answers.delete(activityId);
         });
@@ -223,7 +238,7 @@ export class Session {
     /** Practice: checking one question never touches the score. */
     check(activityId: string) {
         this.#interact(activityId, a => {
-            if (a.module.kind !== 'question' || a.graded || !this.#answers.has(activityId)) return;
+            if (a.module.kind !== 'question' || a.graded || !this.isAnswered(activityId)) return;
             this.#modules.set(activityId, { submitted: true });
             this.#complete(a);
         });
@@ -241,22 +256,21 @@ export class Session {
     isCorrect(activityId: string) {
         const module = this.course.activity(activityId)?.module;
         if (module?.kind !== 'question') return false;
-        const selected = this.selected(activityId);
-        return selected.length === module.correct.length && module.correct.every(i => selected.includes(i));
+        return isRight(module, this.selected(activityId));
     }
 
     get assessment() {
         const { questions, course: { source } } = this;
         if (!source.assessment) return null;
         const submitted = questions.every(q => this.isSubmitted(q.id));
-        const answered = questions.filter(q => this.#answers.has(q.id)).length;
+        const done = questions.filter(q => this.isAnswered(q.id)).length;
         const correct = submitted ? questions.filter(q => this.isCorrect(q.id)).length : 0;
         const remaining = Math.max(0, source.assessment.maxSubmissions - this.#state.submissions);
         return {
-            total: questions.length, answered, submitted, correct,
+            total: questions.length, answered: done, submitted, correct,
             percent: submitted ? correct * 100 / questions.length : null,
             passPercent: source.assessment.passPercent, remaining,
-            canSubmit: !submitted && remaining > 0 && answered === questions.length
+            canSubmit: !submitted && remaining > 0 && done === questions.length
                 && questions.every(q => this.unlocked(q.id)),
             canRetry: submitted && remaining > 0,
         };
@@ -347,7 +361,7 @@ export class Session {
         for (const id of saved.completedActivities) if (course.activity(id)) this.#done.add(id);
         for (const { activityId, selected } of saved.responses) {
             const activity = course.activity(activityId);
-            if (activity?.module.kind !== 'question') continue;
+            if (activity?.module.kind !== 'question' && activity?.module.kind !== 'survey') continue;
             const clean = valid(activity, selected);
             // A selection that lost a choice is no longer the answer the learner gave.
             if (clean.length === selected.length && clean.length) this.#answers.set(activityId, clean);
@@ -356,7 +370,7 @@ export class Session {
             const activity = course.activity(activityId);
             if (!activity || activity.node.activity!.schemaVersion !== schemaVersion) continue;
             const kept = data as ModuleData;
-            if (activity.module.kind === 'question') {
+            if (activity.module.kind === 'question' || activity.module.kind === 'survey') {
                 if (kept.submitted === true && this.#answers.has(activityId)) this.#modules.set(activityId, { submitted: true });
             } else if (activity.module.kind === 'component' || activity.module.kind === 'interactive'
                 || activity.module.kind === 'flashcards') {
@@ -475,10 +489,76 @@ function randomId(): string {
     return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-// Distinct choice positions in order, one only for single choice.
+// Keeps what can be an answer to the activity. An empty list is no answer.
 function valid(activity: Activity, selected: readonly number[]): number[] {
-    if (activity.module.kind !== 'question') return [];
-    const { choices, multiple } = activity.module;
-    const clean = [...new Set(selected)].filter(i => Number.isInteger(i) && i >= 0 && i < choices.length).sort((a, b) => a - b);
-    return multiple ? clean : clean.slice(0, 1);
+    const { module } = activity;
+    if (module.kind === 'survey') return rows(selected, module.choices.length, module.options.length);
+    if (module.kind !== 'question') return [];
+    const whole = selected.filter(i => Number.isInteger(i));
+    const inside = (count: number) => [...new Set(whole)].filter(i => i >= 0 && i < count).sort((a, b) => a - b);
+    switch (module.form) {
+        case 'choice': return module.multiple ? inside(module.choices.length) : inside(module.choices.length).slice(0, 1);
+        case 'pin': return inside(module.places.length).slice(0, 1);
+        case 'text': case 'number': return trimmed(whole, 60);
+        case 'blanks': return trimmed(whole, module.accepted.length * 31);
+        case 'assign': return rows(whole, module.choices.length, module.options.length);
+        case 'order':
+            return whole.length === module.choices.length && inside(module.choices.length).length === whole.length
+                ? [...whole] : [];
+    }
+}
+
+// One answer or -1 for each row, or nothing when no row is answered.
+function rows(selected: readonly number[], count: number, options: number): number[] {
+    if (selected.length !== count || !selected.every(i => Number.isInteger(i) && i >= -1 && i < options)) return [];
+    return selected.some(i => i >= 0) ? [...selected] : [];
+}
+
+function trimmed(codes: number[], most: number): number[] {
+    const kept = codes.filter(c => c === 10 || c >= 32 && c <= 0x10ffff).slice(0, most);
+    return kept.some(c => c > 32) ? kept : [];
+}
+
+export const typed = (selected: readonly number[]) => String.fromCodePoint(...selected);
+export const codes = (text: string) => [...text].map(c => c.codePointAt(0)!);
+
+function answered(activity: Activity, selected: readonly number[]): boolean {
+    const { module } = activity;
+    if (!selected.length) return false;
+    if (module.kind === 'survey' || module.kind === 'question' && module.form === 'assign')
+        return selected.every(i => i >= 0);
+    if (module.kind === 'question' && module.form === 'blanks') {
+        const gaps = typed(selected).split('\n');
+        return gaps.length === module.accepted.length && gaps.every(g => g.trim() !== '');
+    }
+    return true;
+}
+
+// Exact-response grading. Typed answers ignore stray spaces, and capitals unless the author minds them.
+function isRight(module: Extract<Activity['module'], { kind: 'question' }>, selected: readonly number[]): boolean {
+    const same = (given: string, accepted: string[]) => {
+        const plain = (text: string) => {
+            const tidy = text.normalize('NFC').trim().replace(/\s+/g, ' ');
+            return module.exactCase ? tidy : tidy.toLowerCase();
+        };
+        return accepted.some(a => plain(a) === plain(given));
+    };
+    switch (module.form) {
+        case 'choice':
+            return selected.length === module.correct.length && module.correct.every(i => selected.includes(i));
+        case 'pin': case 'assign': case 'order':
+            return selected.length === module.correct.length && module.correct.every((at, i) => selected[i] === at);
+        case 'text': return same(typed(selected), module.accepted[0]!);
+        case 'blanks': {
+            const gaps = typed(selected).split('\n');
+            return gaps.length === module.accepted.length && module.accepted.every((a, i) => same(gaps[i]!, a));
+        }
+        case 'number': {
+            const text = typed(selected).trim().replace(',', '.');
+            const value = Number(text);
+            // Half a millionth of the value allows for how a decimal is held.
+            return text !== '' && Number.isFinite(value)
+                && Math.abs(value - module.value) <= module.tolerance + Math.abs(module.value) * 5e-7;
+        }
+    }
 }

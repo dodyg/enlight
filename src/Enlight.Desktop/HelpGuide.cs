@@ -204,6 +204,14 @@ internal sealed class HelpGuide
                 ("Fix", "Choose Go to item beside a finding. Enlight checks descriptions, captions, transcripts, heading levels, link text and theme contrast."),
                 ("Check by hand", "Read each description and caption against what it describes, then tick each check you have made in the built course.")
             ], "A review with nothing to report does not show that the course meets WCAG.", "accessibility wcag screen reader contrast keyboard zoom motion alt"),
+        new("question-types", "Build lessons", "More question types",
+            "True or false, typed answers, gaps, sorting, matching, ordering, image questions and surveys.",
+            [
+                ("Insert", "Choose the type from Add content. Each starts with an example to write over."),
+                ("Write", "Type the question, then the answers as lines in the form shown above the box."),
+                ("Grade", "Mark it as graded to count it in the score. A survey is never scored.")
+            ], "Typed answers count only when they match your list, ignoring capitals and spare spaces unless you add case: exact. Nothing is marked by a person.",
+            "true false short numeric blanks categorize matching ordering survey likert image question"),
         new("flashcards", "Build lessons", "Flashcards",
             "Cards to turn over, mark as known and go through again.",
             [

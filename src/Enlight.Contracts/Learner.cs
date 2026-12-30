@@ -16,6 +16,21 @@ public static class LearnerContract
     public const string AudioModule = "org.enlight.audio";
     public const string VideoModule = "org.enlight.video";
     public const string FlashcardsModule = "org.enlight.flashcards";
+    public const string ShortAnswerModule = "org.enlight.short-answer";
+    public const string NumericModule = "org.enlight.numeric";
+    public const string BlanksModule = "org.enlight.blanks";
+    public const string CategorizeModule = "org.enlight.categorize";
+    public const string MatchingModule = "org.enlight.matching";
+    public const string OrderingModule = "org.enlight.ordering";
+    public const string PinModule = "org.enlight.image-question";
+    public const string SurveyModule = "org.enlight.survey";
+
+    /// <summary>A question that is answered other than by ticking choices, and can be graded.</summary>
+    public static bool IsExercise(string module) => module is ShortAnswerModule or NumericModule or BlanksModule
+        or CategorizeModule or MatchingModule or OrderingModule or PinModule;
+
+    /// <summary>A question that can be part of the assessment.</summary>
+    public static bool IsGradable(string module) => module is QuizModule or MultipleResponseModule || IsExercise(module);
     public const string TabsModule = "org.enlight.tabs";
     public const string HotspotsModule = "org.enlight.hotspots";
     public const string InteractiveVideoModule = "org.enlight.interactive-video";
@@ -30,7 +45,7 @@ public static class LearnerContract
     public static bool IsBuiltIn(string module) => module is TextModule or QuizModule or MultipleResponseModule
         or AccordionModule or ImageModule or AudioModule or VideoModule or HotspotsModule
         or InteractiveVideoModule
-        or TabsModule or FlashcardsModule;
+        or TabsModule or FlashcardsModule or SurveyModule || IsExercise(module);
 }
 
 public sealed record LearnerCourse(int SchemaVersion, Guid CourseId, long Revision, string Title,
@@ -104,6 +119,27 @@ public sealed record MarkdownNode(string Type)
 /// <summary>The feedback is what the author adds under "Correct." or "Not correct.", and may be left out.</summary>
 public sealed record QuestionData(string Question, string[] Choices, int[] Correct)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FeedbackCorrect { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FeedbackIncorrect { get; init; }
+}
+/// <summary>
+/// What a learner receives of an exercise or survey. <see cref="Choices"/> are the things answered about, and
+/// <see cref="Correct"/> is the key: an option for each thing, the right order, or the right place.
+/// </summary>
+/// <param name="Options">What a thing can be given: categories, matches or points of a scale.</param>
+/// <param name="Accepted">The typed answers that count, for each gap.</param>
+/// <param name="Parts">The text around the gaps of a passage.</param>
+public sealed record ExerciseData(string Question, string[] Choices, string[] Options, int[] Correct,
+    string[][] Accepted, string[] Parts)
+{
+    public double Value { get; init; }
+    public double Tolerance { get; init; }
+    public bool ExactCase { get; init; }
+    /// <summary>For a question on an image.</summary>
+    public string Alt { get; init; } = "";
+    public Hotspot[] Places { get; init; } = [];
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FeedbackCorrect { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

@@ -89,6 +89,13 @@ public static class SavedProgress
         // The card shown, and which were turned and which known: two lists of positions.
         if (activity.ModuleId == LearnerContract.FlashcardsModule)
             return Done + 40 + 2 * (1 + Digits(Count(activity.Data, "sections")));
+        // Typed answers are kept as text: 60 characters, or ten gaps of 30, each at most two units.
+        if (activity.ModuleId is LearnerContract.ShortAnswerModule or LearnerContract.NumericModule) return Done + 126;
+        if (activity.ModuleId == LearnerContract.BlanksModule)
+            return Done + 6 + Math.Min(Count(activity.Data, "accepted"), 10) * 62;
+        // One small number for each thing placed, ordered or rated.
+        if (LearnerContract.IsExercise(activity.ModuleId) || activity.ModuleId == LearnerContract.SurveyModule)
+            return Done + 8 + Count(activity.Data, "choices") * 3;
         if (Count(activity.Data, "choices") is > 0 and var choices) return Done + 1 + Digits(choices) + 2;
         if (Count(activity.Data, "sections") is > 0 and var sections) return Done + 4 + 2 * (1 + Digits(sections));
         var discloses = activity.ModuleId == LearnerContract.TextModule

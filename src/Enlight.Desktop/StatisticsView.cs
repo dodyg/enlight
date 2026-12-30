@@ -41,7 +41,7 @@ internal static class CourseStatistics
                 Collect(activity.Data, false, words);
                 var seconds = activity.ModuleId switch
                 {
-                    LearnerContract.QuizModule or LearnerContract.MultipleResponseModule => QuestionSeconds,
+                    var question when LearnerContract.IsGradable(question) => QuestionSeconds,
                     LearnerContract.AccordionModule or LearnerContract.TabsModule or LearnerContract.FlashcardsModule
                         or LearnerContract.HotspotsModule => PartSeconds * Count(activity.Data, "sections"),
                     LearnerContract.InteractiveVideoModule => StopSeconds * Count(activity.Data, "cues"),
