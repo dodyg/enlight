@@ -4,6 +4,10 @@ Enlight is a prototype desktop-first tool for authoring responsive learning cour
 
 See the [product requirements](docs/requirements.md) for the authoring workflow, plugin contracts, SCORM profiles and release tests.
 
+## In-app help
+
+Choose **Help** or press **F1** for an offline guide to the current screen. Start with **Your first course** for a short walkthrough. Use **Ctrl+F** to search topic titles and instructions, then **Esc** to return to your work. See [using Help](docs/authoring.md#using-help).
+
 ## Run the prototype
 
 On Windows with the pinned .NET SDK and Visual Studio C++ developer shell targeting x64, run the following commands in PowerShell. The preview requires the WebView2 runtime.

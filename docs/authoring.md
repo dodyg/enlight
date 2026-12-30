@@ -12,6 +12,14 @@ The open course has three panes. Both dividers move by pointer and keyboard.
 - **Canvas** (middle): the selected lesson in the [shared player](player-contract.md#editor-preview). Use **Menu** inside the preview to try learner navigation. Escape closes that menu.
 - **Inspector** (right): the selected node's title, the text or question it holds, and move, duplicate and delete.
 
+## Using Help
+
+Choose **Help** in the top bar or press **F1**. In the editor you can also press **Ctrl+K** and choose **Open help**. Help opens to a guide for the current screen. Choose **Your first course** for a hands-on walkthrough using the starter course.
+
+Use **Ctrl+F** to search. Try “SCORM Moodle”, “save recovery”, “quiz score” or “captions”. Results include topics containing all the words, with title matches first. Select a topic or use **Previous** and **Next topic** to browse results. **Show all topics** clears the filter. Press **Esc** to return.
+
+Help works without a network. Trusted, enabled packages with help entries contribute **Module guides** for the current course. Their text comes from the package author. Reading it runs no module code. Built-in instructions remain available in safe mode and restricted courses.
+
 ## Saving and recovering a draft
 
 Use **Ctrl+S** to update the manual save. If the inspector reports an invalid edit, correct it or choose **Discard invalid edit** before saving a copy, exporting or closing. This keeps an older version from being mistaken for the draft.

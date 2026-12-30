@@ -101,7 +101,7 @@ internal sealed partial class Workspace
     // The preview is a native window laid over the canvas.
     private void Place(double scale)
     {
-        if (!canvas.IsMounted || browsing || managing || settling || publishing) return;
+        if (guide is not null || !canvas.IsMounted || browsing || managing || settling || publishing) return;
         var box = canvas.BorderBox;
         var next = ((int)Math.Round(box.X * scale), (int)Math.Round(box.Y * scale),
             (int)Math.Round(box.Width * scale), (int)Math.Round(box.Height * scale));
@@ -231,6 +231,7 @@ internal sealed partial class Workspace
         }
         switch (key.Key)
         {
+            case Goo.Key.F1: OpenHelp(); return true;
             case Goo.Key.F2: titleBox.Focus(); return true;
             case Goo.Key.F6: EnterPreview(); return true;
         }
@@ -656,6 +657,7 @@ internal sealed partial class Workspace
         var commands = new Dictionary<string, (string Label, string Shortcut, Action Run)>
         {
             ["save"] = ("Save", "Ctrl+S", Save),
+            ["help"] = ("Open help", "F1", OpenHelp),
             ["preview"] = ("Focus preview", "F6", EnterPreview),
             ["course"] = ("Course settings and checks", "", () => ShowCourseSettings(true)),
         };
@@ -730,6 +732,7 @@ internal sealed partial class Workspace
             Nav(Icon.Sliders, "Course", () => ShowCourseSettings(true)),
             .. HasLibrary ? new[] { Nav(Icon.Shelf, "Library", () => ShowLibrary(true)) } : [],
             Nav(Icon.Blocks, "Modules", () => { if (Apply()) ShowModules(true); }),
+            HelpNav(),
             Nav(Icon.Close, "Close course", Close)]),
         Toolbar(desk),
         new SplitPane

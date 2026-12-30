@@ -140,6 +140,15 @@ internal sealed class ModuleDesk(
         }
     }
 
+    public GuideTopic[] Help(Desk desk)
+    {
+        if (!UsesPackages(desk)) return [];
+        var plan = Plan(desk);
+        if (plan.Mode == OpenMode.Restricted) return [];
+        return [.. plan.Resolution.Order.Where(m => m.Package is not null)
+            .SelectMany(m => m.Manifest.Help.Select(topic => HelpGuide.FromModule(m.Manifest, topic)))];
+    }
+
     // Discover from manifests only. Selection is checked again against the current course lock.
     public PackageCommand[] Commands(Desk desk)
     {

@@ -165,6 +165,8 @@ Each owner supplies fixtures or observations for its scenarios. These rows defin
 
 ## Handoff
 
+- **U01 / H04 · In-app Help** · Added 19 [offline guides](docs/authoring.md#using-help), contextual F1, topic search and trusted package help from verified manifests. U01 passed 6/6 and H04 passed 9/9 with `./tools/Invoke-Checks.ps1 -Task <ID>`. The first native check stalled on Escape in the search field. After adapting Larik’s TextEntry handling, `./tools/Publish-Native.ps1 -Rid win-x64 -DeploymentOnly` passed both modes including F1, finding SCORM Moodle, Esc, outline focus and preview entry. Hands-on screen reader review and the two-machine C06 gate remain open.
+
 - **Focused checks on 297ccb8 plus working changes** · Ran `./tools/Invoke-Checks.ps1 -Task <ID>` separately for C06 (6), H04 (9), U01 (4), U02 (5), U03 (8), U04 (3), U05 (1), B05 (8 cases across 6 registered tests) and B06 (1). All 45 cases passed. Manual checks, dependency gates and release qualification remain open. No full suite run.
 
 - **C06 follow-up, open** · Initial native deployment and rerun stalled entering preview. The instrumented run showed F6 arrived and WebView2 rejected directional focus with 0x80070057. Added a programmatic fallback for this error. Two consecutive local deployment runs then passed both modes and transfer. The [new kit and evidence](evidence/C06/result.md) still need a disconnected sender and receiver.

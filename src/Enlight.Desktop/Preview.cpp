@@ -29,6 +29,7 @@ int step;
 bool waiting;
 bool initialized;
 bool returning;
+bool helpRequested;
 bool probing;
 bool shown;
 int testDpi;
@@ -241,7 +242,8 @@ HRESULT Ready(HRESULT hr, ICoreWebView2Controller* created) {
             COREWEBVIEW2_KEY_EVENT_KIND kind{};
             args->get_VirtualKey(&key);
             args->get_KeyEventKind(&kind);
-            if (key == VK_F6 && kind == COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN) {
+            if ((key == VK_F6 || key == VK_F1) && kind == COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN) {
+                helpRequested = key == VK_F1;
                 args->put_Handled(TRUE);
                 ReturnToOutline();
             }
@@ -293,7 +295,13 @@ API int PreviewStatus() {
     Probe();
     return status;
 }
-API int TakeFocusReturn() { bool requested = returning; returning = false; return requested; }
+API int TakeFocusReturn() {
+    if (!returning) return 0;
+    returning = false;
+    const int action = helpRequested ? 2 : 1;
+    helpRequested = false;
+    return action;
+}
 // Hands over what the last question found, then asks again. code returns a part's ID or null.
 API int TakePick(const wchar_t* code, wchar_t* id, int length) {
     int taken = 0;
@@ -370,7 +378,7 @@ API int ProbeKey(int scan, int modifiers) {
         e.window = target;
         e.scancode = scan;
         // Enter and letters are named by character, the arrows and function keys by position.
-        e.key = scan == 40 ? 13 : scan == 29 ? 'z' : scan == 22 ? 's' : 0x40000000u | scan;
+        e.key = scan == 40 ? 13 : scan == 41 ? 27 : scan == 29 ? 'z' : scan == 22 ? 's' : 0x40000000u | scan;
         e.modifiers = static_cast<USHORT>(modifiers);
         e.down = type == 0x300;
         if (!push(&e)) return 0;

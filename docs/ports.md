@@ -86,6 +86,8 @@ src/Larik.Desktop/Updates.cs | e6be7be24dee8e823b3b9f35003845ca69b14489 | H04 ·
 src/Larik.Desktop/ModulesView.cs | 883ec8e995bfc3a00269a6a55bbc33bb7b853da2 | H04 · Page of modules with search, adapted to versions, pins and approvals in Desktop/ModulesView.cs
 src/Larik.Scripting.Hosting/Grants.cs | c26dd4e67e691c1b7cdcefd6de3d14f9975e2fcf | H02 · Device-local grants bound to content and project in Plugin.Hosting/DeviceModules.cs. JSON file, folder in the key, a damaged file is an error
 src/Larik.Desktop/Outliner.cs | b04f7e8aefef85df4ce8f6428cd2c438acc52124 | U01 · A grip as drag source and placement by height in the row, in Desktop/Authoring.cs
-src/Larik.Desktop/Look.cs | ecb4e0692c423b58b0cba02da765a731e32d842a | Desktop · selected SVG paths, icon cache, theme scope and recent-item row adapted in Studio.cs and Workspace.cs
+src/Larik.Desktop/HelpView.cs | 43430d475df7c17e9aa98ee9e682780e27fd2f00 | U01 · Grouped topic navigation and title-prioritized search adapted for the native Enlight help reader in Desktop/HelpView.cs and HelpGuide.cs
+src/Larik.Desktop/HelpTopics.cs | 5e0047084839b57183a1619cd9634987ad523cfa | U01 · Built-in and module topic organization adapted to course-specific guides and inert manifest text in Desktop/HelpGuide.cs
+src/Larik.Desktop/Look.cs | ecb4e0692c423b58b0cba02da765a731e32d842a | Desktop · selected SVG paths, icon cache, theme scope and recent-item row adapted in Studio.cs and Workspace.cs. Kit.Search adapted for Escape handling in HelpView.cs
 
 U02 took no further Larik source. It builds on the C04 asset import already recorded above. Larik's review templates and format bar solve different problems (review checklists, and rich-text spans in a document model Enlight does not have).

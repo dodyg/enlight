@@ -12,10 +12,12 @@ internal sealed partial class Workspace
     private static readonly Color Blue = Color.Rgb(37, 83, 201);
     private static readonly Color Mist = Color.Rgb(230, 239, 255);
     private static readonly Color White = Color.Rgb(255, 255, 255);
-    private enum Icon { Undo, Redo, Close, NewDocument, Document, Folder, Book, Outline, Eye, Bullets, Pencil, Shelf, Picture, Plus, Blocks, Sliders, Send, Fetch }
+    private enum Icon { Help, Search, Undo, Redo, Close, NewDocument, Document, Folder, Book, Outline, Eye, Bullets, Pencil, Shelf, Picture, Plus, Blocks, Sliders, Send, Fetch }
     private static readonly ConcurrentDictionary<(Icon Icon, Color Tint), SvgSource> Drawn = new();
     private static string Stroke(Icon icon) => icon switch
     {
+        Icon.Search => "M17 10 A7 7 0 1 1 3 10 A7 7 0 1 1 17 10 M15 15 L21 21",
+        Icon.Help => "M22 12 A10 10 0 1 1 2 12 A10 10 0 1 1 22 12 M9 9 A3 3 0 1 1 13 12 L12 13 V14 M12 17 H12.01",
         Icon.Undo => "M8 4 L3 9 L8 14 M3 9 H14 A6 6 0 0 1 14 21 H9",
         Icon.Redo => "M16 4 L21 9 L16 14 M21 9 H10 A6 6 0 0 0 10 21 H15",
         Icon.Close => "M7 7 L17 17 M17 7 L7 17",
@@ -61,12 +63,12 @@ internal sealed partial class Workspace
         BackgroundColor = White, BorderRadius = 14
     };
 
-    private static Blob Nav(Icon icon, string label, Action action) =>
+    private static Blob Nav(Icon icon, string label, Action action, ElementHandle? handle = null) =>
         new Button(action, new Row(Draw(icon, White, 17),
             new Text(label) { Color = White, FontSize = 14, FontWeight = 600 })
             { Gap = 8, AlignItems = AlignItems.Center })
         {
-            AccessibilityName = label, Padding = new Edges(9, 12), BorderRadius = 7,
+            Handle = handle, AccessibilityName = label, Padding = new Edges(9, 12), BorderRadius = 7,
             BackgroundColor = Ink, HoverStyle = new Style { BackgroundColor = Slate }
         };
 
@@ -86,7 +88,7 @@ internal sealed partial class Workspace
     };
 
     private Blob Page(string title, Action? back, params IEnumerable<Blob> content) => new Column(
-        Header(back == null ? Nav(Icon.Blocks, "Modules", () => ShowModules(true))
+        Header(HelpNav(), back == null ? Nav(Icon.Blocks, "Modules", () => ShowModules(true))
             : Nav(Icon.Close, shown == null ? "Back to courses  (Esc)" : "Back to editor  (Esc)", back)),
         new Column(new Row(new Column([Heading(title, 32), .. content])
         {
@@ -100,6 +102,7 @@ internal sealed partial class Workspace
         FlexGrow = 1, BackgroundColor = Paper,
         OnKeyDown = key =>
         {
+            if (!key.IsComposing && key.Key == Goo.Key.F1) { OpenHelp(); return true; }
             if (back == null || key.IsComposing || key.Key != Goo.Key.Escape) return false;
             back();
             return true;

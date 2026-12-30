@@ -322,13 +322,18 @@ public sealed class ModuleManagerTests : IDisposable
         Apply(modules, desk, modules.Use(desk, Sample, "1.0.0"));
         modules.Trust(desk, false);
         await Assert.That(modules.Commands(desk)).IsEmpty();
+        await Assert.That(modules.Help(desk)).IsEmpty();
         modules.Trust(desk, true);
+        var guide = new HelpGuide("modules", modules.Help(desk));
+        guide.Search("ticked");
+        await Assert.That(guide.Current?.Title).IsEqualTo("Checklist");
         var command = modules.Commands(desk).Single();
         var worker = Environment.GetEnvironmentVariable("ENLIGHT_WORKER");
         await Assert.That(await modules.InvokeAsync(desk, command, worker)).Contains("Approve");
         modules.Device.Approve(desk.Course.Header.Id, command.Digest, PackagedModules.ReadCourse);
         await Assert.That(await modules.InvokeAsync(desk, command, worker)).Contains("The course has 1 components.");
         modules.SafeMode = true;
+        await Assert.That(modules.Help(desk)).IsEmpty();
         await Assert.That(modules.Commands(desk)).IsEmpty();
         await Assert.That(await modules.InvokeAsync(desk, command, worker)).Contains("no longer available");
         modules.SafeMode = false;

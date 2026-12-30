@@ -1,0 +1,194 @@
+// Topic groups and all-word search adapted from Larik Desktop/HelpView.cs and HelpTopics.cs (MIT).
+using Enlight.Plugin.Abstractions;
+
+internal sealed record GuideTopic(string Id, string Group, string Title, string Intro,
+    (string Heading, string Body)[] Steps, string Tip, string Keywords = "")
+{
+    public string SearchText { get; } = string.Join(' ', Group, Title, Intro, Tip, Keywords,
+        string.Join(" ", Steps.Select(s => $"{s.Heading} {s.Body}")));
+}
+
+internal sealed class HelpGuide
+{
+    private readonly GuideTopic[] topics;
+    public GuideTopic[] Results { get; private set; }
+    public GuideTopic? Current { get; private set; }
+    public string Query { get; private set; } = "";
+
+    public HelpGuide(string start, IEnumerable<GuideTopic> contributed)
+    {
+        Results = topics = [.. Topics, .. contributed];
+        Current = topics.FirstOrDefault(t => t.Id == start) ?? topics[0];
+    }
+
+    // Module prose is inert text. Never interpret HTML, follow links or run a package for help.
+    public static GuideTopic FromModule(PluginManifest manifest, HelpTopic topic) =>
+        new($"module/{manifest.Id}/{topic.Title}", "Module guides", topic.Title,
+            $"{manifest.Name} · {manifest.Version} · {manifest.Publisher}",
+            [("From the module author", topic.Markdown)], $"Module ID · {manifest.Id}");
+
+    public void Choose(GuideTopic topic) => Current = topic;
+
+    public void Search(string query)
+    {
+        Query = query;
+        var words = query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        Results = words.Length == 0 ? topics :
+            [.. topics.Where(t => words.All(w => t.SearchText.Contains(w, StringComparison.OrdinalIgnoreCase)))
+                .OrderByDescending(t => words.Count(w => t.Title.Contains(w, StringComparison.OrdinalIgnoreCase)))];
+        if (words.Length != 0 || Current is null) Current = Results.FirstOrDefault();
+    }
+
+    internal static readonly GuideTopic[] Topics =
+    [
+        new("start", "Getting started", "Your first course",
+            "Try a short course with two lessons and a graded question. You can do the whole exercise offline.",
+            [
+                ("Create a working folder", "On Courses, replace Untitled with Warehouse induction. Choose Use starter course, then choose a parent folder. Enlight creates Warehouse induction.enlight inside it."),
+                ("Make it yours", "Expand Safety equipment in the outline. Open its article and block, select the text and change the safety instructions in the inspector. Choose Apply changes."),
+                ("Try the learner’s view", "In the middle pane, open What should I wear? Go to Marked walkways, answer the question and choose Submit answers. Use Reset attempt to start over."),
+                ("Keep your work", "Press Ctrl+S. Wait for Saved in the bottom bar. Close course, then select it under Recent courses to reopen it.")
+            ], "Prefer an empty lesson? Choose Create blank course. Select its text in the outline and press Ctrl+K to add more content.", "quick start tutorial beginner new"),
+        new("editor", "Getting started", "Find your way around",
+            "Choose what to edit on the left, see the lesson in the middle and change its details on the right.",
+            [
+                ("Outline", "Expand a lesson to see its articles. Articles contain blocks, and blocks contain components such as text, images and questions. Select a row to show its inspector."),
+                ("Live preview", "Click a heading or component to select it. A learner control still performs its action. A link navigates to its destination. To select an embedded activity, click its surround."),
+                ("Inspector", "Press F2 to edit the title. Change the fields and choose Apply changes. If a value is invalid, correct it or choose Discard invalid edit before moving on."),
+                ("Commands", "Press Ctrl+K or use the plus beside Course outline. Type part of an action name. Available actions depend on the selection, enabled modules and whether this copy is editable.")
+            ], "Drag the pane dividers for more space. F6 moves between the preview and outline. Press F1 for help with the selected content.", "canvas workspace resize navigation"),
+        new("save", "Getting started", "Save and recover work",
+            "A course is a folder ending in .enlight. Keep the whole folder together, including its media.",
+            [
+                ("Save a checkpoint", "Ctrl+S saves the current course. Autosaved means Enlight has a recovery copy of recent changes. Press Save when you want to keep that version."),
+                ("After an interruption", "Reopen the course and inspect the recovered work. Choose Keep changes and save to retain it. Use last save discards the recovered changes."),
+                ("If a write fails", "Check free space and write access, then retry Save. Use Save as to write to another location. Closing again after a discard warning can lose the unsaved edit."),
+                ("If the course is read-only", "Close the other writer and reopen the course, or choose Save a copy to work independently. Keep the original until the new copy opens correctly.")
+            ], "Removing an item from Recent courses only removes the shortcut. Open course folder finds it again.", "autosave crash backup locked missing restore read only"),
+        new("transfer", "Getting started", "Export and import archives",
+            "Use an Enlight archive to move editable work between computers. Use Publish when learners need an LMS package.",
+            [
+                ("Export a backup", "Save, then select Export in the editor toolbar. Choose a destination outside the course folder. Keep the resulting .enlight.zip file intact."),
+                ("Restore a copy", "On Courses choose Import archive, select the ZIP and follow the folder prompt. Open the restored lessons and check their images and captions."),
+                ("Check optional modules", "Installed packages and device trust stay on the original computer. On the receiving computer, review Modules and install any required versions from a trusted source.")
+            ], "An LMS delivery ZIP cannot restore the editable project. Keep the course archive alongside your release records.", "share move computer transfer scorm backup zip"),
+        new("structure", "Build lessons", "Arrange lessons and blocks",
+            "Use the outline to decide what learners see together and in what order.",
+            [
+                ("Insert a lesson", "Select a lesson, press Ctrl+K and choose Insert lesson. Give it a title. Insert lesson group creates a group with its first lesson. Move into group organizes an existing lesson."),
+                ("Organize a lesson", "Select an article or block, then use Ctrl+K to insert another. Select a block or one of its components to insert text, media or a question."),
+                ("Reorder and reuse", "Drag a row’s mark before, after or into a destination. Alt+Up and Alt+Down move the selection. Use Ctrl+K and search Move to lesson for a longer move. Ctrl+D duplicates it."),
+                ("Remove a part", "Press Delete. If the action is blocked, clear incoming links and prerequisites first. Keep at least one lesson. Removing a graded question also changes the assessment.")
+            ], "Moving preserves references. Use Ctrl+Z outside a text field to undo a structural change.", "outline page section hierarchy delete drag drop copy"),
+        new("text", "Build lessons", "Text, columns and accordions",
+            "Keep the essential instruction visible. Use expandable sections for extra explanation.",
+            [
+                ("Format text", "Select a text component. Type **bold** or *italic*. Leave a blank line between paragraphs. Start every line of a list with a dash and space or with 1. and a space."),
+                ("Add a disclosure", "Enter a Disclosure heading such as Why does this matter? and fill in Disclosure text. Apply changes and expand the heading in the preview."),
+                ("Create an accordion", "Select a block and choose Insert accordion from Ctrl+K. Give each section a heading and text. Use Add a section, Move up and Remove to refine the order."),
+                ("Compare two items", "Select the block and enable two columns. Check left-to-right reading order on a wide screen and the single-column layout at 360 px.")
+            ], "Enlight displays text formatting without executing HTML. Check the preview after pasting content.", "markdown rich text formatting layout lists"),
+        new("media", "Build lessons", "Images, video and captions",
+            "Library shows the files in this course, their uses and the lessons where they appear.",
+            [
+                ("Place a file", "Select a block or component. Press Ctrl+K and choose Insert image, Insert audio or Insert video. For a file already in Library, select Insert beside it."),
+                ("Describe an image", "In Description (alternative text), explain what the learner needs to know. Use Decorative only if the image adds no information. A visible caption can give extra context."),
+                ("Make media accessible", "Select audio or video and fill in Transcript. Select Choose a caption file to attach timed WebVTT (.vtt) captions. Play the clip and check the timing and wording."),
+                ("Replace carefully", "Library → Replace changes every use of that file. Check usage before removing a file. Unlinking can remove the component that displays it.")
+            ], "If Library is missing, check Media library and Block templates in Modules. Safe mode pauses both.", "photo picture sound mp4 png jpg webp mp3 wav subtitles alt text import"),
+        new("templates", "Build lessons", "Reuse block templates",
+            "Save an independent copy of a block or an article’s blocks on this device.",
+            [
+                ("Save a pattern", "Select a block or article. Open Library, enter a Template name and choose Save as a template. Review any references that point outside the selection."),
+                ("Use the pattern", "Select a destination, open Library, search by name or content and choose Insert. If a dependency is missing, cancel and check Modules before trying again."),
+                ("Customize the copy", "Change a title or replace content in the inserted copy. Internal links follow the new parts. Check links to anything outside the template separately.")
+            ], "Deleting a template leaves existing copies in courses. Templates live on this device, so export the course when handing off work.", "library duplicate reuse"),
+        new("quiz", "Assessment", "Write a quiz question",
+            "Use practice for feedback and graded questions for the assessment score.",
+            [
+                ("Add a question", "Select a block. Press Ctrl+K, choose Insert question and type a clear prompt. Enter at least two different choices."),
+                ("Set the answer key", "Tick Correct beside the right choice. For a multiple-response item, enable Several answers are correct and mark every correct choice. Only the exact set earns the point."),
+                ("Explain the result", "Fill in the feedback for correct and incorrect answers. Apply changes. Leave Graded off for practice or turn it on to include this question in the assessment."),
+                ("Check both paths", "In preview, try a wrong response and the correct one. Use Check answer for practice and Submit answers for the graded assessment.")
+            ], "If Submit answers is unavailable, check that every graded question has a response and that attempts remain.", "test exam options checkbox radio multiple choice feedback"),
+        new("course", "Assessment", "Completion and scoring",
+            "Completion tracks required work. Passing tracks the best assessment result. A learner can pass before finishing a required activity.",
+            [
+                ("Choose what counts", "Select an activity in the inspector. Turn on Required to complete and choose when it counts, if options appear. Check that learners can reach it."),
+                ("Set the pass mark", "Mark the questions to score as Graded. Open Course, review Completion and score, enter a percentage and choose Set the pass mark. Choose the number of submissions allowed."),
+                ("Rehearse a retry", "With five graded questions, 80% and two submissions, get three right for 60%. Choose Try again and get four right for 80%. The best score counts."),
+                ("Check a course without a quiz", "Leave every question ungraded and choose required activities. Review Course checks for anything that prevents completion.")
+            ], "Before publishing, confirm that the listed graded questions, required work and attempts match the instructions learners receive.", "threshold progress attempts assessment points failed passed grade retry"),
+        new("links", "Assessment", "Links and prerequisites",
+            "A link offers a route to another lesson. A prerequisite controls when a learner can enter a part.",
+            [
+                ("Offer a link", "Select the source part. Under Offers a button that goes to, tick the destination lesson. Try the link in preview."),
+                ("Require earlier work", "Select the part to lock and choose which earlier lesson must be completed. Give learners a clear route to the required activity."),
+                ("Repair a blocked route", "Open Course and review Course checks. Choose Go to it for the affected part. Remove any requirement that depends on itself through another lesson.")
+            ], "Reset the preview attempt to check the route as a new learner. An earlier attempt may already have unlocked the destination.", "navigation circular locks unreachable gate"),
+        new("preview", "Review and deliver", "Preview and resume",
+            "The middle pane runs a local learner attempt. Try the course before uploading it.",
+            [
+                ("Use learner navigation", "Press F6 to enter preview. Open Menu and choose a lesson, or use the learner navigation buttons. Escape closes the menu. F6 returns to the editor."),
+                ("Compare layouts", "Use Width to switch between Fit, 360 px, 768 px and 1280 px. Check lists, media, columns and long answer choices."),
+                ("Resume an attempt", "Answer part of a quiz and choose Suspend, then Resume. Verify the previous answers and progress. Reset attempt starts over without deleting authored content."),
+                ("Style the course", "Open Course → Appearance to change the theme, typeface, spacing, colors, logo or progress display. Check contrast warnings and preview the result.")
+            ], "Preview is local. Check scoring and resume again in your actual learning management system (LMS).", "mobile phone branding theme colour reset"),
+        new("access", "Review and deliver", "Accessibility review",
+            "Check what a learner can understand and operate without a mouse.",
+            [
+                ("Find missing information", "Open Course → Accessibility review. Choose Review in editor to inspect a flagged description, heading, caption or transcript. Review contrast under Appearance."),
+                ("Inspect reading order", "In the outline, enable Show reading and focus order. R marks headings and activities. T marks possible keyboard stops. Check each preview width."),
+                ("Test the actual controls", "Enter preview with F6. Use Tab and Shift+Tab in both directions. Check visible focus, keyboard operation and screen reader names. Test inside embedded activities separately.")
+            ], "The overlay is an editor aid. It cannot judge whether an alternative description is useful or predict every browser’s tab order.", "a11y WCAG NVDA voiceover contrast keyboard focus"),
+        new("publish", "Review and deliver", "Publish a SCORM package",
+            "Ask your LMS administrator which edition and upload size the destination accepts.",
+            [
+                ("Choose a target", "Save, then open Publish. Generic SCORM LMS offers SCORM 1.2 and SCORM 2004 4th Edition when enabled. The built-in Moodle activity preset accepts 1.2 only."),
+                ("Run the checks", "Select the edition or editions and choose Check the course. Follow Go to it to repair errors. Review each warning and acknowledge it only if you accept the impact. Run the checks again after edits."),
+                ("Build the ZIP", "Choose Publish… and select an output folder outside the course. Check each edition’s result. The ZIP is for the LMS. Keep the adjacent report for your records."),
+                ("Try a staging course", "Upload the intact ZIP to a test course. Launch as a learner, suspend midway, relaunch and submit. Verify completion, grade and retry behavior in the LMS.")
+            ], "If Publish is hidden, enable a SCORM publisher in Modules and leave safe mode. Export produces an editable backup instead.", "zip upload manifest delivery export moodle 4th edition"),
+        new("updates", "Review and deliver", "Update a live course",
+            "A successful build only creates files. Enlight needs to know which version is actually deployed.",
+            [
+                ("Record the live release", "Open Publish. Under Releases of this course, find the build that you uploaded and choose This one is deployed."),
+                ("Compare a new build", "Choose the target and Check the course. Review changes to bookmarks, questions and scoring. Removing a bookmarked lesson can affect learners who return."),
+                ("Protect previous attempts", "Keep the earlier ZIP and report. Test an existing suspended attempt in staging. If the new course needs a separate identity, use Save as a new course before publishing it.")
+            ], "Use Add this target for a specific LMS version and size limit. Mark it Tested today only after testing on that system.", "release baseline redeploy tracking replacement update history"),
+        new("modules", "Tools and support", "Choose built-in modules",
+            "Five tools can be switched independently. Media library, Block templates, Appearance editor and the two SCORM publishers are built in.",
+            [
+                ("Change one course", "Open Modules from the editor. Choose Turn on or Turn off for a tool. Check affected parts and publishing targets before confirming. Cancel to leave the course unchanged."),
+                ("Set future defaults", "Open Modules → New course defaults. Select tools for future blank and starter courses. Restore defaults enables the standard selection. Existing and imported courses keep their choices."),
+                ("Manage this device", "Block on this device overrides a course request. Allow on this device removes the block. Check the course switch separately."),
+                ("Troubleshoot missing tools", "If safe mode is on, close the course, clear Safe mode for this session on Courses and reopen. Turning off both publishers still lets you author, preview and export.")
+            ], "Settings for future courses do not remove device blocks. Check both when a tool is missing.", "defaults disabled unavailable settings plugin"),
+        new("packages", "Tools and support", "Install a plugin safely",
+            "A course can refer to a package without installing or trusting it. Review the source and requested access first.",
+            [
+                ("Verify the publisher", "Obtain the package and confirm the publisher’s public key independently. Under Modules → Trusted publishers, enter the name and use Add public key to select the .pem file."),
+                ("Install and select", "Choose Install a package and select the .enlplugin file. Open the course, find the module and choose Use for the required version. Review dependencies before confirming."),
+                ("Review access", "An unfamiliar course opens with package code restricted. Choose Trust this course only after review. Approve only the permissions you need. A changed version can require fresh approval."),
+                ("Use the extension", "Press Ctrl+K and search for its command or Insert followed by the activity name. If the module provides help, find it under Module guides here.")
+            ], "A missing activity can remain in the course while you edit elsewhere. Restore the pinned package before publishing. Never approve an unknown package just to clear a warning.", "extensions developer signature install permission course.read locked checksum trust restricted"),
+        new("keys", "Tools and support", "Keyboard shortcuts",
+            "Use these shortcuts in the editor. Inside a text field, editing keys act on the text.",
+            [
+                ("F1   ·   Esc", "Open Help. Press Esc to return to the previous screen. In the learner preview press F6 to return to the editor."),
+                ("Ctrl+K   ·   Ctrl+S", "Find a command or insert content. Save the current course."),
+                ("Arrow keys   ·   F2", "Up and Down select outline rows. Right expands or enters a row. Left collapses it or selects its parent. F2 focuses the title."),
+                ("Alt+Up / Alt+Down   ·   Ctrl+D   ·   Delete", "Move a part, duplicate it or delete it. Select the outline before using these keys."),
+                ("Ctrl+Z   ·   Ctrl+Y", "Undo and redo. Inside a field, Ctrl+Z undoes typing. Move to the outline for structural undo."),
+                ("F6   ·   Tab / Shift+Tab", "Move between editor and preview. Tab moves forward through controls and Shift+Tab moves back.")
+            ], "In Help, press Ctrl+F to focus search. Type words such as quiz score or missing module. Press Enter to read the first match.", "hotkeys shortcuts keys commands"),
+        new("fix", "Tools and support", "Troubleshooting",
+            "Start with the message in the bottom bar or Course checks. Save a copy before changing a course you need to recover.",
+            [
+                ("My change won’t save", "Check the inspector for invalid entries, including missing titles and incomplete choices. Correct the problem and apply again. If the folder is unavailable, use Save as on a writable drive."),
+                ("The preview is blank", "Check the bottom preview status. Save and reopen. Verify that the WebView2 runtime is installed. If a module fails, reopen in safe mode and check its version and permissions."),
+                ("A learner cannot finish", "Reset the attempt. Check required activities and prerequisite loops. Try every answer path and confirm the pass mark and submission limit in Course."),
+                ("The LMS rejects the ZIP", "Confirm the SCORM edition, file size and upload target. Use the ZIP produced by Publish without nesting it in another folder. Review the build report and try a staging launch.")
+            ], "When asking for help, include the action, error message, app version and target edition. Remove learner details and private paths.", "error failure support crash repair problem stuck hidden unavailable")
+    ];
+}

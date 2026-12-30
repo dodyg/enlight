@@ -1,5 +1,7 @@
 {
   "tests": [
+    "Enlight.Tests.U01.HelpTests.Every_context_opens_a_readable_topic_offline",
+    "Enlight.Tests.U01.HelpTests.Search_uses_steps_and_aliases_and_recovers_from_no_matches",
     "Enlight.Tests.H04.ModuleManagerTests.Installed_commands_follow_trust_grants_and_the_exact_version",
     "Enlight.Tests.B06.InductionPublishTests.Both_editions_resume_the_same_course_and_record_both_scores",
     "Enlight.Tests.U05.InductionTests.Author_reopen_resume_and_retry_without_publishers",

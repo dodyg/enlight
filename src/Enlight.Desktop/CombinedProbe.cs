@@ -109,7 +109,7 @@ internal sealed partial class Workspace
         private Task<IReadOnlyList<Finding>>? modules;
         private int dpi = 96;
         // SDL scancodes (USB HID keyboard usage IDs).
-        private const int Up = 82, Down = 81, Right = 79, Z = 29, S = 22, F2 = 59, F6 = 63, Enter = 40;
+        private const int Up = 82, Down = 81, Right = 79, Z = 29, S = 22, F1 = 58, F2 = 59, F6 = 63, Escape = 41, Enter = 40;
         private const int Alt = 0x100, Ctrl = 0x40;
         private Guid moved;
         private long allocated = GC.GetTotalAllocatedBytes();
@@ -196,6 +196,18 @@ internal sealed partial class Workspace
                 case "first lesson":
                     // Selection changes before the rebuilt outline has restored keyboard focus.
                     if (root.selection != 0 || !root.topics[0].IsFocused) return 0;
+                    if (ProbeKey(F1) == 0) return -4;
+                    return Next("help search");
+                case "help search":
+                    if (root.guide?.Current?.Id != "editor" || !root.helpSearch.IsFocused || !window.Input.EditsText) return 0;
+                    window.Input.Execute(TextCommand.Insert("SCORM Moodle"));
+                    return Next("help result");
+                case "help result":
+                    if (root.guide?.Current?.Id != "publish") return 0;
+                    if (ProbeKey(Escape) == 0) return -4;
+                    return Next("return from help");
+                case "return from help":
+                    if (root.guide != null || root.selection != 0 || !root.topics[0].IsFocused) return 0;
                     if (ProbeKey(F6) == 0) return -4;
                     return Next("preview focus");
                 case "preview focus":

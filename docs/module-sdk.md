@@ -14,6 +14,12 @@ H04. A module is a folder with a manifest and JavaScript, packed into a [package
 
 What code can register, what it is given and what it may ask for is in [running package code](plugin-packages.md#running-package-code). Nothing else of the application is reachable. An activity keeps its data in its payload, which the course preserves byte for byte, also while the module is off, missing or uninstalled.
 
+## In-app help
+
+A module can include a `help` array in its manifest. The [checklist sample](../sdk/checklist/manifest.json) shows the format. Each entry has a unique `title` and a `markdown` string. Use up to 20 topics, 80 characters per title and 50,000 characters per body. Keep the title on one line. The desktop displays the body as plain text, so write short instructions that make sense without formatting or external links.
+
+When a trusted course has the package enabled and resolved, open **Help → Module guides** to read its topics. Search covers the title, instructions, publisher and module ID. The reader uses the verified manifest without starting the worker. Close and reopen Help after a module change.
+
 ## Learner side
 
 An activity reaches learners when the manifest names `entry.player` and declares under the activity's `learner` which payload properties they receive:

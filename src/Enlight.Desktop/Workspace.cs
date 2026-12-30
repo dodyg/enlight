@@ -63,6 +63,7 @@ internal sealed partial class Workspace : Cell
     {
         if (launcher.Desk != shown)
         {
+            guide = null;
             shown = launcher.Desk;
             reviewOrder = false;
             Forget();
@@ -129,7 +130,7 @@ internal sealed partial class Workspace : Cell
 
     protected override Blob Build() => Theme.Scope(StudioTheme, Screen, null!, "studio");
 
-    private Blob Screen() => managing ? ModulesPage()
+    private Blob Screen() => guide is { } book ? HelpPage(book) : managing ? ModulesPage()
         : shown is { } desk ? publishing ? PublishPage(desk) : settling ? CoursePage(desk) : browsing ? LibraryPage(desk) : Editor(desk) : Start();
 
     private Blob Start()
@@ -235,16 +236,18 @@ internal sealed partial class Workspace : Cell
             if (!window.IsOpen) return;
             root.Resize();
             root.Place(window.PixelScale);
-            if (TakeFocusReturn() != 0)
+            var transfer = TakeFocusReturn();
+            if (transfer != 0 && root.guide is null && root.HelpFromEditor)
             {
                 root.focusReturns++;
-                root.FocusSelected();
+                if (transfer == 2) root.OpenHelp("preview");
+                else root.FocusSelected();
             }
             // The recovery timer writes on its own, so the status can change without a key press.
             if (root.shown is { } desk && desk.Status != root.shownStatus) root.Rebuild();
             root.Follow();
             // The preview cannot call the editor, so the editor asks it what was clicked.
-            if (checks is null or { Stage: "part picked from preview" } && root.shown is not null && !(root.palette || root.browsing || root.managing || root.settling || root.publishing)
+            if (root.guide is null && (checks is null or { Stage: "part picked from preview" }) && root.shown is not null && !(root.palette || root.browsing || root.managing || root.settling || root.publishing)
                 && TakePick(root.reviewOrder ? PreviewScript.Review : PreviewScript.Normal, picked, picked.Length) != 0
                 && Guid.TryParse(new string(picked).TrimEnd('\0'), out var part))
                 root.Pick(part);
@@ -266,7 +269,7 @@ internal sealed partial class Workspace : Cell
             if (state != 1)
             {
                 Console.Error.WriteLine($"Failed during {checks.Stage}. Last editor key {root.lastEditorKey}, " +
-                    $"outline focus {root.Handle(root.selected).IsFocused}, text input {window.Input.EditsText}, " +
+                    $"help open {root.guide != null}, outline focus {root.Handle(root.selected).IsFocused}, text input {window.Input.EditsText}, " +
                     $"preview focus HRESULT {root.lastFocusResult?.ToString("X8") ?? "not requested"}, " +
                     $"transfers {root.previewTransfers}, returns {root.focusReturns}.");
             }
