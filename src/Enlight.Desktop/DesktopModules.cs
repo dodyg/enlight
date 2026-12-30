@@ -2,6 +2,7 @@ using Enlight.Contracts;
 using Enlight.Plugin.Abstractions;
 using Enlight.Plugin.Hosting;
 using Enlight.Publishers.Scorm12;
+using Enlight.Publishers.Html5;
 using Enlight.Publishers.Scorm2004;
 using Enlight.Publishing;
 
@@ -26,7 +27,8 @@ internal sealed class DesktopModules : IDisposable
     private static readonly Publisher[] Publishers =
     [
         new(Scorm12Publisher.Id, "SCORM 1.2", "scorm12", Scorm12Publisher.Create),
-        new(Scorm2004Publisher.Id, "SCORM 2004 4th Edition", "scorm2004", Scorm2004Publisher.Create)
+        new(Scorm2004Publisher.Id, "SCORM 2004 4th Edition", "scorm2004", Scorm2004Publisher.Create),
+        new(Html5Publisher.Id, "Standalone HTML5", "html5", Html5Publisher.Create)
     ];
 
     private const string Version = "1.0.0";

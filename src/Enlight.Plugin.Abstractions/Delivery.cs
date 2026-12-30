@@ -137,6 +137,7 @@ public static class PlayerDelivery
             && (f.Path == page || components && f.Path == "component.html"
                 || !f.Path.EndsWith(".html", StringComparison.Ordinal))
             && (!f.Path.StartsWith("dist/scorm", StringComparison.Ordinal)
+                && !f.Path.StartsWith("dist/html5/", StringComparison.Ordinal)
                 || f.Path.StartsWith($"dist/{adapter}/", StringComparison.Ordinal)))];
     }
 }

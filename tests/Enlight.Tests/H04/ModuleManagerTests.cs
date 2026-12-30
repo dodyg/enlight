@@ -155,7 +155,7 @@ public sealed class ModuleManagerTests : IDisposable
             await Assert.That(pin.Enabled).IsFalse();
             await Assert.That(modules.Tools.Active(DesktopModules.Media)).IsTrue();
             await Assert.That(modules.Tools.Active(DesktopModules.Appearance)).IsFalse();
-            await Assert.That(launcher.Publishing.Editions.Count).IsEqualTo(1);
+            await Assert.That(launcher.Publishing.Editions.Count).IsEqualTo(Desk.Editions().Length - 1);
             if (starter) desk.Export(At("copy.enlight.zip"));
             launcher.Close();
         }
@@ -192,7 +192,7 @@ public sealed class ModuleManagerTests : IDisposable
         var commands = tools.Commands.Count;
         await Assert.That(builtins.All(row => tools.Active(row.Id))).IsTrue();
         await Assert.That(desk.Pins).IsEmpty();
-        await Assert.That(launcher.Publishing.Editions.Count).IsEqualTo(2);
+        await Assert.That(launcher.Publishing.Editions.Count).IsEqualTo(Desk.Editions().Length);
         string? requested = null;
         tools.Requested += id => requested = id;
         tools.Commands.Single(c => c.Declaration.Id == DesktopModules.Image).Contribution.Execute();
@@ -216,7 +216,7 @@ public sealed class ModuleManagerTests : IDisposable
         await Assert.That(JsonSerializer.Serialize(desk.Course, ProjectJson.Default.CourseContent)).IsEqualTo(before);
         foreach (var row in builtins) Apply(modules, desk, modules.Use(desk, row.Id, row.Versions.Single()));
         await Assert.That(tools.Commands.Count).IsEqualTo(commands);
-        await Assert.That(launcher.Publishing.Editions.Count).IsEqualTo(2);
+        await Assert.That(launcher.Publishing.Editions.Count).IsEqualTo(Desk.Editions().Length);
         await Assert.That(modules.IsTrusted(desk)).IsFalse();
         await Assert.That(await modules.CheckAsync(desk, desk.Course)).IsEmpty();
     }
@@ -235,7 +235,7 @@ public sealed class ModuleManagerTests : IDisposable
         await Assert.That(modules.Store.Discover(modules.Policy).Packages.Length).IsEqualTo(1);
         var publisher = modules.Tools.Editions.First().Publisher.Id;
         modules.SetBlocked(desk, publisher, true);
-        await Assert.That(launcher.Publishing.Editions.Single().Publisher.Id == publisher).IsFalse();
+        await Assert.That(launcher.Publishing.Editions.Any(e => e.Publisher.Id == publisher)).IsFalse();
         Apply(modules, desk, modules.Disable(desk, DesktopModules.Media));
         await Assert.That(modules.Tools.Commands.Any(c => c.ModuleId == DesktopModules.Media)).IsFalse();
         await Assert.That(modules.Tools.Active(DesktopModules.Templates)).IsTrue();

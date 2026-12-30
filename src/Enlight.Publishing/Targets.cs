@@ -16,7 +16,8 @@ public sealed record Edition(PublisherContribution Publisher, string Version, st
 
 public static class Targets
 {
-    public const string Scorm12 = "org.enlight.publisher.scorm12", Scorm2004 = "org.enlight.publisher.scorm2004";
+    public const string Scorm12 = "org.enlight.publisher.scorm12", Scorm2004 = "org.enlight.publisher.scorm2004",
+        Html5 = "org.enlight.publisher.html5";
 
     /// <summary>The presets every installation has. They cannot be changed or removed.</summary>
     public static readonly TargetPreset[] Builtin =
@@ -24,11 +25,21 @@ public static class Targets
         new(new("6f0c5a52-3c7d-4a39-9d0a-0b8f2f5c1a01"), "Generic SCORM LMS", "any", [Scorm12, Scorm2004]),
         // Moodle documents no native SCORM 2004 support: https://docs.moodle.org/502/en/SCORM_FAQ
         new(new("6f0c5a52-3c7d-4a39-9d0a-0b8f2f5c1a02"), "Moodle (built-in SCORM activity)", "5.x", [Scorm12]),
+        new(new("6f0c5a52-3c7d-4a39-9d0a-0b8f2f5c1a03"), "Web server, no LMS", "any", [Html5]),
     ];
 
     /// <summary>What to try in a staging course after uploading (S08).</summary>
     public static string[] Checklist(TargetPreset target, bool graded, bool atRisk)
     {
+        if (target.Editions is [Html5])
+            return
+            [
+                "Unpack the ZIP on a test web server and open index.html from it, not from the folder.",
+                "Check that pages, media and questions work, and that nothing is requested from elsewhere.",
+                "Leave half way, open it again in the same browser and check that it resumes.",
+                "Open it with storage blocked and check that the course still works.",
+                "No LMS records completion or scores for this edition.",
+            ];
         var list = new List<string>
         {
             $"Upload the ZIP to a staging course in {target.Name}, not to the live one.",

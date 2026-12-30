@@ -129,6 +129,10 @@ Folder files are read in the order of their names. Images must lie beside the do
 
 **Save course as template** in Ctrl+K keeps the whole course on this device: structure, contents, files, theme, assessment settings and the module versions it needs. History, trust decisions and learner data are not kept. Under **New course**, each template shows its lessons and any module that is not installed; **Create from template** makes an independent course with its own identities, with links and graded questions pointing at its own lessons. It is the **Course templates** module.
 
+## Standalone HTML5
+
+Choose the **Web server, no LMS** target under **Publish** to build a static site: unpack it on a web server and open `index.html`. Media is included and nothing is requested from elsewhere. Progress is kept in the learner's browser where it allows that, for one revision; the course works the same where it does not. Completion and scores are reported to no one. Opening the files straight from a folder does not work. The publisher is the **Standalone HTML5** module.
+
 ## Block templates
 
 Select a block, or an article to take all its blocks, and save it from the library page. Templates live in this device's preferences folder, with their own copy of every file, and are searched by name and contents.

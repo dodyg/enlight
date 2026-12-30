@@ -118,6 +118,13 @@ internal sealed class HelpGuide
                 ("Create", "On the courses page, enter a course name and choose Create from template."),
                 ("Check", "Read any notice about missing modules before you create, and open Course Health afterwards.")
             ], "Each course is independent. Changing the template's source changes nothing made from it.", "course template reuse start structure theme"),
+        new("html5", "Build lessons", "Publish a website",
+            "Deliver a course as a static site when there is no LMS.",
+            [
+                ("Build", "Open Publish, choose Web server, no LMS, check the course and publish."),
+                ("Host", "Unpack the ZIP on a web server and open index.html from the server, not from the folder."),
+                ("Know the limit", "Progress stays in the learner's browser. Nobody else sees completion or scores.")
+            ], "Test the site on the server you will use before sharing its address.", "html5 static website offline publish no lms"),
         new("media", "Build lessons", "Images, video and captions",
             "Library shows the files in this course, their uses and the lessons where they appear.",
             [
