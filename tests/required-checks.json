@@ -99,6 +99,7 @@
     "Enlight.Tests.U01.WorkspaceTests.Properties_and_completion_rules_start_closed",
     "Enlight.Tests.U01.WorkspaceTests.A_narrow_window_shows_the_outline_for_a_moment",
     "Enlight.Tests.U01.WorkspaceTests.The_preview_detaches_and_docks",
+    "Enlight.Tests.A03.VersionTests.A_version_is_compared_and_restored_and_the_present_is_kept",
     "Enlight.Tests.X02.SiteTests.The_package_holds_the_site_and_no_LMS_parts",
     "Enlight.Tests.X02.SiteTests.The_site_runs_asks_nothing_elsewhere_and_resumes_where_it_can",
     "Enlight.Tests.A02.CourseTemplateTests.Two_courses_from_one_template_are_independent_and_keep_their_references",

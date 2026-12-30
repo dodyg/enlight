@@ -125,6 +125,13 @@ internal sealed class HelpGuide
                 ("Host", "Unpack the ZIP on a web server and open index.html from the server, not from the folder."),
                 ("Know the limit", "Progress stays in the learner's browser. Nobody else sees completion or scores.")
             ], "Test the site on the server you will use before sharing its address.", "html5 static website offline publish no lms"),
+        new("history", "Build lessons", "Version history",
+            "Name a version of the course, see what changed since and go back to it.",
+            [
+                ("Save", "Press Ctrl+K, choose Version history, name the version and choose Save version."),
+                ("Compare", "Choose Compare to read what restoring would change."),
+                ("Restore", "Choose Restore and confirm. The course as it is now is saved as a version first.")
+            ], "Versions are apart from autosave recovery and are not carried by Save as or an archive.", "version history checkpoint restore compare revision"),
         new("media", "Build lessons", "Images, video and captions",
             "Library shows the files in this course, their uses and the lessons where they appear.",
             [

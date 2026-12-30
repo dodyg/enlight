@@ -288,6 +288,26 @@ internal sealed partial class Desk
             : Apply(changed[0].Id, [.. changed.Select(n => new EditNode(n))]);
     }
 
+    /// <summary>
+    /// Returns the outline, contents, files and assessment to a saved version, as one change that undo takes
+    /// back. The course keeps its identity. The theme is a project setting and is set beside it.
+    /// </summary>
+    public Edited Restore(CourseVersion version)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        var then = version.Course;
+        if (then.Header.Id != course.Header.Id) return Edited.Refused("That version is of another course.");
+        foreach (var asset in then.Assets)
+            if (!File.Exists(Path.Combine(Folder, asset.RelativePath)))
+                return Edited.Refused("A file of that version is missing. Nothing was restored.");
+        // The assessment is taken off first and put back last, so that it never names a node that is not there.
+        var result = Apply(course.Header.Id,
+            new SetAssessment(null), new RevertContent(then.Nodes, then.Assets), new SetAssessment(then.Assessment));
+        if (result.Problem is not null) return result;
+        var theme = SetTheme(version.Theme);
+        return theme.Problem is null ? result : theme;
+    }
+
     public Edited Duplicate(Guid id)
     {
         if (!Ready(out var problem)) return Edited.Refused(problem);

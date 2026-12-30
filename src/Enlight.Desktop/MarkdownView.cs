@@ -196,7 +196,8 @@ internal sealed partial class Workspace
             column.Add(new Text(MarkdownConversion.FromPlain(fields.Detail)) { FontFamily = "Consolas" });
         }
         column.Add(Buttons("convert",
-            new ActionButton("Convert", () => { converting = default; Act(d => d.ConvertToMarkdown(node.Id)); },
+            new ActionButton("Convert", () => { converting = default; KeepVersion("Before converting to Markdown");
+                    Act(d => d.ConvertToMarkdown(node.Id)); },
                 ButtonVariant.Primary),
             new ActionButton("Keep old formatting", () => { converting = default; Rebuild(); }, ButtonVariant.Outline)));
     }

@@ -133,6 +133,10 @@ Folder files are read in the order of their names. Images must lie beside the do
 
 Choose the **Web server, no LMS** target under **Publish** to build a static site: unpack it on a web server and open `index.html`. Media is included and nothing is requested from elsewhere. Progress is kept in the learner's browser where it allows that, for one revision; the course works the same where it does not. Completion and scores are reported to no one. Opening the files straight from a folder does not work. The publisher is the **Standalone HTML5** module.
 
+## Version history
+
+**Version history** in Ctrl+K saves a named version of the outline, contents, files, assessment and appearance. **Compare** says what restoring would change. **Restore** first saves the course as it is, then returns to the version; the course keeps its identity, published packages are untouched, and Undo takes back everything but the appearance. Converting older text saves a version first. Versions live in the course's `versions` folder, apart from autosave recovery; **Save as** copies and archives do not carry them. It is the **Version history** module.
+
 ## Block templates
 
 Select a block, or an article to take all its blocks, and save it from the library page. Templates live in this device's preferences folder, with their own copy of every file, and are searched by name and contents.
