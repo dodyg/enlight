@@ -17,7 +17,8 @@ public sealed record Edition(PublisherContribution Publisher, string Version, st
 public static class Targets
 {
     public const string Scorm12 = "org.enlight.publisher.scorm12", Scorm2004 = "org.enlight.publisher.scorm2004",
-        Html5 = "org.enlight.publisher.html5";
+        Html5 = "org.enlight.publisher.html5", Scorm2004Third = "org.enlight.publisher.scorm2004-3",
+        Xapi = "org.enlight.publisher.xapi", Cmi5 = "org.enlight.publisher.cmi5";
 
     /// <summary>The presets every installation has. They cannot be changed or removed.</summary>
     public static readonly TargetPreset[] Builtin =
@@ -26,6 +27,9 @@ public static class Targets
         // Moodle documents no native SCORM 2004 support: https://docs.moodle.org/502/en/SCORM_FAQ
         new(new("6f0c5a52-3c7d-4a39-9d0a-0b8f2f5c1a02"), "Moodle (built-in SCORM activity)", "5.x", [Scorm12]),
         new(new("6f0c5a52-3c7d-4a39-9d0a-0b8f2f5c1a03"), "Web server, no LMS", "any", [Html5]),
+        new(new("6f0c5a52-3c7d-4a39-9d0a-0b8f2f5c1a04"), "Learning system with xAPI or cmi5", "any", [Xapi, Cmi5]),
+        // Kept apart: its 4,000 characters of saved progress hold much less than the other editions.
+        new(new("6f0c5a52-3c7d-4a39-9d0a-0b8f2f5c1a05"), "SCORM 2004 3rd Edition LMS", "any", [Scorm2004Third]),
     ];
 
     /// <summary>What to try in a staging course after uploading (S08).</summary>

@@ -127,7 +127,8 @@ public static class Snapshot
     private static IEnumerable<(string Path, byte[] Content)> Player(string folder)
     {
         var root = Path.GetFullPath(folder);
-        var found = new HashSet<string>(["player.html", "component.html", "scorm12.html", "scorm2004.html", "html5.html"], StringComparer.Ordinal);
+        var found = new HashSet<string>(["player.html", "component.html", "scorm12.html", "scorm2004.html", "scorm2004-3.html", "html5.html",
+            "xapi.html", "cmi5.html"], StringComparer.Ordinal);
         var next = new Queue<string>(found);
         while (next.TryDequeue(out var name))
         {

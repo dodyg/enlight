@@ -26,6 +26,7 @@
     <ProjectReference Include="../../src/Enlight.Publishers.Scorm12/Enlight.Publishers.Scorm12.csproj" />
     <ProjectReference Include="../../src/Enlight.Publishers.Scorm2004/Enlight.Publishers.Scorm2004.csproj" />
     <ProjectReference Include="../../src/Enlight.Publishers.Html5/Enlight.Publishers.Html5.csproj" />
+    <ProjectReference Include="../../src/Enlight.Publishers.Xapi/Enlight.Publishers.Xapi.csproj" />
     <ProjectReference Include="../../src/Enlight.Publishing/Enlight.Publishing.csproj" />
   </ItemGroup>
 </Project>

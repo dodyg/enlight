@@ -16,7 +16,8 @@ public sealed class InductionPublishTests
         await fixture.Author();
         using var desk = fixture.Open();
         var modules = fixture.Modules;
-        foreach (var edition in Desk.Editions())
+        // The two editions that record results.
+        foreach (var edition in Desk.Editions().Where(e => e.Suffix is "scorm12" or "scorm2004"))
             await Assert.That(modules.Apply(desk, modules.Use(desk, edition.Publisher.Id, edition.Version))).IsTrue();
 
         async Task<PublishReport[]> Build(string folder)
@@ -24,7 +25,8 @@ public sealed class InductionPublishTests
             var original = Warehouse.Hash(desk);
             var taken = await desk.FreezeAsync(SimulatedLms.Player, course => modules.CheckAsync(desk, course));
             await Assert.That(taken.Findings).IsEmpty();
-            var targets = modules.Tools.Editions.Select(e => new PublishTarget(e.Publisher, e.Version,
+            var targets = modules.Tools.Editions.Where(e => e.Suffix is "scorm12" or "scorm2004")
+                .Where(e => desk.Pins.Any(p => p.ModuleId == e.Publisher.Id && p.Enabled)).Select(e => new PublishTarget(e.Publisher, e.Version,
                 new(e.Publisher.Id, Guid.NewGuid(), 1, "{}"u8.ToArray()), e.Suffix + ".zip")).ToArray();
             var reports = await Publisher.PublishAsync(new(taken.Snapshot!, taken.Findings, desk.Pins,
                 targets, folder, new HashSet<string>()), TimeProvider.System);

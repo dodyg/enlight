@@ -30,7 +30,7 @@ public sealed class PackageTests
         modules.Refresh(desk);
         await Assert.That(tools.Active(DesktopModules.Media)).IsFalse();
         await Assert.That(tools.Active(DesktopModules.Templates)).IsTrue();
-        await Assert.That(tools.Editions.Length).IsEqualTo(3);
+        await Assert.That(tools.Editions.Length).IsEqualTo(6);
         await Assert.That(desk.Pins).IsEmpty();
     }
 

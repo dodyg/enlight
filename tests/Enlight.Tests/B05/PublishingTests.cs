@@ -103,7 +103,7 @@ public sealed class PublishingTests : IDisposable
         await Assert.That(() => Releases().SavePreset(Moodle with { Name = "Mine" }))
             .Throws<InvalidOperationException>();
         Releases().RemovePreset(small.Id);
-        await Assert.That(Releases().Presets().Length).IsEqualTo(2);
+        await Assert.That(Releases().Presets().Length).IsEqualTo(Targets.Builtin.Length);
         var record = Path.Combine(root, "device", "publishing.json");
         File.WriteAllText(record, "{ damaged");
         await Assert.That(() => Releases().SavePreset(small)).Throws<InvalidDataException>();

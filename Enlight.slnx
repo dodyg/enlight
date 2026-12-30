@@ -15,6 +15,7 @@
     <Project Path="src/Enlight.Publishers.Scorm12/Enlight.Publishers.Scorm12.csproj" />
     <Project Path="src/Enlight.Publishers.Html5/Enlight.Publishers.Html5.csproj" />
     <Project Path="src/Enlight.Publishers.Scorm2004/Enlight.Publishers.Scorm2004.csproj" />
+    <Project Path="src/Enlight.Publishers.Xapi/Enlight.Publishers.Xapi.csproj" />
     <Project Path="src/Enlight.Publishing/Enlight.Publishing.csproj" />
   </Folder>
   <Folder Name="/tools/">

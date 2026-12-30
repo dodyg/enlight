@@ -4,6 +4,7 @@ using Enlight.Plugin.Hosting;
 using Enlight.Publishers.Scorm12;
 using Enlight.Publishers.Html5;
 using Enlight.Publishers.Scorm2004;
+using Enlight.Publishers.Xapi;
 using Enlight.Publishing;
 
 /// <summary>
@@ -59,7 +60,10 @@ internal sealed class DesktopModules : IDisposable
     [
         new(Scorm12Publisher.Id, "SCORM 1.2", "scorm12", Scorm12Publisher.Create),
         new(Scorm2004Publisher.Id, "SCORM 2004 4th Edition", "scorm2004", Scorm2004Publisher.Create),
-        new(Html5Publisher.Id, "Standalone HTML5", "html5", Html5Publisher.Create)
+        new(Html5Publisher.Id, "Standalone HTML5", "html5", Html5Publisher.Create),
+        new(Scorm2004Publisher.ThirdId, "SCORM 2004 3rd Edition", "scorm2004-3", Scorm2004Publisher.CreateThird),
+        new(XapiPublishers.Xapi, "xAPI", "xapi", XapiPublishers.CreateXapi),
+        new(XapiPublishers.Cmi5, "cmi5", "cmi5", XapiPublishers.CreateCmi5)
     ];
 
     private const string Version = "1.0.0";

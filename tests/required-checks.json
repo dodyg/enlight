@@ -1,5 +1,8 @@
 {
   "tests": [
+    "Enlight.Tests.X03.RecordStoreTests.XAPI_resumes_and_says_each_thing_once",
+    "Enlight.Tests.X03.RecordStoreTests.Cmi5_starts_and_ends_a_session_in_order",
+    "Enlight.Tests.X03.RecordStoreTests.The_third_edition_keeps_to_its_own_limit_and_manifest",
     "Enlight.Tests.MOD01.ManagerTests.Modules_are_filtered_explained_and_have_help",
     "Enlight.Tests.AUTH05.ReuseTests.Questions_are_read_and_what_cannot_be_graded_alike_is_left_out",
     "Enlight.Tests.AUTH05.ReuseTests.A_lesson_is_copied_into_another_course_with_new_identities_and_one_undo",

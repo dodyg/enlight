@@ -167,6 +167,9 @@ public static class PlayerDelivery
                 || !f.Path.EndsWith(".html", StringComparison.Ordinal))
             && (!f.Path.StartsWith("dist/scorm", StringComparison.Ordinal)
                 && !f.Path.StartsWith("dist/html5/", StringComparison.Ordinal)
-                || f.Path.StartsWith($"dist/{adapter}/", StringComparison.Ordinal)))];
+                && !f.Path.StartsWith("dist/xapi/", StringComparison.Ordinal)
+                && !f.Path.StartsWith("dist/cmi5/", StringComparison.Ordinal)
+                || f.Path.StartsWith($"dist/{adapter}/", StringComparison.Ordinal)
+                || adapter == "scorm2004-3" && f.Path == "dist/scorm2004/edition.js"))];
     }
 }

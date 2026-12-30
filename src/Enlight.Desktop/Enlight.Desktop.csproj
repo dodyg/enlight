@@ -15,6 +15,7 @@
     <ProjectReference Include="../Enlight.Publishers.Scorm12/Enlight.Publishers.Scorm12.csproj" />
     <ProjectReference Include="../Enlight.Publishers.Scorm2004/Enlight.Publishers.Scorm2004.csproj" />
     <ProjectReference Include="../Enlight.Publishers.Html5/Enlight.Publishers.Html5.csproj" />
+    <ProjectReference Include="../Enlight.Publishers.Xapi/Enlight.Publishers.Xapi.csproj" />
     <ProjectReference Include="../Enlight.Core/Enlight.Core.fsproj" />
     <ProjectReference Include="../Enlight.Storage/Enlight.Storage.csproj" />
     <ProjectReference Include="../Enlight.Plugin.Hosting/Enlight.Plugin.Hosting.csproj" />
