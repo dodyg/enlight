@@ -29,7 +29,7 @@ Rank indicates product value. Dependencies determine build order. The first usef
 | 9 | I03 · Image hotspots | Explore a diagram using pointer, keyboard or an equivalent text list | Medium |
 | 10 | I10 · Interactive video | Pause for a question, resume accurately and retain progress | High |
 
-**Status.** Built as switchable modules and checked headlessly: MD01–MD03, MD05, AUTH01–AUTH03, QA01, X02, Y02, I03, I10, MD06 and MEDIA02. None of it has been checked in a native AOT publish or by hand in the desktop app. Narration recording and playback have not been tried with a person listening, and interactive video has not been played in a browser with its codec. MD04 code highlighting and the rest of this roadmap are not done.
+**Status.** Built as switchable modules and checked headlessly: MD01–MD03, MD05, AUTH01–AUTH03, QA01, X02, Y02, I01–I03, I10, MD04, MD06, MEDIA02, QA02 and AUTH04. None of it has been checked in a native AOT publish or by hand in the desktop app. Narration recording and playback have not been tried with a person listening. The rest of this roadmap is not done.
 
 ## Markdown design
 

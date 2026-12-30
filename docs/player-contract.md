@@ -86,6 +86,12 @@ Formatted text may hold `image` nodes, whose `href` is the ID of an image among 
 
 `org.enlight.interactive-video` carries `caption`, `transcript` and `cues`, each with `at` (seconds), `kind` (`question`, `note` or `link`), `title`, `text`, `choices`, `correct` and `page`. It has a video asset and may have captions. Its state is `{"component":{"at":<seconds>,"done":[<cue positions>]}}`. Its questions are practice and never change the score.
 
+## Tabs, flashcards and code
+
+`org.enlight.tabs` and `org.enlight.flashcards` carry `sections`, each with `title` and `body`, as an accordion does. Tabs keep the one showing in `open` and the visited ones in `seen`. Flashcards keep `{"component":{"at":<card>,"seen":[…],"known":[…]}}`.
+
+A `code` node may name its `language`.
+
 ## Events
 
 Every event has `type`, `schemaVersion`, `courseId`, `revision`, `attemptId` and `sequence`. `sequence` starts at 1 in a course attempt and increases by one. No event carries a learner identity.

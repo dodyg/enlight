@@ -157,6 +157,22 @@ The Audio and captions module records narration with the default microphone and 
 
 The Interactive video module inserts a video with up to 30 stops: a practice question, a note or a link to a lesson. In a question's choices, write one a line and `*` before each correct one. Learners cannot seek past an unanswered question, return to where they left and are not asked again. The stops are also listed under the video. Questions here are never scored.
 
+## Accessibility review
+
+Accessibility review (Ctrl+K) lists what Enlight finds: missing descriptions, captions and transcripts, headings that skip a level, link text such as “click here” and weak theme contrast. It then lists what only a person can judge, such as whether a description says what the picture is for, and checks to make by hand. Ticks are kept in `accessibility.txt` in the project folder, are not part of the course or its exports, and are marked when the course has changed since. A review with nothing to report does not show that the course meets WCAG.
+
+## Code, tabs and flashcards
+
+A fenced code block that names its language (`js`, `ts`, `json`, `csharp`, `java`, `c`, `cpp`, `python`, `bash`, `powershell` or `sql`) is coloured. Other code stays plain.
+
+Insert tabs shows one labelled panel at a time, moved between with the arrow keys, Home and End. Choose the completion rule open to require every tab.
+
+Insert flashcards takes up to 100 cards with a front and a back. Learners turn them, mark what they know and go through the rest again. The completion rule completed requires every card to be turned. Marks are never scored.
+
+## Course statistics
+
+Course statistics (Ctrl+K) gives words, reading time, sound and video length and practice time for the course and each lesson, and states what it assumes. Transcripts and descriptions are not counted. MP3 lengths cannot be read and are reported as unknown.
+
 ## Block templates
 
 Select a block, or an article to take all its blocks, and save it from the library page. Templates live in this device's preferences folder, with their own copy of every file, and are searched by name and contents.
