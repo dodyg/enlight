@@ -14,6 +14,7 @@ namespace Enlight.Application;
 [JsonSerializable(typeof(QuestionData))]
 [JsonSerializable(typeof(ExerciseSource))]
 [JsonSerializable(typeof(ExerciseData))]
+[JsonSerializable(typeof(ScenarioData))]
 [JsonSerializable(typeof(AccordionData))]
 [JsonSerializable(typeof(ImageData))]
 [JsonSerializable(typeof(MediaData))]
@@ -85,6 +86,7 @@ public static class LearnerProjection
         (var parts, 1) when LearnerContract.IsParts(parts) => Keep(activity.Payload, LessonData.Default.AccordionData),
         (var exercise, 1) when LearnerContract.IsExercise(exercise) || exercise == LearnerContract.SurveyModule =>
             Exercise(node, exercise, activity.Payload),
+        (LearnerContract.ScenarioModule, 1) => Scenario(node, activity.Payload),
         (LearnerContract.HotspotsModule, 1) => Keep(activity.Payload, LessonData.Default.HotspotData),
         (LearnerContract.InteractiveVideoModule, 1) => Keep(activity.Payload, LessonData.Default.InteractiveVideoData),
         (LearnerContract.ImageModule, 1) => Keep(activity.Payload, LessonData.Default.ImageData),
@@ -101,6 +103,15 @@ public static class LearnerProjection
         var (data, problem) = ExerciseSources.Read(module, source);
         return data is null ? throw new InvalidDataException($"“{node.Title}”: {problem}")
             : JsonSerializer.SerializeToElement(data, LessonData.Default.ExerciseData);
+    }
+
+    private static JsonElement Scenario(CourseNode node, byte[] payload)
+    {
+        var source = JsonSerializer.Deserialize(payload, LessonData.Default.ExerciseSource)
+            ?? throw new InvalidDataException("An activity payload is empty.");
+        var (data, problem) = ScenarioSources.Read(source);
+        return data is null ? throw new InvalidDataException($"“{node.Title}”: {problem}")
+            : JsonSerializer.SerializeToElement(data, LessonData.Default.ScenarioData);
     }
 
     // The source stays with the author. The learner receives what it means.

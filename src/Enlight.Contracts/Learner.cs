@@ -16,6 +16,7 @@ public static class LearnerContract
     public const string AudioModule = "org.enlight.audio";
     public const string VideoModule = "org.enlight.video";
     public const string FlashcardsModule = "org.enlight.flashcards";
+    public const string ScenarioModule = "org.enlight.scenario";
     public const string TimelineModule = "org.enlight.timeline";
     public const string ProcessModule = "org.enlight.process";
     public const string GlossaryModule = "org.enlight.glossary";
@@ -53,7 +54,7 @@ public static class LearnerContract
     public static bool IsBuiltIn(string module) => module is TextModule or QuizModule or MultipleResponseModule
         or AccordionModule or ImageModule or AudioModule or VideoModule or HotspotsModule
         or InteractiveVideoModule
-        or SurveyModule || IsParts(module) || IsExercise(module);
+        or SurveyModule or ScenarioModule || IsParts(module) || IsExercise(module);
 }
 
 public sealed record LearnerCourse(int SchemaVersion, Guid CourseId, long Revision, string Title,
@@ -160,6 +161,10 @@ public sealed record ExerciseData(string Question, string[] Choices, string[] Op
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FeedbackIncorrect { get; init; }
 }
+/// <summary>A scenario as the learner receives it: it starts at the first step and ends at a step with no choices.</summary>
+public sealed record ScenarioData(string Intro, ScenarioStep[] Steps);
+public sealed record ScenarioStep(string Name, string Text, ScenarioChoice[] Choices);
+public sealed record ScenarioChoice(string Label, int To);
 public sealed record AccordionData(AccordionSection[] Sections);
 public sealed record AccordionSection(string Title, string Body);
 public sealed record ImageData(string Alt, bool Decorative, string Caption);

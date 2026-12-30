@@ -30,6 +30,7 @@ public static class PlayerTheme
             values["cover"] = new JsonObject
                 { ["url"] = $"assets/{Path.GetFileName(cover.RelativePath)}", ["alt"] = theme.CoverAlt };
         if (theme.Certificate) values["certificate"] = theme.CertificateNote;
+        if (theme.LearnerTools) values["tools"] = true;
         return values.ToJsonString();
     }
 }

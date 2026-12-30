@@ -30,5 +30,6 @@ export function themeFrom(json: string): Theme | null {
     if (cover && typeof cover.url === 'string' && /^assets\/[0-9a-f]{64}\.(png|jpg|webp)$/.test(cover.url))
         made.cover = { url: cover.url, alt: typeof cover.alt === 'string' ? cover.alt : '' };
     if (typeof asked['certificate'] === 'string') made.certificate = asked['certificate'].slice(0, 300);
+    made.tools = asked['tools'] === true;
     return made;
 }

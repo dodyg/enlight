@@ -23,6 +23,7 @@ export type Module =
     | { kind: 'accordion'; sections: Section[] }
     | { kind: 'tabs'; sections: Section[] }
     | { kind: 'timeline' | 'process' | 'glossary'; sections: Section[] }
+    | { kind: 'scenario'; intro: string; steps: { name: string; text: string; choices: { label: string; to: number }[] }[] }
     | { kind: 'flashcards'; sections: Section[] }
     /** Places on an image. Also a list of sections, so that nothing depends on seeing the picture. */
     | { kind: 'hotspots'; alt: string; caption: string; asset: CourseAsset; sections: (Section & { x: number; y: number })[] }
@@ -81,6 +82,7 @@ const triggers: Record<Module['kind'], readonly Trigger[]> = {
     timeline: ['view', 'acknowledge'],
     process: ['view', 'acknowledge', 'open'],
     glossary: ['view', 'acknowledge'],
+    scenario: ['view', 'acknowledge', 'completed'],
     flashcards: ['view', 'acknowledge', 'completed'],
     hotspots: ['view', 'acknowledge', 'open'],
     image: ['view', 'acknowledge'],
@@ -128,6 +130,24 @@ function readModule(node: CourseNode, assets: Map<string, CourseAsset>, componen
                 kind: 'tabs',
                 sections: sections.map(s => ({ title: string(s ?? {}, 'title'), body: string(s ?? {}, 'body') })),
             };
+        }
+        case 'org.enlight.scenario': {
+            const steps = data['steps'];
+            const broken = () => refuse(`"${node.title}" has a scenario that this player cannot show.`);
+            if (!Array.isArray(steps) || !steps.length || steps.length > 50) broken();
+            const read = (steps as Data[]).map(s => {
+                const choices = s?.['choices'];
+                if (!Array.isArray(choices) || choices.length > 8) broken();
+                return {
+                    name: string(s, 'name'), text: string(s, 'text'),
+                    choices: (choices as Data[]).map(c => {
+                        const to = c?.['to'];
+                        if (!Number.isInteger(to) || (to as number) < 0 || (to as number) >= (steps as unknown[]).length) broken();
+                        return { label: string(c, 'label'), to: to as number };
+                    }),
+                };
+            });
+            return { kind: 'scenario', intro: string(data, 'intro'), steps: read };
         }
         case 'org.enlight.timeline':
         case 'org.enlight.process':

@@ -34,6 +34,9 @@ internal sealed class DesktopModules : IDisposable
     public const string Writing = "org.enlight.editor.writing";
     public const string Assessment = "org.enlight.editor.assessment";
     public const string Handout = "org.enlight.editor.handout";
+    public const string Scenario = "org.enlight.editor.scenario";
+    public const string Map = "org.enlight.editor.map";
+    public const string LearnerTools = "org.enlight.editor.learner-tools";
     public const string Images = "org.enlight.editor.images";
     public const string Inspection = "org.enlight.editor.inspection";
     public const string Statistics = "org.enlight.editor.statistics";
@@ -91,6 +94,9 @@ internal sealed class DesktopModules : IDisposable
             Tool(Assessment, "Assessment designer", (Assessment, "Design the assessment")),
             Tool(Handout, "PDF handout", (Handout + ".learner", "Export a learner handout (PDF)"),
                 (Handout + ".instructor", "Export an instructor copy (PDF)")),
+            Tool(Scenario, "Branching scenarios", (Scenario, "Insert a scenario")),
+            Tool(Map, "Course map", (Map, "Course map")),
+            Tool(LearnerTools, "Learner tools", (LearnerTools, "Learner tools setting")),
             Tool(Images, "Image editor", (Images, "Edit the selected image")),
             Tool(Inspection, "Package inspection", (Inspection, "Inspect a package")),
             Tool(Statistics, "Course statistics", (Statistics, "Course statistics")),

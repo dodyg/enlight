@@ -27,7 +27,7 @@ public static class CourseRules
             ["submit"],
         _ when LearnerContract.IsExercise(module) => ["submit"],
         LearnerContract.InteractiveVideoModule => ["view", "acknowledge", "ended", "completed"],
-        LearnerContract.FlashcardsModule => ["view", "acknowledge", "completed"],
+        LearnerContract.FlashcardsModule or LearnerContract.ScenarioModule => ["view", "acknowledge", "completed"],
         _ => ["view", "acknowledge", "completed"],
     };
 
@@ -57,6 +57,11 @@ public static class CourseRules
                         found.Add(new(node.Id, $"“{node.Title}” has no image."));
                 }
                 else if (IsQuestion(activity.ModuleId)) Question(node, activity, found);
+                else if (activity.ModuleId == LearnerContract.ScenarioModule)
+                {
+                    var source = JsonSerializer.Deserialize(activity.Payload, LessonData.Default.ExerciseSource)!;
+                    if (ScenarioSources.Read(source).Problem is { } problem) found.Add(new(node.Id, $"“{node.Title}”: {problem}"));
+                }
                 else if (activity.ModuleId == LearnerContract.InteractiveVideoModule) Cues(course, node, activity, found);
                 else if (activity.ModuleId == LearnerContract.TextModule
                     && activity.SchemaVersion == MarkdownTextData.Schema && Formatted(course, node, activity, found))

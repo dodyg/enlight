@@ -86,6 +86,8 @@ public static class SavedProgress
             ((1L << Math.Clamp(positions, 0, MostPositions)) - 1).ToString(CultureInfo.InvariantCulture).Length;
         // Where the video was left and the stops passed, at most {"at":86400,"done":[0, … 29]}.
         if (activity.ModuleId == LearnerContract.InteractiveVideoModule) return Done + 9 + 100;
+        // The step a scenario is at.
+        if (activity.ModuleId == LearnerContract.ScenarioModule) return Done + 24;
         // The card shown, and which were turned and which known: two lists of positions.
         if (activity.ModuleId == LearnerContract.FlashcardsModule)
             return Done + 40 + 2 * (1 + Digits(Count(activity.Data, "sections")));

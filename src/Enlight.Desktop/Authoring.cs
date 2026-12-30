@@ -391,6 +391,7 @@ internal sealed partial class Workspace
             LearnerContract.TabsModule => Icon.Folder,
             LearnerContract.FlashcardsModule => Icon.Shelf,
             LearnerContract.TimelineModule => Icon.Pin,
+            LearnerContract.ScenarioModule => Icon.Question,
             LearnerContract.ProcessModule => Icon.Bullets,
             LearnerContract.GlossaryModule => Icon.Article,
             var exercise when ExerciseTypes.Is(exercise) => Icon.Question,
@@ -506,6 +507,7 @@ internal sealed partial class Workspace
                 LearnerContract.TabsModule => "Tabs",
                 LearnerContract.FlashcardsModule => "Flashcards",
                 LearnerContract.TimelineModule => "Timeline",
+                LearnerContract.ScenarioModule => "Scenario",
                 LearnerContract.ProcessModule => "Process",
                 LearnerContract.GlossaryModule => "Glossary",
                 var exercise when ExerciseTypes.Is(exercise) => ExerciseTypes.Name(exercise!),
@@ -581,6 +583,14 @@ internal sealed partial class Workspace
                     break;
                 case LearnerContract.FlashcardsModule:
                     SectionFields(column, node, "Card", "front", "back");
+                    break;
+                case LearnerContract.ScenarioModule:
+                    column.Add(new TextArea(fields.Question, text => Type(fields with { Question = text }), "Introduction")
+                        { Key = $"Question-{node.Id}", Label = "Introduction", AccessibilityName = "Introduction", Handle = questionBox });
+                    column.Add(Hint(Enlight.Application.ScenarioSources.Format));
+                    column.Add(Area("Steps", fields.Text, text => fields with { Text = text }));
+                    column.Add(Heading("Paths", 14));
+                    foreach (var path in Enlight.Application.ScenarioSources.Paths(new(fields.Question, fields.Text))) column.Add(new Text(path) { FontSize = 13 });
                     break;
                 case LearnerContract.TimelineModule:
                     column.Add(Hint("Write a date and a name as “1969 | Moon landing”. Events show in this order."));
@@ -725,7 +735,7 @@ internal sealed partial class Workspace
             && id is DesktopModules.Image or DesktopModules.Audio or DesktopModules.Video or DesktopModules.Hotspots
             or DesktopModules.InteractiveVideo
             or DesktopModules.Tabs
-            or DesktopModules.Flashcards or DesktopModules.Timeline or DesktopModules.Process or DesktopModules.Glossary || id.StartsWith(DesktopModules.Questions, StringComparison.Ordinal);
+            or DesktopModules.Flashcards or DesktopModules.Timeline or DesktopModules.Process or DesktopModules.Glossary or DesktopModules.Scenario || id.StartsWith(DesktopModules.Questions, StringComparison.Ordinal);
         return new MenuButton("Add content",
             [.. insertions.Select(i => (i.Id, i.Label, i.Run)).Concat(media.Select(m => (m.Id, m.Title, (Action)m.Execute)))
                 .Select(i => new Goo.Widgets.MenuItem(i.Item1, i.Item2, i.Item3, ""))],
@@ -930,6 +940,9 @@ internal sealed partial class Workspace
                 if (type == LearnerContract.PinModule) InsertImageQuestion();
                 else Act(d => d.InsertExercise(selected, type));
                 break;
+            case DesktopModules.Scenario: Act(d => d.InsertScenario(selected)); break;
+            case DesktopModules.Map: ShowCourseMap(); break;
+            case DesktopModules.LearnerTools: ShowCourseSettings(true); break;
             case DesktopModules.Timeline:
                 Act(d => d.InsertParts(selected, LearnerContract.TimelineModule, "Timeline", new("2025 | First event", ""), new("2026 | Second event", "")));
                 break;
@@ -1006,7 +1019,7 @@ internal sealed partial class Workspace
             if (id.StartsWith(DesktopModules.Markdown + ".", StringComparison.Ordinal) && !MarkdownSelected) continue;
             if (desk.ReadOnly && id is not (DesktopModules.Media or DesktopModules.Templates or DesktopModules.Search or DesktopModules.Health
                 or DesktopModules.Review or DesktopModules.Statistics
-                    or DesktopModules.Compare or DesktopModules.Consistency
+                    or DesktopModules.Compare or DesktopModules.Consistency or DesktopModules.Map
                     or DesktopModules.Handout + ".learner" or DesktopModules.Handout + ".instructor" or DesktopModules.Writing
                     or DesktopModules.CourseTemplates or DesktopModules.History or DesktopModules.Banks
                     or DesktopModules.Exchange + ".export")) continue;

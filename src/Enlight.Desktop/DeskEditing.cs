@@ -106,7 +106,7 @@ internal sealed partial class Desk
                 case var parts when parts is not null && LearnerContract.IsParts(parts)
                     && JsonSerializer.Deserialize(node.Activity!.Payload, LessonJson.Default.AccordionData) is { } accordion:
                     return fields with { Sections = accordion.Sections };
-                case var exercise when ExerciseTypes.Is(exercise)
+                case var exercise when (ExerciseTypes.Is(exercise) || exercise == LearnerContract.ScenarioModule)
                     && JsonSerializer.Deserialize(node.Activity!.Payload, LessonJson.Default.ExerciseSource) is { } written:
                     return fields with
                     {
@@ -181,6 +181,11 @@ internal sealed partial class Desk
                 if (ExerciseSources.Read(exercise!, source).Problem is { } wrong) return (null, wrong);
                 return (node with { Activity = node.Activity! with
                     { Payload = JsonSerializer.SerializeToUtf8Bytes(source, LessonJson.Default.ExerciseSource) } }, null);
+            case LearnerContract.ScenarioModule:
+                var scenario = new ExerciseSource(fields.Question, fields.Text.ReplaceLineEndings("\n"));
+                if (ScenarioSources.Read(scenario).Problem is { } flaw) return (null, flaw);
+                return (node with { Activity = node.Activity! with
+                    { Payload = JsonSerializer.SerializeToUtf8Bytes(scenario, LessonJson.Default.ExerciseSource) } }, null);
             case LearnerContract.InteractiveVideoModule:
                 var cues = fields.Cues ?? [];
                 if (cues.Length > 30) return (null, "A video has up to 30 stops.");

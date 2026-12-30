@@ -266,6 +266,27 @@ internal sealed class HelpGuide
                 ("Read", "A learner opens a definition and closes it again without losing their place.")
             ], "A term is matched as a whole word, ignoring capitals. Other forms of the word are not matched.",
             "glossary term definition vocabulary"),
+        new("scenarios", "Build lessons", "Branching scenarios",
+            "Let a learner decide and see where it leads.",
+            [
+                ("Insert", "Choose Insert a scenario from Add content. It starts with a small example."),
+                ("Write", "Start each step with # and a name, then its text, then a line -> what they do => step name. A step with no choices is an ending."),
+                ("Check", "Read the paths under the box. Every step must be reachable and able to reach an ending.")
+            ], "Nothing is scored. Reaching any ending can complete it.", "branching scenario decisions paths story"),
+        new("course-map", "Assessment", "Course map",
+            "See what waits for what, note each lesson’s objective and find gaps.",
+            [
+                ("Open", "Run Course map from the commands."),
+                ("Order", "Tick what a lesson waits for. A circle or a lock that could never open is refused."),
+                ("Cover", "Write an objective for each lesson and read the gaps listed at the top.")
+            ], "Objectives are notes for authors and are not published.", "map prerequisites objectives coverage paths"),
+        new("learner-tools", "Build lessons", "Learner tools",
+            "Offer search, bookmarks and personal notes in the published course.",
+            [
+                ("Turn on", "In Course settings tick Offer search, bookmarks and notes."),
+                ("Use", "A learner opens Tools to search the course, mark lessons and write notes."),
+                ("Keep", "They stay in that browser only. The learning system never receives them, and clearing the browser loses them.")
+            ], "Where the browser refuses storage, they last until the page is closed.", "search bookmark notes learner tools"),
         new("flashcards", "Build lessons", "Flashcards",
             "Cards to turn over, mark as known and go through again.",
             [

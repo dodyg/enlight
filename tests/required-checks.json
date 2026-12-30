@@ -1,5 +1,8 @@
 {
   "tests": [
+    "Enlight.Tests.I12.BranchingTests.A_scenario_that_cannot_end_or_leads_nowhere_is_refused",
+    "Enlight.Tests.I12.BranchingTests.A_learner_reaches_an_ending_resumes_and_uses_the_tools",
+    "Enlight.Tests.I12.BranchingTests.Objectives_and_gaps_are_read_for_the_map",
     "Enlight.Tests.ASMT01.AssessmentTests.Boundary_scores_weigh_the_points",
     "Enlight.Tests.ASMT01.AssessmentTests.A_timed_weighted_attempt_gives_part_credit_and_submits_when_time_is_up",
     "Enlight.Tests.ASMT01.AssessmentTests.A_handout_is_a_PDF_in_both_copies",

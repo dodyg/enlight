@@ -110,7 +110,7 @@ internal sealed class TemplateStore(string folder)
         !Bundled(module) && !desk.Pins.Any(p => p.ModuleId == module && p.Enabled))];
 
     private static bool Bundled(string module) => module is LearnerContract.TextModule or LearnerContract.QuizModule
-        or LearnerContract.MultipleResponseModule or LearnerContract.SurveyModule or LearnerContract.TimelineModule or LearnerContract.ProcessModule
+        or LearnerContract.MultipleResponseModule or LearnerContract.SurveyModule or LearnerContract.ScenarioModule or LearnerContract.TimelineModule or LearnerContract.ProcessModule
         or LearnerContract.GlossaryModule or LearnerContract.AccordionModule or LearnerContract.TabsModule
         or LearnerContract.FlashcardsModule or LearnerContract.ImageModule
         or LearnerContract.AudioModule or LearnerContract.VideoModule or LearnerContract.HotspotsModule

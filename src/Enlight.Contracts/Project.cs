@@ -73,6 +73,8 @@ public sealed record CourseTheme(string Preset = "light", string? Accent = null,
     /// <summary>Offers a printable completion record. It is made on the learner's device and verifies nothing.</summary>
     public bool Certificate { get; init; }
     public string CertificateNote { get; init; } = "";
+    /// <summary>Search, bookmarks and personal notes in the published course, kept in the learner's browser.</summary>
+    public bool LearnerTools { get; init; }
 }
 
 public sealed record ModulePin(string ModuleId, string Version, string Sha256, bool Enabled);

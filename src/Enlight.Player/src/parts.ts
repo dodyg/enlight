@@ -30,6 +30,7 @@ export function drawParts(activity: Activity, box: HTMLElement, session: Session
             [make('dt', { dir: 'auto' }, section.title), make('dd', {}, ...host.prose(section.body))])));
         return () => { };
     }
+    if (module.kind === 'scenario') return scenario(activity, box, session, host);
     if (module.kind !== 'process') return () => { };
     const count = module.sections.length;
     const position = make('p', { class: 'enl-hint', role: 'status' });
@@ -53,6 +54,30 @@ export function drawParts(activity: Activity, box: HTMLElement, session: Session
         position.textContent = `Step ${at + 1} of ${count}`;
         back.setAttribute('aria-disabled', String(at === 0));
         forward.setAttribute('aria-disabled', String(at === count - 1));
+    };
+}
+
+function scenario(activity: Activity, box: HTMLElement, session: Session, host: Host): () => void {
+    const { module, id } = activity;
+    if (module.kind !== 'scenario') return () => { };
+    const panel = make('div', { class: 'enl-scenario', tabindex: '-1', 'aria-live': 'polite' });
+    box.append(...host.prose(module.intro), panel);
+    let shown = -1;
+    return () => {
+        const at = Math.min(session.step(id), module.steps.length - 1);
+        if (at === shown) return;
+        const moved = shown >= 0;
+        shown = at;
+        const step = module.steps[at]!;
+        const go = (label: string, to: number) => {
+            const button = make('button', { type: 'button', class: 'enl-choice', dir: 'auto' }, label);
+            button.addEventListener('click', () => { session.choose(id, to); panel.focus(); });
+            return button;
+        };
+        panel.replaceChildren(...host.prose(step.text),
+            ...step.choices.length ? [make('div', { class: 'enl-choices' }, ...step.choices.map(c => go(c.label, c.to)))]
+                : [make('p', {}, make('strong', {}, 'The end.')), go('Start the scenario again', 0)]);
+        if (moved) panel.focus();
     };
 }
 

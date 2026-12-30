@@ -203,6 +203,24 @@ export class Session {
         });
     }
 
+    /** The step a scenario is at. */
+    step(activityId: string): number {
+        const kept = this.#modules.get(activityId)?.component as { at?: unknown } | undefined;
+        return typeof kept?.at === 'number' && kept.at >= 0 ? kept.at : 0;
+    }
+
+    /** Moves a scenario to a step a choice leads to, or back to its start. Reaching an ending completes it. */
+    choose(activityId: string, to: number) {
+        this.#interact(activityId, a => {
+            if (a.module.kind !== 'scenario') return;
+            const now = a.module.steps[this.step(activityId)];
+            const step = a.module.steps[to];
+            if (!step || to !== 0 && !now?.choices.some(c => c.to === to)) return;
+            this.#modules.set(activityId, { component: { at: to } });
+            if (a.trigger === 'completed' && !step.choices.length) this.#complete(a);
+        });
+    }
+
     /** Shows one tab. The one that was showing counts as visited too. */
     tab(activityId: string, index: number) {
         this.#interact(activityId, a => {
@@ -446,7 +464,7 @@ export class Session {
             if (activity.module.kind === 'question' || activity.module.kind === 'survey') {
                 if (kept.submitted === true && this.#answers.has(activityId)) this.#modules.set(activityId, { submitted: true });
             } else if (activity.module.kind === 'component' || activity.module.kind === 'interactive'
-                || activity.module.kind === 'flashcards') {
+                || activity.module.kind === 'flashcards' || activity.module.kind === 'scenario') {
                 if (kept.component) this.#modules.set(activityId, { component: kept.component });
             } else if (activity.module.kind === 'text' || activity.module.kind === 'formatted') {
                 this.#modules.set(activityId, { open: kept.open === true });

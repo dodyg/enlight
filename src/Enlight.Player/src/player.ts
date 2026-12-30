@@ -6,6 +6,7 @@ import { drawMarkdown, type MarkdownNode } from './markdown.js';
 import { loadCourse, type Activity, type CourseAsset, type CourseNode, type Cue } from './course.js';
 import { Session } from './session.js';
 import { drawExercise } from './exercise.js';
+import { learnerTools } from './tools.js';
 import { drawParts, markTerms } from './parts.js';
 
 export type Theme = {
@@ -17,6 +18,8 @@ export type Theme = {
     cover?: { url: string; alt: string };
     /** Offers a printable completion record, with this note on it. */
     certificate?: string;
+    /** Search, bookmarks and notes, kept in this browser. */
+    tools?: boolean;
 };
 
 export const themes = {
@@ -110,11 +113,14 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
         href: `#${domId('main')}`, class: 'enl-skip',
         click: e => { e.preventDefault(); main.focus(); },
     }, 'Skip to lesson');
+    const kit = learnerTools(course, { go: (pageId: string) => go(pageId), current: () => pageId, domId,
+        unlocked: id => session.unlocked(id) });
     const shell = element('div', { class: 'enl-player' },
         skip,
         element('header', { class: 'enl-header' },
             toggleMenu, logo, element('h1', { dir: 'auto' }, course.source.title),
-            progressBox),
+            progressBox, kit.button),
+        kit.panel,
         element('div', { class: 'enl-body' }, menu, main));
 
     const menuOpen = () => shell.classList.contains('enl-menu-open');
@@ -149,7 +155,9 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
     }
 
     function setTheme(theme: Theme) {
-        const { logo: brand, progress, cover: picture, certificate: offered, ...values } = theme;
+        const { logo: brand, progress, cover: picture, certificate: offered, tools, ...values } = theme;
+        kit.button.hidden = !tools;
+        if (!tools) kit.panel.hidden = true;
         note = offered;
         if (picture) Object.assign(cover, { src: picture.url, alt: picture.alt });
         cover.toggleAttribute('data-set', !!picture);
@@ -345,6 +353,7 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             case 'timeline':
             case 'process':
             case 'glossary':
+            case 'scenario':
                 updates.push(drawParts(activity, box, session, { domId, prose }));
                 break;
             case 'question':

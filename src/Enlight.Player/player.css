@@ -176,3 +176,7 @@
     border-radius: 0; padding: 0; min-height: 0; cursor: help;
 }
 .enl-player dialog.enl-definition { max-width: 30rem; color: var(--enl-text); background: var(--enl-background); border: 1px solid var(--enl-accent); }
+
+.enl-player .enl-choices { display: flex; flex-direction: column; gap: .5rem; align-items: flex-start; }
+.enl-player .enl-tools { padding: var(--enl-spacing); background: var(--enl-surface); }
+.enl-player .enl-tools textarea, .enl-player .enl-tools input { display: block; width: 100%; max-width: 40rem; font: inherit; }

@@ -23,6 +23,7 @@ internal sealed partial class Workspace
         LearnerContract.FlashcardsModule => "flashcards",
         LearnerContract.TimelineModule or LearnerContract.ProcessModule => "sequences",
         LearnerContract.GlossaryModule => "glossary",
+        LearnerContract.ScenarioModule => "scenarios",
         var exercise when ExerciseTypes.Is(exercise) => "question-types",
         LearnerContract.HotspotsModule => "hotspots",
         LearnerContract.InteractiveVideoModule => "interactive",

@@ -60,3 +60,43 @@ internal sealed partial class Workspace
         d.Import(path) is { Node: { } asset } ? d.InsertExercise(selected, LearnerContract.PinModule, asset)
             : global::Edited.Refused("The picture could not be imported.")));
 }
+
+internal sealed partial class Desk
+{
+    public Edited InsertScenario(Guid selected) =>
+        InsertComponent(selected, "Scenario", new(LearnerContract.ScenarioModule, 1, false, "view",
+            JsonSerializer.SerializeToUtf8Bytes(ScenarioSources.Example, LessonJson.Default.ExerciseSource)), []);
+
+    private string ObjectivesFile => Path.Combine(Folder, "objectives.txt");
+
+    /// <summary>What each lesson is meant to achieve. A note for authors, never published.</summary>
+    public Dictionary<Guid, string> Objectives() => !File.Exists(ObjectivesFile) ? []
+        : File.ReadAllLines(ObjectivesFile).Select(l => l.Split(' ', 2))
+            .Where(p => p.Length == 2 && Guid.TryParse(p[0], out _))
+            .GroupBy(p => Guid.Parse(p[0])).ToDictionary(g => g.Key, g => g.Last()[1]);
+
+    public void SetObjective(Guid page, string objective)
+    {
+        var all = Objectives();
+        all[page] = objective.ReplaceLineEndings(" ").Trim();
+        File.WriteAllLines(ObjectivesFile, all.Where(o => o.Value.Length > 0).Select(o => $"{o.Key} {o.Value}"));
+    }
+
+    /// <summary>What leaves part of the course uncovered.</summary>
+    public string[] CoverageGaps()
+    {
+        var objectives = Objectives();
+        var graded = course.Assessment?.Questions.Select(q => PageOf(q)).ToHashSet() ?? [];
+        var gaps = new List<string>();
+        foreach (var page in Pages)
+        {
+            var parts = course.Nodes.Where(n => n.Activity is not null && PageOf(n.Id) == page.Id).ToArray();
+            if (!objectives.ContainsKey(page.Id)) gaps.Add($"“{page.Title}” has no objective.");
+            else if (!parts.Any(n => CourseRules.IsQuestion(n.Activity!.ModuleId)))
+                gaps.Add($"“{page.Title}” has an objective and no question that tries it.");
+            if (!parts.Any(n => n.Activity!.Required) && !graded.Contains(page.Id))
+                gaps.Add($"Nothing in “{page.Title}” has to be done.");
+        }
+        return [.. gaps];
+    }
+}

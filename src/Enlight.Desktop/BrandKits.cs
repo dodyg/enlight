@@ -74,7 +74,7 @@ internal sealed partial class Desk
         var next = kit.Theme with
         {
             Cover = Theme.Cover, CoverAlt = Theme.CoverAlt,
-            Certificate = Theme.Certificate, CertificateNote = Theme.CertificateNote,
+            Certificate = Theme.Certificate, CertificateNote = Theme.CertificateNote, LearnerTools = Theme.LearnerTools,
             Logo = Theme.Logo, LogoAlt = Theme.LogoAlt,
         };
         if (logoPath is not null)
@@ -127,6 +127,9 @@ internal sealed partial class Workspace
 
     private void CoverRows(List<Blob> column, Desk desk)
     {
+        if (Tools.Active(DesktopModules.LearnerTools))
+            column.Add(new Checkbox(look.LearnerTools, value => SetLook(look with { LearnerTools = value }),
+                "Offer search, bookmarks and notes"));
         column.Add(Heading("Cover", 14));
         column.Add(Hint(look.Cover is null ? "No cover picture." : "A cover is shown above the first lesson."));
         var actions = new List<Blob>
