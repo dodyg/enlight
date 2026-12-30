@@ -92,3 +92,4 @@ src/Larik.Desktop/Look.cs | ecb4e0692c423b58b0cba02da765a731e32d842a | Desktop �
 
 U02 took no further Larik source. It builds on the C04 asset import already recorded above. Larik's review templates and format bar solve different problems (review checklists, and rich-text spans in a document model Enlight does not have).
 src/Larik.Markdown/Parser.cs | 81b12c7370f75bba7cd390d42b80bcd4e1a1a2a6 | MD01 · From local commit 5177bf5: parser configuration and source locations only, in Enlight.Application/Markdown.cs. Manuscript directives, citations and YAML left out. D01 checks.
+src/Larik.Editor/Formatting.cs | b4215868f566aa1e41309eef2f36ed963b30f294 | MD02 · From local commit 5177bf5: now internal in Enlight.Desktop/Formatting.cs, with table and callout commands added. D02 checks.

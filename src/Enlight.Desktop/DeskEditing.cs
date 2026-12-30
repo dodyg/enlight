@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Enlight.Application;
 using Enlight.Contracts;
 
 internal enum Insertable { Group, Page, Article, Block, Text, Question, Accordion }
@@ -13,7 +14,7 @@ internal sealed record Fields(string Title, string Text = "", string Summary = "
     string Question = "", Answer[]? Answers = null,
     string Alt = "", bool Decorative = false, string Caption = "", string Transcript = "",
     string FeedbackCorrect = "", string FeedbackIncorrect = "", AccordionSection[]? Sections = null,
-    ModuleValue[]? Values = null);
+    ModuleValue[]? Values = null, bool Unreadable = false);
 
 /// <summary>What a structural edit did: the node to select, or why nothing changed.</summary>
 internal readonly record struct Edited(Guid? Node, string? Problem)
@@ -101,7 +102,7 @@ internal sealed partial class Desk
             }
         }
         catch (JsonException) { }
-        return fields;
+        return node.Activity?.ModuleId == Templates.TextModule ? fields with { Unreadable = true } : fields;
     }
 
     private static bool Readable(Activity activity, LessonText text) => activity.SchemaVersion == 1
@@ -253,6 +254,25 @@ internal sealed partial class Desk
         var at = after is null ? siblings.Length : Array.FindIndex(siblings, n => n.Id == after.Id) + 1;
         var node = new CourseNode(Guid.NewGuid(), block.Id, NodeKind.Component, title, at, [], [], assets, activity);
         return Apply(node.Id, new InsertNode(node, at));
+    }
+
+    /// <summary>
+    /// Rewrites schema 1 text as Markdown that reads the same. It is an edit like any other, so undo takes it
+    /// back. Properties this version does not know are kept by no conversion, so such text is refused.
+    /// </summary>
+    public Edited ConvertToMarkdown(Guid id)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        if (Find(id) is not { Activity: { ModuleId: Templates.TextModule, SchemaVersion: 1 } activity } node
+            || JsonSerializer.Deserialize(activity.Payload, LessonJson.Default.LessonText) is not { } old)
+            return Edited.Refused("Select text in the old formatting.");
+        var text = Templates.Text(MarkdownConversion.FromPlain(old.Text), old.Summary,
+            MarkdownConversion.FromPlain(old.Detail));
+        var converted = node with
+        {
+            Activity = activity with { SchemaVersion = text.SchemaVersion, Payload = text.Payload },
+        };
+        return Apply(id, new EditNode(converted));
     }
 
     public Edited Duplicate(Guid id)

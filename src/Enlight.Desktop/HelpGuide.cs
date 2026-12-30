@@ -84,7 +84,8 @@ internal sealed class HelpGuide
         new("text", "Build lessons", "Text, columns and accordions",
             "Keep the essential instruction visible. Use expandable sections for extra explanation.",
             [
-                ("Format text", "Select a text component. Type **bold** or *italic*. Leave a blank line between paragraphs. Start every line of a list with a dash and space or with 1. and a space."),
+                ("Format text", "Text is Markdown. Select words and choose Bold, Italic, Link or another command above the text, or press Ctrl+B, Ctrl+I or Ctrl+Shift+K. Each command is one undo step. ## starts a heading, > a quote, > [!WARNING] a callout, and | columns | a table. HTML is shown as typed and images are added as their own component."),
+                ("Convert older text", "Text from an earlier version keeps its formatting until you choose Convert to Markdown, look at the result and choose Convert. Undo takes it back."),
                 ("Add a disclosure", "Enter a Disclosure heading such as Why does this matter? and fill in Disclosure text under Properties. Expand the heading in the preview."),
                 ("Create an accordion", "Select a block and choose Insert accordion from Ctrl+K. Give each section a heading and text. Use Add a section, Move up and Remove to refine the order."),
                 ("Compare two items", "Select the block and enable two columns. Check left-to-right reading order on a wide screen and the single-column layout at 360 px.")
@@ -158,7 +159,7 @@ internal sealed class HelpGuide
                 ("Protect previous attempts", "Keep the earlier ZIP and report. Test an existing suspended attempt in staging. If the new course needs a separate identity, use Save as a new course before publishing it.")
             ], "Use Add this target for a specific LMS version and size limit. Mark it Tested today only after testing on that system.", "release baseline redeploy tracking replacement update history"),
         new("modules", "Tools and support", "Choose built-in modules",
-            "Five tools can be switched independently. Media library, Block templates, Appearance editor and the two SCORM publishers are built in.",
+            "Built-in tools can be switched independently: Media library, Block templates, Appearance editor, Markdown editing and the publishers among them.",
             [
                 ("Change one course", "Open Modules from the editor. Choose Turn on or Turn off for a tool. Check affected parts and publishing targets before confirming. Cancel to leave the course unchanged."),
                 ("Set future defaults", "Open Modules → New course defaults. Select tools for future blank and starter courses. Restore defaults enables the standard selection. Existing and imported courses keep their choices."),

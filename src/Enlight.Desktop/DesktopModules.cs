@@ -14,6 +14,7 @@ internal sealed class DesktopModules : IDisposable
     public const string Media = "org.enlight.editor.media";
     public const string Templates = "org.enlight.editor.templates";
     public const string Appearance = "org.enlight.editor.appearance";
+    public const string Markdown = "org.enlight.editor.markdown";
     public const string Image = Media + ".image", Audio = Media + ".audio", Video = Media + ".video";
     public const string SaveTemplate = Templates + ".save";
 
@@ -51,6 +52,12 @@ internal sealed class DesktopModules : IDisposable
                 (Audio, "Insert audio…"), (Video, "Insert video…")),
             Tool(Templates, "Block templates", (Templates, "Open block templates"), (SaveTemplate, "Save as block template")),
             Tool(Appearance, "Appearance editor", (Appearance, "Edit course appearance")),
+            Tool(Markdown, "Markdown editing", [.. new (string, string)[]
+            {
+                ("heading", "Heading"), ("bold", "Bold"), ("italic", "Italic"), ("strike", "Strikethrough"),
+                ("link", "Link"), ("bullets", "Bulleted list"), ("numbers", "Numbered list"), ("quote", "Quote"),
+                ("code", "Code"), ("table", "Table"), ("callout", "Callout"),
+            }.Select(c => ($"{Markdown}.{c.Item1}", $"Format: {c.Item2}"))]),
             .. Publishers.Select(p => BundledPlugins.Define(Manifest(p.Id, p.Name) with
             {
                 Targets = [p.Name],

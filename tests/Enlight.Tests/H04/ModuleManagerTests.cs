@@ -188,7 +188,8 @@ public sealed class ModuleManagerTests : IDisposable
         var folder = desk.Folder;
         var before = JsonSerializer.Serialize(desk.Course, ProjectJson.Default.CourseContent);
         var builtins = modules.Rows(desk);
-        await Assert.That(builtins.Length).IsEqualTo(5);
+        await Assert.That(builtins.Length).IsEqualTo(tools.Registry.Length);
+        var commands = tools.Commands.Count;
         await Assert.That(builtins.All(row => tools.Active(row.Id))).IsTrue();
         await Assert.That(desk.Pins).IsEmpty();
         await Assert.That(launcher.Publishing.Editions.Count).IsEqualTo(2);
@@ -214,7 +215,7 @@ public sealed class ModuleManagerTests : IDisposable
         await Assert.That(launcher.Publishing.Editions.Count).IsEqualTo(0);
         await Assert.That(JsonSerializer.Serialize(desk.Course, ProjectJson.Default.CourseContent)).IsEqualTo(before);
         foreach (var row in builtins) Apply(modules, desk, modules.Use(desk, row.Id, row.Versions.Single()));
-        await Assert.That(tools.Commands.Count).IsEqualTo(7);
+        await Assert.That(tools.Commands.Count).IsEqualTo(commands);
         await Assert.That(launcher.Publishing.Editions.Count).IsEqualTo(2);
         await Assert.That(modules.IsTrusted(desk)).IsFalse();
         await Assert.That(await modules.CheckAsync(desk, desk.Course)).IsEmpty();

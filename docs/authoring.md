@@ -94,7 +94,11 @@ Clicking a component, block, article or lesson heading in the preview selects it
 
 ## Formatted text
 
-Text is stored as typed. The player shows `**bold**` and `*italic*`, makes a list of a block whose lines all start `- ` or `1. `, and starts a paragraph after a blank line. Nothing in it is read as HTML.
+Text components are written in [Enlight Markdown](markdown.md), stored as typed. The toolbar above the text adds headings, bold, italic, strikethrough, links, lists, quotes, code, tables and callouts; Ctrl+B, Ctrl+I and Ctrl+Shift+K work from the text, and every command is in Ctrl+K. Each command is one undo step. Lines that the learner will not see as written are listed under the text with their line number. Nothing is read as HTML.
+
+Turning off **Markdown editing** under **Modules** hides the toolbar and commands. The source stays editable and the learner sees it formatted as before.
+
+Text made before Markdown keeps its old rules (`**bold**`, `*italic*`, simple lists) until you choose **Convert to Markdown…**, review the converted source and choose **Convert**. Undo returns the old text.
 
 ## Block templates
 

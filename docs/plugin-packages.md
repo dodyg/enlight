@@ -32,7 +32,7 @@ The Library entry disappears when both library modules are off. Publish disappea
 
 ### New course defaults
 
-In **Modules → New course defaults**, check the tools to enable when creating a blank or starter course. Changes save immediately on this device. **Restore defaults** checks all five tools again. A blocked tool can still be checked here. It stays unavailable on this device until you allow it.
+In **Modules → New course defaults**, check the tools to enable when creating a blank or starter course. Changes save immediately on this device. **Restore defaults** checks every built-in tool again. A blocked tool can still be checked here. It stays unavailable on this device until you allow it.
 
 New courses record disabled tools in the course lock at creation. Unpinned built-ins remain enabled for compatibility. Changing the defaults never changes an open or saved course. Save As and archive import keep the source course's choices. To change one course, open it and use **Turn on** or **Turn off** under **Available modules**.
 
@@ -48,7 +48,7 @@ For course packages, resolution uses only what the project pins and enables, inc
 | Safe | Trusted, safe mode asked for. | Optional modules stay off. |
 | Trusted | Trusted. | The resolved ones, dependencies first. |
 
-On **Courses**, select **Safe mode for this session** before creating, opening or importing a course. All five built-in tools pause, including both publishers. Required packages still need trust and permission. To restore optional tools, close the course, clear the checkbox and reopen, or restart Enlight. Safe mode itself writes no pins, defaults or trust decisions.
+On **Courses**, select **Safe mode for this session** before creating, opening or importing a course. All built-in tools pause, including the publishers. Required packages still need trust and permission. To restore optional tools, close the course, clear the checkbox and reopen, or restart Enlight. Safe mode itself writes no pins, defaults or trust decisions.
 
 Device rules (denied modules, publisher keys, developer mode, trusted courses) are kept in one device-local file. Trust is bound to the course folder, its ID and its enabled package pins.
 

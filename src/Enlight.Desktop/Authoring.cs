@@ -77,6 +77,7 @@ internal sealed partial class Workspace
     {
         rows.Clear();
         expanded.Clear();
+        ForgetSources();
         (palette, drawer, menuFor, typedAt) = (false, false, default, 0);
         selected = shown?.Pages.FirstOrDefault()?.Id ?? default;
         Reload();
@@ -266,6 +267,15 @@ internal sealed partial class Workspace
         lastEditorKey = key.Key;
         if (key.IsComposing || shown is not { } desk || palette) return false;
         var typing = key.TargetEditsText;
+        if (key.Modifiers.HasPrimary && typing && Formatting_ && MarkdownSelected)
+        {
+            FormatKind? mark = key.Key switch
+            {
+                Goo.Key.B => FormatKind.Bold, Goo.Key.I => FormatKind.Italic,
+                Goo.Key.K when key.Modifiers.HasShift => FormatKind.Link, _ => null,
+            };
+            if (mark is { } kind) { Format(kind); return true; }
+        }
         if (key.Modifiers.HasPrimary)
         {
             // A text field keeps its own undo, so these reach the course only from outside one.
@@ -494,13 +504,12 @@ internal sealed partial class Workspace
                     { Key = $"{label}-{node.Id}", Label = label, AccessibilityName = label, OnSubmit = _ => Submit() };
             switch (node.Activity?.ModuleId)
             {
+                case Templates.TextModule when fields.Unreadable:
+                    column.Add(new Banner("This text is written in a form this version cannot read. It is kept as "
+                        + "it is.", Tone.Info));
+                    break;
                 case Templates.TextModule:
-                    column.Add(new Row(Space(), new Tooltip("Bold, italic, lists and paragraphs",
-                        new ActionButton("Formatting help", () => OpenHelp("text"), ButtonVariant.Ghost)
-                            { Leading = Draw(Icon.Help) })) { FlexShrink = 0 });
-                    column.Add(Main("Text", fields.Text, text => fields with { Text = text }, primaryBox));
-                    properties.Add(Line("Disclosure heading", fields.Summary, text => fields with { Summary = text }));
-                    properties.Add(Area("Disclosure text", fields.Detail, text => fields with { Detail = text }));
+                    TextFields(column, properties, node);
                     break;
                 case Templates.QuizModule or LearnerContract.MultipleResponseModule:
                     column.Add(new TextArea(fields.Question, text => Type(fields with { Question = text }), "Question")
@@ -815,6 +824,10 @@ internal sealed partial class Workspace
             case DesktopModules.Image: InsertFile("an image", "png;jpg;jpeg;webp"); break;
             case DesktopModules.Audio: InsertFile("audio", "mp3;wav"); break;
             case DesktopModules.Video: InsertFile("a video", "mp4"); break;
+            default:
+                if (FormatCommands.FirstOrDefault(c => command == $"{DesktopModules.Markdown}.{c.Id}") is { Id: not null } format)
+                    Format(format.Kind);
+                break;
         }
     }
 
@@ -849,6 +862,7 @@ internal sealed partial class Workspace
         foreach (var command in Tools.Commands)
         {
             var id = command.Declaration.Id;
+            if (id.StartsWith(DesktopModules.Markdown + ".", StringComparison.Ordinal) && !MarkdownSelected) continue;
             if (desk.ReadOnly && id is not (DesktopModules.Media or DesktopModules.Templates)) continue;
             if (id == DesktopModules.SaveTemplate && Selected is not { Kind: NodeKind.Block or NodeKind.Article }) continue;
             commands[id] = (command.Declaration.Title, "", command.Contribution.Execute);
