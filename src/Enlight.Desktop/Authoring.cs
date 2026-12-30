@@ -945,6 +945,9 @@ internal sealed partial class Workspace
             case DesktopModules.LearnerTools or DesktopModules.Reports: ShowCourseSettings(true); break;
             case DesktopModules.Translation: ShowTranslation(); break;
             case DesktopModules.Comments: ShowExchangeReview(); break;
+            case DesktopModules.Clipboard + ".copy": CopyToClipboard(); break;
+            case DesktopModules.Clipboard + ".paste": ShowPaste(); break;
+            case DesktopModules.Import: ShowQuestionImport(); break;
             case DesktopModules.Timeline:
                 Act(d => d.InsertParts(selected, LearnerContract.TimelineModule, "Timeline", new("2025 | First event", ""), new("2026 | Second event", "")));
                 break;
@@ -1023,6 +1026,7 @@ internal sealed partial class Workspace
                 or DesktopModules.Review or DesktopModules.Statistics
                     or DesktopModules.Compare or DesktopModules.Consistency or DesktopModules.Map
                     or DesktopModules.Comments or DesktopModules.Translation
+                    or DesktopModules.Clipboard + ".copy"
                     or DesktopModules.Handout + ".learner" or DesktopModules.Handout + ".instructor" or DesktopModules.Writing
                     or DesktopModules.CourseTemplates or DesktopModules.History or DesktopModules.Banks
                     or DesktopModules.Exchange + ".export")) continue;

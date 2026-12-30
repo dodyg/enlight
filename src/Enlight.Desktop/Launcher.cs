@@ -19,6 +19,8 @@ internal sealed class Launcher(string preferences, IPicker picker, ITimers timer
     public Desk? Desk { get; private set; }
 
     public TemplateStore Templates { get; } = new(Path.Combine(preferences, "templates"));
+    // What was last copied between courses (AUTH05).
+    public TemplateStore Clipboard { get; } = new(Path.Combine(preferences, "clipboard"));
     public BrandKitStore Brands { get; } = new(Path.Combine(preferences, "brand-kits"));
     public CourseTemplateStore CourseTemplates { get; } = new(Path.Combine(preferences, "course-templates"));
 

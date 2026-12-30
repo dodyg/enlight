@@ -1,5 +1,8 @@
 {
   "tests": [
+    "Enlight.Tests.MOD01.ManagerTests.Modules_are_filtered_explained_and_have_help",
+    "Enlight.Tests.AUTH05.ReuseTests.Questions_are_read_and_what_cannot_be_graded_alike_is_left_out",
+    "Enlight.Tests.AUTH05.ReuseTests.A_lesson_is_copied_into_another_course_with_new_identities_and_one_undo",
     "Enlight.Tests.Y06.ReportingTests.The_later_edition_takes_the_reports_too",
     "Enlight.Tests.Y06.ExchangeTests.Translated_texts_come_back_and_stale_ones_do_not",
     "Enlight.Tests.Y06.ExchangeTests.A_review_merges_once_and_keeps_comments_on_removed_parts",

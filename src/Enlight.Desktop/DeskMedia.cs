@@ -239,10 +239,22 @@ internal sealed partial class Desk
     {
         if (!Ready(out var problem)) return Edited.Refused(problem);
         var line = Line(selected).ToArray();
+        if (template.Nodes.Length == 0) return Edited.Refused("There is nothing to paste.");
+        var inside = template.Nodes.Select(n => n.Id).ToHashSet();
+        var kind = template.Nodes[0].Kind;
+        // Where this kind of part can go, from what is selected.
         var page = line.FirstOrDefault(n => n.Kind == NodeKind.Page);
         var article = line.FirstOrDefault(n => n.Kind == NodeKind.Article)
             ?? (page is null ? null : Children(page.Id).LastOrDefault());
-        if (article is null) return Edited.Refused("Select where it should go first.");
+        var parent = kind switch
+        {
+            NodeKind.Block => article?.Id,
+            NodeKind.Article => page?.Id,
+            NodeKind.Component => (line.FirstOrDefault(n => n.Kind == NodeKind.Block)
+                ?? (article is null ? null : Children(article.Id).LastOrDefault()))?.Id,
+            _ => line.FirstOrDefault(n => n.Kind == NodeKind.Group)?.Id ?? course.Header.Id,
+        };
+        if (parent is not { } into) return Edited.Refused("Select where it should go first.");
         var assets = new Dictionary<Guid, Guid>();
         foreach (var asset in template.Assets)
         {
@@ -251,25 +263,28 @@ internal sealed partial class Desk
             assets[asset.Id] = id;
         }
         var ids = template.Nodes.ToDictionary(n => n.Id, _ => Guid.NewGuid());
-        var blocks = Children(article.Id);
-        var after = line.FirstOrDefault(n => n.Kind == NodeKind.Block);
-        var at = after is null ? blocks.Length : Array.FindIndex(blocks, n => n.Id == after.Id) + 1;
+        var siblings = Children(into);
+        var after = line.FirstOrDefault(n => siblings.Any(s => s.Id == n.Id));
+        var at = after is null ? siblings.Length : Array.FindIndex(siblings, n => n.Id == after.Id) + 1;
+        // The place of a part among those it was saved with.
+        var places = template.Nodes.GroupBy(n => n.ParentId)
+            .SelectMany(g => g.Select((n, i) => (n.Id, i))).ToDictionary(x => x.Id, x => x.i);
         var changes = new List<NodeEdit>();
         Guid? first = null;
         var named = ids.Concat(assets).ToDictionary();
         foreach (var node in template.Nodes)
         {
-            var block = node.Kind == NodeKind.Block;
+            var root = !inside.Contains(node.ParentId);
             var copy = node with
             {
                 Id = ids[node.Id],
-                ParentId = block ? article.Id : ids[node.ParentId],
+                ParentId = root ? into : ids[node.ParentId],
                 Links = [.. node.Links.Select(link => ids[link])],
                 Prerequisites = [.. node.Prerequisites.Select(wanted => ids[wanted])],
                 AssetIds = [.. node.AssetIds.Select(asset => assets[asset])],
                 Activity = MarkdownReferences.Remap(node.Activity, named),
             };
-            changes.Add(new InsertNode(copy, block ? at++ : node.ReadingOrder));
+            changes.Add(new InsertNode(copy, root ? at++ : places[node.Id]));
             first ??= copy.Id;
         }
         return Apply(first!.Value, [.. changes]);

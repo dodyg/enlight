@@ -7,6 +7,9 @@ internal sealed partial class Workspace
 {
     private bool managing;
     private string moduleQuery = "";
+    private string moduleCategory = "All";
+    // The built-in module whose details are open.
+    private string explained = "";
     private string publisherName = "";
     private (string Text, Action Confirm)? asked;
     // The built-in module the question is about, so that it is asked beside the box that was pressed.
@@ -83,6 +86,10 @@ internal sealed partial class Workspace
                 + "Block turns a module off for every course on this device."));
         rows.Add(new TextField(moduleQuery, text => { moduleQuery = text; Rebuild(); }, "Search")
             { Label = "Search modules", AccessibilityName = "Search modules" });
+        rows.Add(Buttons("categories", [.. Groups.Select(g => g.Group).Prepend("All").Select(name =>
+            (Blob)new ActionButton(name, () => { moduleCategory = name; Rebuild(); },
+                name == moduleCategory ? ButtonVariant.Primary : ButtonVariant.Outline)
+            { AccessibilityName = $"Show {name} modules", Key = name, Pressed = name == moduleCategory })]));
         try { Fill(rows, launcher.Modules); }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
         {
@@ -104,8 +111,8 @@ internal sealed partial class Workspace
     private static readonly (string Group, string[] Ids)[] Groups =
     [
         ("Content", [DesktopModules.Media, DesktopModules.Images, DesktopModules.Timing, DesktopModules.Hotspots, DesktopModules.InteractiveVideo,
-            DesktopModules.Tabs, DesktopModules.Flashcards, DesktopModules.Timeline, DesktopModules.Process, DesktopModules.Glossary, DesktopModules.Scenario, DesktopModules.LearnerTools, DesktopModules.Reports, DesktopModules.Questions, DesktopModules.References, DesktopModules.Banks, DesktopModules.Assessment]),
-        ("Writing and reuse", [DesktopModules.Markdown, DesktopModules.Search, DesktopModules.Exchange, DesktopModules.Handout,
+            DesktopModules.Tabs, DesktopModules.Flashcards, DesktopModules.Timeline, DesktopModules.Process, DesktopModules.Glossary, DesktopModules.Scenario, DesktopModules.LearnerTools, DesktopModules.Reports, DesktopModules.Questions, DesktopModules.References, DesktopModules.Banks, DesktopModules.Assessment, DesktopModules.Import]),
+        ("Writing and reuse", [DesktopModules.Markdown, DesktopModules.Search, DesktopModules.Exchange, DesktopModules.Handout, DesktopModules.Clipboard,
             DesktopModules.Templates, DesktopModules.CourseTemplates, DesktopModules.Appearance, DesktopModules.Brands, DesktopModules.Certificates]),
         ("Checking and history", [DesktopModules.Health, DesktopModules.Review, DesktopModules.Statistics,
             DesktopModules.Compare, DesktopModules.Consistency, DesktopModules.Map, DesktopModules.Comments, DesktopModules.Translation, DesktopModules.Writing,
@@ -114,6 +121,20 @@ internal sealed partial class Workspace
     ];
 
     private const int Cell = 96;
+
+    internal static string? HelpTopicOf(string id) => id["org.enlight.".Length..].Replace("editor.", "") switch
+    {
+        "markdown" or "exchange" => "text", "search" => "search", "health" => "health", "coursetemplates" => "coursetemplates",
+        "history" => "history", "banks" => "banks", "media" => "media", "hotspots" => "hotspots", "references" => "references",
+        "timing" => "timing", "interactivevideo" => "interactive", "images" => "images", "compare" => "compare",
+        "consistency" or "writing" => "consistency", "assessment" => "assessment", "handout" => "handout",
+        "translation" => "translation", "comments" => "review-comments", "inspection" => "inspection",
+        "statistics" => "statistics", "accessibility" => "accessibility", "questions" => "question-types",
+        "brands" or "certificates" or "appearance" => "brand-kits", "timeline" or "process" => "sequences",
+        "glossary" => "glossary", "scenario" => "scenarios", "map" => "course-map", "learner-tools" => "learner-tools",
+        "flashcards" => "flashcards", "tabs" => "tabs", "templates" => "templates", "clipboard" => "clipboard",
+        "question-import" => "question-import", _ => null,
+    };
 
     // One card for each group, with a row for each module: on in this course, on in new ones, blocked here.
     private Blob Group(ModuleDesk modules, string name, ModuleRow[] found)
@@ -136,7 +157,9 @@ internal sealed partial class Workspace
             if (module.Denied) label.Add(Hint("Blocked on this device"));
             var block = module.Denied ? "Allow" : "Block";
             items.Add(new Row(
-                new Column([.. label]) { FlexGrow = 1, FlexBasis = 0, MinWidth = 0 },
+                new Column(new ActionButton(module.Name, () => { explained = explained == id ? "" : id; Rebuild(); }, ButtonVariant.Ghost)
+                    { AccessibilityName = $"Details of {module.Name}" }, new Column([.. label.Skip(1)]))
+                    { FlexGrow = 1, FlexBasis = 0, MinWidth = 0, AlignItems = AlignItems.Start },
                 desk is null ? new Column() : Box(new Checkbox(enabled && !module.Denied, _ => Do(() =>
                         Propose(enabled ? "Turn off" : "Turn on", enabled ? modules.Disable(desk, id)
                             : modules.Use(desk, id, module.Versions.Single()))), "")
@@ -152,6 +175,21 @@ internal sealed partial class Workspace
             {
                 Key = id, FlexShrink = 0, Gap = 6, AlignItems = AlignItems.Center, Padding = new Edges(3, 0),
             });
+            if (explained == id)
+            {
+                var adds = modules.Tools.Registry.FirstOrDefault(p => p.Manifest.Id == id)?.Manifest.Contributes ?? [];
+                var about = new List<Blob>
+                {
+                    Hint($"{id}, version {string.Join(", ", module.Versions)}, built in."),
+                    Line($"Adds: {string.Join(", ", adds.Select(c => c.Title))}."),
+                    Hint("Turning it off hides these. Content already made with it is kept and still published."),
+                };
+                if (desk is not null) about.Add(Hint($"Activities in this course: {module.Activities}."));
+                if (HelpTopicOf(id) is { } topic)
+                    about.Add(Buttons($"help-{id}", new ActionButton("Help and an example", () => OpenHelp(topic), ButtonVariant.Outline)
+                        { AccessibilityName = $"Help for {module.Name}" }));
+                items.Add(new Column([.. about]) { Key = $"about-{id}", Gap = 4, FlexShrink = 0 });
+            }
             if (asked is { } pending && askedFor == id) items.AddRange(Question(pending));
         }
         return Panel(items);
@@ -161,12 +199,18 @@ internal sealed partial class Workspace
     {
         var desk = shown;
         var found = modules.Rows(desk, moduleQuery);
+        // A search also finds a module by what it can do.
+        var wanted = moduleQuery.Trim();
+        if (wanted.Length > 0)
+            found = [.. found.Concat(modules.Rows(desk).Where(row => modules.Tools.Registry.Any(p => p.Manifest.Id == row.Id
+                && p.Manifest.Contributes.Any(c => c.Title.Contains(wanted, StringComparison.OrdinalIgnoreCase)))))
+                .DistinctBy(row => row.Id)];
         var builtIn = found.Where(m => modules.BuiltIn(m.Id)).ToArray();
         string GroupOf(string id) => Groups.FirstOrDefault(g => g.Ids.Contains(id)).Group
             ?? (modules.Tools.Registry.Any(p => p.Manifest.Id == id && p.Manifest.Targets is { Length: > 0 }) ? "Publishing" : "Other");
         var cards = Groups.Select(g => g.Group).Append("Other")
             .Select(name => (Name: name, Modules: builtIn.Where(m => GroupOf(m.Id) == name).ToArray()))
-            .Where(g => g.Modules.Length > 0)
+            .Where(g => g.Modules.Length > 0 && (moduleCategory == "All" || moduleCategory == g.Name))
             .Select(g => (g.Name, Card: Group(modules, g.Name, g.Modules))).ToArray();
         // Two columns of much the same height.
         Blob Side(params string[] names) =>
@@ -215,6 +259,18 @@ internal sealed partial class Workspace
                 () => Do(() => modules.Device.SetDeveloperMode(!developing)), ButtonVariant.Outline)));
         }
         rows.Add(Pair(Panel(installed), Panel(setup)));
+        var failures = modules.Tools.Failures;
+        var diagnostics = new List<Blob>
+        {
+            Section(Icon.Blocks, "Diagnostics"),
+            Hint(desk is null ? "Open a course to see how its modules started."
+                : $"The built-in modules started together in {modules.Tools.Started.TotalMilliseconds:0} ms. "
+                    + $"{(failures.Count == 0 ? "None failed." : $"{failures.Count} failed.")} "
+                    + "Memory and time for each module are not measured."),
+        };
+        foreach (var failure in failures)
+            diagnostics.Add(Line($"{failure.ModuleId}: {failure.Category}, {failure.Count} times. {failure.Detail}"));
+        rows.Add(Panel(diagnostics));
     }
 
     private void Describe(List<Blob> rows, ModuleDesk modules, ModuleRow module)

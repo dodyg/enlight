@@ -70,7 +70,14 @@ internal sealed class TemplateStore(string folder)
             _ => [],
         };
         if (blocks.Length == 0) throw new InvalidOperationException("Select a block, or an article of blocks.");
-        CourseNode[] nodes = [.. blocks.SelectMany(b => desk.Children(b.Id).Prepend(b))];
+        return Keep(desk, blocks, name);
+    }
+
+    /// <summary>Saves any part of a course with everything under it.</summary>
+    public BlockTemplate Keep(Desk desk, CourseNode[] roots, string name)
+    {
+        IEnumerable<CourseNode> Under(CourseNode node) => desk.Children(node.Id).SelectMany(Under).Prepend(node);
+        CourseNode[] nodes = [.. roots.SelectMany(Under)];
         var inside = nodes.Select(n => n.Id).ToHashSet();
         var outside = nodes.SelectMany(n => n.Links.Concat(n.Prerequisites).Where(id => !inside.Contains(id))
             .Select(id => $"{n.Title} → {desk.Find(id)?.Title ?? "a missing node"}")).Distinct().ToArray();

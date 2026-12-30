@@ -40,6 +40,8 @@ internal sealed class DesktopModules : IDisposable
     public const string Translation = "org.enlight.editor.translation";
     public const string Comments = "org.enlight.editor.comments";
     public const string Reports = "org.enlight.editor.reports";
+    public const string Clipboard = "org.enlight.editor.clipboard";
+    public const string Import = "org.enlight.editor.question-import";
     public const string Images = "org.enlight.editor.images";
     public const string Inspection = "org.enlight.editor.inspection";
     public const string Statistics = "org.enlight.editor.statistics";
@@ -103,6 +105,9 @@ internal sealed class DesktopModules : IDisposable
             Tool(Translation, "Translation", (Translation, "Translate the course")),
             Tool(Comments, "Offline review", (Comments, "Review comments")),
             Tool(Reports, "Question reporting", (Reports, "Question reporting setting")),
+            Tool(Clipboard, "Copy between courses", (Clipboard + ".copy", "Copy to the course clipboard"),
+                (Clipboard + ".paste", "Paste from the course clipboard")),
+            Tool(Import, "Question import", (Import, "Import questions")),
             Tool(Images, "Image editor", (Images, "Edit the selected image")),
             Tool(Inspection, "Package inspection", (Inspection, "Inspect a package")),
             Tool(Statistics, "Course statistics", (Statistics, "Course statistics")),
@@ -148,6 +153,7 @@ internal sealed class DesktopModules : IDisposable
     public void Refresh(ModulePin[] pins, IReadOnlyList<string> denied, bool safeMode = false)
     {
         Dispose();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         var available = Registry.Select(p => new AvailableModule(p.Manifest)).ToArray();
         var resolution = ModuleResolver.Resolve(Effective(pins).Where(p => Owns(p.ModuleId)), available,
             denied: denied.ToHashSet(StringComparer.Ordinal), safeMode: safeMode);
@@ -155,7 +161,12 @@ internal sealed class DesktopModules : IDisposable
         host = CourseModules.StartAsync(new(safeMode ? OpenMode.Safe : OpenMode.Trusted, resolution, []), Registry).GetAwaiter().GetResult();
         Editions = [.. host.Of<PublisherContribution>().Select(p =>
             new Edition(p.Contribution, Version, p.Declaration.Title, Publishers.Single(x => x.Id == p.ModuleId).Suffix))];
+        Started = clock.Elapsed;
     }
+
+    /// <summary>How long the last start of the built-in modules took, all of them together.</summary>
+    public TimeSpan Started { get; private set; }
+    public IReadOnlyList<PluginFailure> Failures => host?.Failures ?? [];
 
     public void Dispose()
     {

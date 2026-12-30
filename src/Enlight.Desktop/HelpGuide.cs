@@ -228,6 +228,20 @@ internal sealed class HelpGuide
                 ("Exchange", "Export the file and send it. Importing the same file twice adds nothing."),
                 ("Close", "Resolve each comment. One on a removed part can be moved to another.")
             ], "Comments and names are never published.", "review comments approval feedback reviewer"),
+        new("clipboard", "Build lessons", "Copy between courses",
+            "Take a lesson, section, block or activity into another course.",
+            [
+                ("Copy", "Select the part and run Copy to the course clipboard."),
+                ("Check", "In the other course, run Paste from the course clipboard. Missing modules and lost links are listed first."),
+                ("Paste", "Paste after the selection. One undo takes it back.")
+            ], "Graded marks and module trust are not copied.", "copy paste clipboard between courses reuse"),
+        new("question-import", "Assessment", "Import questions",
+            "Bring questions in from CSV, Moodle XML or QTI 2.x files.",
+            [
+                ("Choose", "Run Import questions and choose the file."),
+                ("Read", "Check what will be added and why anything is left out."),
+                ("Add", "They become graded questions on a new lesson, with points and topics where the file has them.")
+            ], "Pictures, partial scores and penalties are not imported.", "import csv moodle qti gift questions bank"),
         new("inspection", "Build lessons", "Inspect a package",
             "Read a built ZIP back before uploading it.",
             [
