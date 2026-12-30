@@ -1,6 +1,6 @@
 # Publishing
 
-B01 freezes a course and B02 writes packages from it. B03 adds the [SCORM 1.2 publisher](#scorm-12) and B04 the [SCORM 2004 one](#scorm-2004-4th-edition). The publish screen (B05) is not built, so the application has no publish command yet.
+B01 freezes a course and B02 writes packages from it. B03 adds the [SCORM 1.2 publisher](#scorm-12) and B04 the [SCORM 2004 one](#scorm-2004-4th-edition). B05 adds [publishing from the application](#publishing-from-the-application).
 
 ## Snapshot
 
@@ -58,6 +58,26 @@ The manifest is validated against the [4th Edition content packaging schemas](..
 
 Its [simulator](../src/Enlight.Player/simulator/scorm2004.html) opens as `simulator/scorm2004.html?sco=../scorm2004.html`. It keeps one attempt and does not clear it after a `normal` exit, as an LMS starting a new attempt would.
 
+## Publishing from the application
+
+The two SCORM editions are independent [built-in modules](plugin-packages.md#built-in-desktop-modules). Only enabled editions appear in the wizard. A saved target with no available edition remains visible with instructions to enable a publisher. If both publishers are off, use **Modules** to restore one. A review containing an unavailable publisher must be checked again before building.
+
+**Publish** in the header, or “Publish a SCORM package…” in the commands (Ctrl+K).
+
+1. Choose a target and its editions. **Generic SCORM LMS** takes both, **Moodle** takes 1.2 only. A target of your own has a name, LMS version, editions, an optional size limit and the date it was last tested. An unknown limit is said to be unchecked.
+2. **Check the course.** Errors, warnings, what the edition reports and the changes since the deployed release are shown. Each kind of warning is accepted once.
+3. **Publish…** asks for a folder. Each package gets its size, checksum and a staging checklist, also in the report.
+
+**Check the course** also runs the checks of each enabled module, in the worker shipped with the application. The course has to be trusted on the device under **Modules**, with what a module asks for approved. A module that cannot be asked blocks publishing.
+
+Every successful build is recorded in `publishing.json` in the application's device folder. A build may never have been uploaded, so **This one is deployed** says which release to compare with. A damaged record is reported and never written over.
+
+A [comparison](../src/Enlight.Publishing/Tracking.cs) tells wording changes from tracking risks: removed lessons or activities, new required ones, changed locks, completion, answer keys, choices, sections, pass mark, submissions, saved-state versions and modules. Tracking risks have to be accepted. **Save as a new course…** gives the course a new identity for an independent release. Replacing a ZIP never promises that an LMS keeps registrations.
+
+## Simulators
+
+Both [simulators](../src/Enlight.Player/simulator) can refuse commits, fail to return saved progress, offer no API, run in review mode, damage saved progress, close without warning and save their call log. The log holds no suspend data, location, score or session time. They are development tools outside the application.
+
 ## Capabilities, warnings and reports
 
 The [comparison](../src/Enlight.Publishing/Capabilities.cs) shows what each target does with completion, success, score, resume and question reports. A target without completion, or without pass or fail for a graded course, is blocked. A lost score or resume is a warning. Warnings, from any source, have to be acknowledged by code before a target is built.
@@ -69,7 +89,8 @@ Each build writes `<name>.report.json` beside the ZIP: course, revision, source 
 - An activity of an installed module has no learner projection, so a course using one cannot be published.
 - Files are held in memory while a snapshot exists. R01 sets size limits.
 - No package has been uploaded to a real LMS. The simulators are our own reading of SCORM.
-- There is no build history or comparison with a deployed release (S08).
+- The simulators cannot be started from the application.
+- The release record is kept on one device and is not part of the course.
 - External links written in text are not reported. The player does not make them clickable.
 
-Run `./tools/Invoke-Checks.ps1 -Task B01` and `-Task B02`, and `-Task B03` and `-Task B04` for SCORM 1.2 and 2004 in Edge.
+Run `./tools/Invoke-Checks.ps1 -Task B01` and `-Task B02`, `-Task B03` and `-Task B04` for SCORM 1.2 and 2004 in Edge, and `-Task B05` for the publish workflow and simulator failures.

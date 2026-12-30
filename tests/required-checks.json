@@ -48,6 +48,8 @@
     "Enlight.Tests.H03.PackagedModuleTests.Oversized_messages_hangs_and_failed_containment_end_the_run",
     "Enlight.Tests.H03.PackagedModuleTests.Release_builds_run_no_unsigned_or_changed_code",
     "Enlight.Tests.H03.PackagedModuleTests.A_failing_listener_is_turned_off_without_stopping_another",
+    "Enlight.Tests.H04.ModuleManagerTests.Built_in_tools_can_all_be_disabled_and_restored_without_changing_content",
+    "Enlight.Tests.H04.ModuleManagerTests.Device_denial_overrides_course_tools_and_never_grants_package_trust",
     "Enlight.Tests.H04.ModuleManagerTests.Install_disable_cascade_upgrade_cancel_rollback_and_uninstall",
     "Enlight.Tests.H04.ModuleManagerTests.A_missing_module_leaves_its_activity_and_data_alone",
     "Enlight.Tests.H04.ModuleManagerTests.The_sample_behaves_the_same_bundled_and_installed",
@@ -100,7 +102,13 @@
     "Enlight.Tests.B04.Scorm2004Tests.The_2004_package_is_complete_without_anything_of_1_2",
     "Enlight.Tests.B04.Scorm2004Tests.Success_stays_unknown_until_the_course_is_complete_and_the_attempt_resumes",
     "Enlight.Tests.B04.Scorm2004Tests.A_refused_commit_or_start_is_said_and_review_records_nothing",
-    "Enlight.Tests.B04.Scorm2004Tests.A_course_is_blocked_one_character_over_64000"
+    "Enlight.Tests.B04.Scorm2004Tests.A_course_is_blocked_one_character_over_64000",
+    "Enlight.Tests.B05.PublishingTests.Disabling_one_publisher_rejects_stale_reviews_but_keeps_the_other_buildable",
+    "Enlight.Tests.B05.PublishingTests.A_target_takes_its_editions_and_its_size_and_keeps_what_it_refuses_to_replace",
+    "Enlight.Tests.B05.PublishingTests.A_text_correction_is_no_risk_and_removing_a_bookmarked_activity_is",
+    "Enlight.Tests.B05.PublishingTests.Answer_keys_thresholds_and_locks_are_tracking_changes_and_a_new_course_starts_clean",
+    "Enlight.Tests.B05.PublishingTests.The_simulator_shows_each_failure_and_logs_nothing_of_the_learner",
+    "Enlight.Tests.B05.ModuleCheckTests.A_locked_module_is_asked_when_its_course_is_published"
   ],
   "proofs": {
     "Enlight.Proofs.RevisionSpecs::AcceptedRevisionAdvances(Int64)Boolean": "proved",

@@ -120,6 +120,80 @@ public sealed class ModuleManagerTests : IDisposable
         $"{p.ModuleId[(p.ModuleId.LastIndexOf('.') + 1)..]}:{p.Version}:{(p.Enabled ? "on" : "off")}"));
 
     [Test]
+    public async Task Built_in_tools_can_all_be_disabled_and_restored_without_changing_content()
+    {
+        using var launcher = Device();
+        var modules = launcher.Modules;
+        var tools = modules.Tools;
+        picker.Answers.Enqueue(root);
+        await launcher.CreateAsync(Templates.Starter);
+        var desk = launcher.Desk!;
+        var folder = desk.Folder;
+        var before = JsonSerializer.Serialize(desk.Course, ProjectJson.Default.CourseContent);
+        var builtins = modules.Rows(desk);
+        await Assert.That(builtins.Length).IsEqualTo(5);
+        await Assert.That(builtins.All(row => tools.Active(row.Id))).IsTrue();
+        await Assert.That(desk.Pins).IsEmpty();
+        await Assert.That(launcher.Publishing.Editions.Count).IsEqualTo(2);
+        string? requested = null;
+        tools.Requested += id => requested = id;
+        tools.Commands.Single(c => c.Declaration.Id == DesktopModules.Image).Contribution.Execute();
+        await Assert.That(requested).IsEqualTo(DesktopModules.Image);
+
+        foreach (var row in builtins)
+        {
+            var proposal = modules.Disable(desk, row.Id);
+            await Assert.That(tools.Active(row.Id)).IsTrue();
+            if (tools.Editions.Any(e => e.Publisher.Id == row.Id))
+                await Assert.That(proposal.LostTargets.Single()).IsEqualTo(row.Name);
+            Apply(modules, desk, proposal);
+            await Assert.That(tools.Active(row.Id)).IsFalse();
+        }
+        desk.Save();
+        launcher.Close();
+        launcher.Open(folder);
+        desk = launcher.Desk!;
+        await Assert.That(tools.Commands.Count).IsEqualTo(0);
+        await Assert.That(launcher.Publishing.Editions.Count).IsEqualTo(0);
+        await Assert.That(JsonSerializer.Serialize(desk.Course, ProjectJson.Default.CourseContent)).IsEqualTo(before);
+        foreach (var row in builtins) Apply(modules, desk, modules.Use(desk, row.Id, row.Versions.Single()));
+        await Assert.That(tools.Commands.Count).IsEqualTo(7);
+        await Assert.That(launcher.Publishing.Editions.Count).IsEqualTo(2);
+        await Assert.That(modules.IsTrusted(desk)).IsFalse();
+        await Assert.That(await modules.CheckAsync(desk, desk.Course)).IsEmpty();
+    }
+
+    [Test]
+    public async Task Device_denial_overrides_course_tools_and_never_grants_package_trust()
+    {
+        using var launcher = Device();
+        var desk = await NewCourse(launcher);
+        var modules = launcher.Modules;
+        await Install(launcher, Package(Sample, "1.0.0"));
+        Apply(modules, desk, modules.Use(desk, Sample, "1.0.0"));
+        picker.Answers.Enqueue(Package(DesktopModules.Media, "2.0.0", needs: "^1.0.0"));
+        await launcher.InstallModuleAsync();
+        await Assert.That(launcher.Message).Contains("built-in module");
+        await Assert.That(modules.Store.Discover(modules.Policy).Packages.Length).IsEqualTo(1);
+        var publisher = modules.Tools.Editions.First().Publisher.Id;
+        modules.SetBlocked(desk, publisher, true);
+        await Assert.That(launcher.Publishing.Editions.Single().Publisher.Id == publisher).IsFalse();
+        Apply(modules, desk, modules.Disable(desk, DesktopModules.Media));
+        await Assert.That(modules.Tools.Commands.Any(c => c.ModuleId == DesktopModules.Media)).IsFalse();
+        await Assert.That(modules.Tools.Active(DesktopModules.Templates)).IsTrue();
+        await Assert.That(modules.IsTrusted(desk)).IsFalse();
+        var folder = desk.Folder;
+        launcher.Close();
+        using var reopened = Device();
+        reopened.Open(folder);
+        await Assert.That(reopened.Modules.Tools.Active(publisher)).IsFalse();
+        reopened.Modules.SetBlocked(reopened.Desk, publisher, false);
+        await Assert.That(reopened.Modules.Tools.Active(publisher)).IsTrue();
+        await Assert.That(reopened.Modules.Tools.Active(DesktopModules.Media)).IsFalse();
+        await Assert.That(reopened.Modules.IsTrusted(reopened.Desk!)).IsFalse();
+    }
+
+    [Test]
     public async Task Install_disable_cascade_upgrade_cancel_rollback_and_uninstall()
     {
         using var launcher = Device();
@@ -190,7 +264,7 @@ public sealed class ModuleManagerTests : IDisposable
         await Install(launcher, file);
         Apply(modules, desk, modules.Use(desk, Sample, "1.0.0"));
         var locked = desk.Pins;
-        modules.Store.Uninstall(modules.Rows(desk).Single().Installed.Single());
+        modules.Store.Uninstall(modules.Rows(desk, Sample).Single().Installed.Single());
 
         var folder = desk.Folder;
         desk.TypeTitle(desk.Pages[0].Id, "Safety first");
@@ -206,13 +280,13 @@ public sealed class ModuleManagerTests : IDisposable
             var activity = Checklist(launcher.Desk!.Course).Activity!;
             await Assert.That(System.Text.Encoding.UTF8.GetString(activity.Payload)).IsEqualTo(Payload);
             await Assert.That(launcher.Desk!.Pins).IsEquivalentTo(locked);
-            await Assert.That(modules.Rows(launcher.Desk).Single().State).Contains("does not have the module");
+            await Assert.That(modules.Rows(launcher.Desk, Sample).Single().State).Contains("does not have the module");
         }
 
         await Install(launcher, file);
         launcher.Open(folder);
         modules.Trust(launcher.Desk!, true);
-        await Assert.That(modules.Rows(launcher.Desk).Single().State).IsEqualTo("On, 1.0.0");
+        await Assert.That(modules.Rows(launcher.Desk, Sample).Single().State).IsEqualTo("On, 1.0.0");
     }
 
     private sealed class Bundled : IEnlightPlugin

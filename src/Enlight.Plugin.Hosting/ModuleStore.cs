@@ -17,7 +17,7 @@ public sealed class ModuleStore(string folder)
 
     /// <summary>Copies a package that this device takes. The store has it completely or not at all.</summary>
     /// <exception cref="InvalidDataException">It is refused, or this version is installed with other content.</exception>
-    public PluginPackage Install(string file, SigningPolicy policy)
+    public PluginPackage Install(string file, SigningPolicy policy, Func<string, bool>? reserved = null)
     {
         Directory.CreateDirectory(Folder);
         var temporary = Path.Combine(Folder, $"{Guid.NewGuid():N}.tmp");
@@ -30,6 +30,9 @@ public sealed class ModuleStore(string folder)
             {
                 throw new InvalidDataException(refusal!.Detail);
             }
+
+            if (reserved?.Invoke(package.Manifest.Id) == true)
+                throw new InvalidDataException("This module ID belongs to a built-in module.");
 
             var same = Discover(policy).Packages.FirstOrDefault(p =>
                 p.Manifest.Id == package.Manifest.Id && p.Manifest.Version == package.Manifest.Version);

@@ -16,17 +16,33 @@ A project pins the SHA-256 of `checksums.json`. A key is accepted for one publis
 
 A dependency asks for an exact version or `^x.y.z`.
 
+## Built-in desktop modules
+
+Open **Modules** in a writable course and choose **Turn off** or **Turn on**. Review the proposed change and confirm it. The change takes effect when you return to the editor. **Block on this device** overrides course settings, including for courses opened later. **Allow on this device** restores each course’s own choice.
+
+| Module | What turning it off removes | What stays |
+| --- | --- | --- |
+| Media library | Library media list, media insertion commands and bulk replacement | Existing media, playback, captions, descriptions and transcripts |
+| Block templates | Template list, saving, insertion and removal | Saved templates on the device and content already inserted |
+| Appearance editor | Appearance controls and command | Applied colours, type, spacing and logo, including in preview |
+| SCORM 1.2 | New 1.2 builds and edition selection | Presets, release history and the independent 2004 publisher |
+| SCORM 2004 4th Edition | New 2004 builds and edition selection | Presets, release history and the independent 1.2 publisher |
+
+The Library entry disappears when both library modules are off. Publish disappears when both publishers are off. The outline, content editors, course checks, saving, recovery, local preview, archive export and module manager stay available.
+
+All five tools default to on for compatibility. Opening a course does not write pins. An explicit course change stores the built-in version, manifest digest and enabled state in the existing lock. Built-in IDs are reserved. These compiled tools run independently of trust in course packages. Enabling a tool cannot grant permission to an installed package.
+
 ## Opening a course
 
-Resolution uses only what the project pins and enables, including dependencies. A module with a problem is left out with everything that needs it, and each problem carries the chain to its cause.
+For course packages, resolution uses only what the project pins and enables, including dependencies. A module with a problem is left out with everything that needs it, and each problem carries the chain to its cause.
 
-| Mode | When | Modules |
+| Mode | When | Course packages |
 | --- | --- | --- |
 | Restricted | The course is not trusted on this device. | None run. |
 | Safe | Trusted, safe mode asked for. | Optional modules stay off. |
 | Trusted | Trusted. | The resolved ones, dependencies first. |
 
-Device rules (denied modules, publisher keys, developer mode, trusted courses) are kept in one device-local file. Trust is bound to the course folder, its ID and its enabled pins.
+Device rules (denied modules, publisher keys, developer mode, trusted courses) are kept in one device-local file. Trust is bound to the course folder, its ID and its enabled package pins.
 
 ## Running package code
 

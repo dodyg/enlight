@@ -18,6 +18,7 @@ simulate({
     codes: {
         again: '101', refused: '101', finishEarly: '301', commitEarly: '301', commitFailed: '101', getEarly: '301',
         setEarly: '301', unknown: '401', unset: '401', writeOnly: '404', readOnly: '403', badValue: '405',
+        readFailed: '101',
     },
     writable: {
         'cmi.core.lesson_location': v => v.length <= 255,
@@ -34,4 +35,5 @@ simulate({
     }),
     entry: 'cmi.core.entry',
     exit: 'cmi.core.exit',
+    mode: 'cmi.core.lesson_mode',
 });

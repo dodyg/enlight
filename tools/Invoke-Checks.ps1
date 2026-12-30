@@ -21,12 +21,12 @@ try {
     $reports = (New-Item -Force -ItemType Directory "artifacts/reports/$name/$([guid]::NewGuid())").FullName
     Write-Host "Running $name checks in $reports"
     # Built first: the L02 browser fixture loads the compiled player.
-    if ($Full -or $Task -in 'F03','L01','L02','L03','U02','U03','B01','B02','B03','B04') {
+    if ($Full -or $Task -in 'F03','L01','L02','L03','U02','U03','B01','B02','B03','B04','B05') {
         npm.cmd --prefix src/Enlight.Player ci --ignore-scripts --no-audit --no-fund
         npm.cmd --prefix src/Enlight.Player run build
     }
-    # H03 and H04 run packages in the worker as it is shipped.
-    if ($Full -or $Task -in 'H03','H04') {
+    # H03, H04 and B05 run packages in the worker as it is shipped.
+    if ($Full -or $Task -in 'H03','H04','B05') {
         dotnet publish src/Enlight.Scripting.Worker -r win-x64 -c Release --self-contained true -p:PublishSingleFile=true -p:DebugType=none -o artifacts/worker
         $env:ENLIGHT_WORKER = (Resolve-Path artifacts/worker/Enlight.Scripting.Worker.exe).Path
     }

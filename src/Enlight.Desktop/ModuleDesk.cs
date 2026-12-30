@@ -15,12 +15,34 @@ internal sealed record ModuleRow(
 
 /// <summary>
 /// The module manager behind the window: what is installed on this device and what the open course uses.
-/// Installing works without a network and nothing here runs module code.
+/// Discovery is offline. Only the compiled tools are activated when opening the editor.
 /// </summary>
 internal sealed class ModuleDesk(
     string preferences, bool releaseBuild, IReadOnlyList<BundledPlugin>? bundled = null)
 {
-    private readonly IReadOnlyList<BundledPlugin> registry = bundled ?? BundledPlugins.All;
+    public DesktopModules Tools { get; } = new();
+    private IReadOnlyList<BundledPlugin> Registry => bundled ?? Tools.Registry;
+    public bool BuiltIn(string id) => bundled is null && Tools.Owns(id);
+
+    // Only course code participates in package trust. Changing an editor preference never grants it.
+    public ModulePin[] CoursePins(Desk desk) => [.. desk.Pins.Where(p => !BuiltIn(p.ModuleId))];
+    public bool UsesPackages(Desk desk) => CoursePins(desk).Any(p => p.Enabled);
+
+    public void Refresh(Desk desk)
+    {
+        if (bundled is null) Tools.Refresh(desk.Pins, Device.Rules.Denied);
+    }
+
+    public void SetBlocked(Desk? desk, string id, bool blocked)
+    {
+        if (blocked) Device.Deny(id);
+        else Device.Allow(id);
+        if (desk is not null && BuiltIn(id)) Refresh(desk);
+    }
+
+    /// <summary>The worker that runs the code of installed packages, as the installation ships it.</summary>
+    public static string Worker { get; } =
+        Path.Combine(AppContext.BaseDirectory, "scripts", "Enlight.Scripting.Worker.exe");
 
     public ModuleStore Store { get; } = new(Path.Combine(preferences, "modules"));
     public DeviceModules Device { get; } = new(Path.Combine(preferences, "modules.json"));
@@ -37,16 +59,16 @@ internal sealed class ModuleDesk(
 
     public AvailableModule[] Available() =>
     [
-        .. registry.Select(b => new AvailableModule(b.Manifest)),
-        .. Store.Discover(Policy).Packages.Select(p => new AvailableModule(p.Manifest, p)),
+        .. Registry.Select(b => new AvailableModule(b.Manifest)),
+        .. Store.Discover(Policy).Packages.Where(p => !BuiltIn(p.Manifest.Id)).Select(p => new AvailableModule(p.Manifest, p)),
     ];
 
     /// <summary>Every module installed here or locked by the course, that matches the search.</summary>
     public ModuleRow[] Rows(Desk? desk, string query = "")
     {
         var available = Available();
-        var pins = desk?.Pins ?? [];
-        var plan = desk is null ? null : Plan(desk, pins);
+        var pins = desk is null ? [] : bundled is null ? Tools.Effective(desk.Pins) : desk.Pins;
+        var plan = desk is null ? null : Plan(desk);
         var denied = Device.Rules.Denied;
         return
         [
@@ -62,6 +84,8 @@ internal sealed class ModuleDesk(
                     var state = desk is null ? (denied.Contains(id) ? "Blocked on this device" : "Installed")
                         : pin is null ? "Not used by this course"
                         : !pin.Enabled ? $"Off in this course ({pin.Version} kept)"
+                        : denied.Contains(id) ? "Blocked on this device"
+                        : BuiltIn(id) ? Tools.Active(id) ? $"On, {pin.Version}" : $"Unavailable, {pin.Version}"
                         : plan!.Unavailable(id) is { } why ? $"{pin.Version} not running: {why}"
                         : $"On, {pin.Version}";
                     return new ModuleRow(
@@ -83,22 +107,51 @@ internal sealed class ModuleDesk(
         ];
     }
 
-    private CourseModulePlan Plan(Desk desk, ModulePin[] pins) => CourseModules.Plan(
-        desk.Folder, desk.Course.Header.Id, pins, registry, Store.Folder, Device, releaseBuild);
+    private CourseModulePlan Plan(Desk desk) => CourseModules.Plan(
+        desk.Folder, desk.Course.Header.Id, CoursePins(desk), bundled ?? [], Store.Folder, Device, releaseBuild);
 
-    public bool IsTrusted(Desk desk) => Device.IsTrusted(desk.Folder, desk.Course.Header.Id, desk.Pins);
+    /// <summary>
+    /// What the course's modules say of it before it is published. Their code runs only for a course that is
+    /// trusted here; one that cannot be checked is an error. Reads the desk before its first await.
+    /// </summary>
+    public async Task<IReadOnlyList<Finding>> CheckAsync(Desk desk, CourseContent course, string? worker = null)
+    {
+        var plan = Plan(desk);
+        var runtime = new PackageRuntime(worker ?? Worker, Policy, Device, course.Header.Id, () => course);
+        var host = await CourseModules.StartAsync(
+            plan, bundled ?? [], OperatingSystem.IsWindows() ? PackagedModules.Over(runtime) : null).ConfigureAwait(false);
+        await using (host.ConfigureAwait(false))
+        {
+            return await PublishCheck.RunAsync(plan, host, course).ConfigureAwait(false);
+        }
+    }
+
+    public bool IsTrusted(Desk desk) => Device.IsTrusted(desk.Folder, desk.Course.Header.Id, CoursePins(desk));
 
     public void Trust(Desk desk, bool trusted)
     {
-        if (trusted) Device.Trust(desk.Folder, desk.Course.Header.Id, desk.Pins);
-        else Device.Distrust(desk.Folder, desk.Course.Header.Id, desk.Pins);
+        if (trusted) Device.Trust(desk.Folder, desk.Course.Header.Id, CoursePins(desk));
+        else Device.Distrust(desk.Folder, desk.Course.Header.Id, CoursePins(desk));
     }
 
-    public ModuleChange Use(Desk desk, string moduleId, string version) =>
-        ModuleChange.Use(desk.Pins, Available(), desk.Course, moduleId, version);
+    public ModuleChange Use(Desk desk, string moduleId, string version)
+    {
+        // A package cannot acquire desktop entry points through a dependency.
+        var available = Available().Where(m => BuiltIn(m.Manifest.Id) == BuiltIn(moduleId)).ToArray();
+        return ModuleChange.Use(desk.Pins, available, desk.Course, moduleId, version);
+    }
 
-    public ModuleChange Disable(Desk desk, string moduleId) =>
-        ModuleChange.Disable(desk.Pins, Available(), desk.Course, moduleId);
+    public ModuleChange Disable(Desk desk, string moduleId)
+    {
+        var pins = desk.Pins;
+        if (BuiltIn(moduleId) && !pins.Any(p => p.ModuleId == moduleId))
+        {
+            var implicitPin = Tools.Effective(pins).Single(p => p.ModuleId == moduleId);
+            return ModuleChange.Disable([.. pins, implicitPin], Available(), desk.Course, moduleId)
+                with { Before = pins };
+        }
+        return ModuleChange.Disable(pins, Available(), desk.Course, moduleId);
+    }
 
     /// <summary>Writes a change that the author has seen. False when the course is not as it was then.</summary>
     public bool Apply(Desk desk, ModuleChange change)
@@ -111,6 +164,7 @@ internal sealed class ModuleDesk(
         // Trust belongs to the lock. The author changed it here, so a trusted course stays trusted.
         var trusted = IsTrusted(desk);
         desk.SetPins(change.After);
+        if (change.Modules.Any(BuiltIn)) Refresh(desk);
         if (trusted) Trust(desk, true);
         return true;
     }

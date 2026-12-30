@@ -1,7 +1,12 @@
 using System.Diagnostics;
+using System.IO.Compression;
 using System.Runtime.Versioning;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Enlight.Contracts;
+using Enlight.Plugin.Abstractions;
+using Enlight.Plugin.Hosting;
 using Enlight.Storage;
 using Goo;
 
@@ -58,6 +63,7 @@ internal sealed partial class Workspace
         private readonly Stopwatch elapsed = Stopwatch.StartNew();
         private Task<bool>? worker;
         private Task<int>? reader;
+        private Task<IReadOnlyList<Finding>>? modules;
         private int dpi = 96;
         // SDL scancodes (USB HID keyboard usage IDs).
         private const int Up = 82, Down = 81, Right = 79, Z = 29, F2 = 59, F6 = 63, Enter = 40;
@@ -65,6 +71,43 @@ internal sealed partial class Workspace
         private Guid moved;
         private long allocated = GC.GetTotalAllocatedBytes();
         public string Stage { get; private set; } = "initial preview";
+
+        // A signed module with one validator, installed on the probe's own device settings.
+        private static ModulePin InstallProbeModule(ModuleDesk desk)
+        {
+            const string id = "dev.enlight.probe";
+            var manifest = new PluginManifest(1, id, "Probe rules", "Probe", "MIT", "1.0.0", new(1, 1))
+            {
+                Contributes = [new(ContributionKind.Validator, id + ".rules", "Probe rules")],
+                Entry = new("editor/main.js"),
+            };
+            var files = new Dictionary<string, byte[]>
+            {
+                [PluginPackages.Manifest] =
+                    JsonSerializer.SerializeToUtf8Bytes(manifest, PluginJson.Default.PluginManifest),
+                ["editor/main.js"] = Encoding.UTF8.GetBytes($$"""
+                    enlight.validator("{{id}}.rules", () =>
+                        [{ severity: "Warning", code: "probe-rule", message: "Probe.", repair: "None." }]);
+                    """),
+            };
+            var listing = JsonSerializer.SerializeToUtf8Bytes(
+                new PackageChecksums([.. files.Select(f => new Enlight.Plugin.Hosting.PackageFile(
+                    f.Key, f.Value.Length, Convert.ToHexStringLower(SHA256.HashData(f.Value))))]),
+                PackageJson.Default.PackageChecksums);
+            using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+            files[PluginPackages.Checksums] = listing;
+            files[PluginPackages.Signature] = key.SignData(listing, HashAlgorithmName.SHA256);
+            Directory.CreateDirectory(desk.Store.Folder);
+            var package = Path.Combine(desk.Store.Folder, "probe" + PluginPackages.Extension);
+            using (var zip = ZipFile.Open(package, ZipArchiveMode.Create))
+                foreach (var (name, content) in files)
+                {
+                    using var entry = zip.CreateEntry(name).Open();
+                    entry.Write(content);
+                }
+            desk.Device.TrustPublisher(new("Probe", key.ExportSubjectPublicKeyInfoPem()));
+            return new(id, manifest.Version, Convert.ToHexStringLower(SHA256.HashData(listing)), true);
+        }
 
         private int Next(string stage)
         {
@@ -180,6 +223,60 @@ internal sealed partial class Workspace
                     // The first question only starts the listening, so the click is repeated until it is heard.
                     if (root.selected != root.shown!.Pages[0].Id)
                         return ProbeClick("document.querySelector('.enl-main h2').click()") == 0 ? -15 : 0;
+                    root.ShowPublish(true);
+                    // A packaged module of the compiled application, run in its worker from the window's thread.
+                    var open = root.shown!;
+                    open.SetPins([InstallProbeModule(root.launcher.Modules)]);
+                    root.launcher.Modules.Trust(open, true);
+                    modules = root.launcher.Modules.CheckAsync(open, open.Course);
+                    return Next("module check");
+                case "module check":
+                    if (!modules!.IsCompleted) return 0;
+                    // Without the worker, the module cannot be asked and that has to block publishing.
+                    var expected = missingWorker ? "module-check-unavailable" : "probe-rule";
+                    if (!modules.IsCompletedSuccessfully || modules.Result.SingleOrDefault()?.Code != expected)
+                    {
+                        foreach (var found in modules.IsCompletedSuccessfully ? modules.Result : [])
+                            Console.Error.WriteLine($"{found.Code}: {found.Message}");
+                        Console.Error.WriteLine(modules.Exception?.GetBaseException().Message);
+                        return -17;
+                    }
+                    Console.WriteLine($"Module check: {expected}.");
+                    root.shown!.SetPins([]);
+                    return Next("publish page");
+                case "publish page":
+                    // Both editions, in the compiled application: schema validation and reports included.
+                    var desk = root.shown!;
+                    var taken = desk.FreezeAsync(Workspace.PlayerFolder).GetAwaiter().GetResult();
+                    var review = root.launcher.Publishing.Prepare(taken, desk.Pins, Enlight.Publishing.Targets.Builtin[0],
+                        [Enlight.Publishing.Targets.Scorm12, Enlight.Publishing.Targets.Scorm2004]);
+                    var output = Directory.CreateTempSubdirectory("enlight-publish-").FullName;
+                    try
+                    {
+                        var reports = root.launcher.Publishing.PublishAsync(review, output, "probe", new HashSet<string>())
+                            .GetAwaiter().GetResult();
+                        if (reports.Length != 2 || reports.Any(r => r.Package is null))
+                        {
+                            foreach (var found in reports.SelectMany(r => r.Findings))
+                                Console.Error.WriteLine($"{found.Code}: {found.Message}");
+                            return -16;
+                        }
+                    }
+                    finally { Directory.Delete(output, true); }
+                    Console.WriteLine("Published both editions.");
+                    root.ShowPublish(false);
+                    root.ShowModules(true);
+                    return Next("built-in modules");
+                case "built-in modules":
+                    var manager = root.launcher.Modules;
+                    var current = root.shown!;
+                    const string id = Enlight.Publishing.Targets.Scorm12;
+                    var version = manager.Rows(current, id).Single().Versions.Single();
+                    if (!manager.Apply(current, manager.Disable(current, id))
+                        || manager.Tools.Editions.Single().Publisher.Id != Enlight.Publishing.Targets.Scorm2004
+                        || !manager.Apply(current, manager.Use(current, id, version))
+                        || manager.Tools.Editions.Length != 2) return -18;
+                    root.ShowModules(false);
                     Next("done");
                     return 1;
                 default: return -10;

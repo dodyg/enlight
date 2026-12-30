@@ -2,6 +2,7 @@
 using System.Text.Json;
 using Enlight.Application;
 using Enlight.Contracts;
+using Enlight.Publishing;
 using Enlight.Storage;
 using Microsoft.Data.Sqlite;
 
@@ -18,6 +19,10 @@ internal sealed class Launcher(string preferences, IPicker picker, ITimers timer
     public Desk? Desk { get; private set; }
 
     public TemplateStore Templates { get; } = new(Path.Combine(preferences, "templates"));
+
+    public ReleaseDesk Publishing => new(Path.Combine(preferences, "publishing"), time, Modules.Tools.Editions);
+
+    public Task<string?> ChooseFolderAsync(string title) => picker.FolderAsync(title);
 
     public Task<string?> ChooseFileAsync(string title, string label, string extensions) =>
         picker.OpenFileAsync(title, label, extensions);
@@ -156,7 +161,7 @@ internal sealed class Launcher(string preferences, IPicker picker, ITimers timer
         if (await picker.OpenFileAsync("Choose a module package", "Enlight module", "enlplugin") is not { } file) return;
         Try("Not installed", () =>
         {
-            var package = Modules.Store.Install(file, Modules.Policy);
+            var package = Modules.Store.Install(file, Modules.Policy, Modules.BuiltIn);
             Say($"Installed {package.Manifest.Name} {package.Manifest.Version}. No course uses it until you choose it there.");
         });
     }
@@ -201,6 +206,7 @@ internal sealed class Launcher(string preferences, IPicker picker, ITimers timer
     {
         if (!MayLeave()) return;
         Desk?.Dispose();
+        Modules.Tools.Dispose();
         Desk = null;
         leaving = false;
         Say("");
@@ -213,6 +219,13 @@ internal sealed class Launcher(string preferences, IPicker picker, ITimers timer
         Desk = next;
         leaving = false;
         Recent.Add(next.Folder);
+        try { Modules.Refresh(next); }
+        catch (Exception error) when (Expected(error))
+        {
+            Modules.Tools.Dispose();
+            Say($"Optional tools unavailable: {error.Message}");
+            return;
+        }
         Say(next.ReadOnly ? $"Opened read-only: {next.Reason}" : "");
     }
 
@@ -233,5 +246,9 @@ internal sealed class Launcher(string preferences, IPicker picker, ITimers timer
         Changed?.Invoke();
     }
 
-    public void Dispose() => Desk?.Dispose();
+    public void Dispose()
+    {
+        Modules.Tools.Dispose();
+        Desk?.Dispose();
+    }
 }

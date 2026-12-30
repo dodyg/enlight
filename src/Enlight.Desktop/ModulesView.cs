@@ -36,8 +36,10 @@ internal sealed partial class Workspace
 
         var pages = change.Affected.Length;
         var targets = change.LostTargets.Length > 0 ? $" Lost targets: {string.Join(", ", change.LostTargets)}." : "";
-        asked = ($"{verb} {string.Join(", ", change.Modules)}? Activities affected: {pages}.{targets}" +
-            " Their content is kept.", () =>
+        var names = change.Modules.Select(id => launcher.Modules.Tools.Registry
+            .FirstOrDefault(p => p.Manifest.Id == id)?.Manifest.Name ?? id);
+        var impact = pages > 0 ? $" Activities affected: {pages}." : "";
+        asked = ($"{verb} {string.Join(", ", names)} for this course?{impact}{targets} Existing content is kept.", () =>
             {
                 if (!launcher.Modules.Apply(shown!, change))
                     launcher.Say("The course changed meanwhile. Choose again.");
@@ -67,7 +69,12 @@ internal sealed partial class Workspace
                 new ActionButton("Cancel", () => { asked = null; Rebuild(); }, ButtonVariant.Outline)));
         }
 
-        var installed = new List<Blob> { Section(Icon.Blocks, "Installed modules") };
+        var installed = new List<Blob>
+        {
+            Section(Icon.Blocks, "Available modules"),
+            Hint(shown is null ? "Device settings apply to every course. Open a course to change its own modules."
+                : $"Editing modules for {shown.Name}. Device blocks apply to all courses.")
+        };
         var setup = new List<Blob> { Section(Icon.Fetch, "Install a module"),
             Hint("Choose an .enlplugin package. Enable it separately in each course that needs it.") };
         try
@@ -86,12 +93,12 @@ internal sealed partial class Workspace
     private void Fill(List<Blob> rows, List<Blob> setup, ModuleDesk modules)
     {
         var desk = shown;
-        if (desk is not null && desk.Pins.Any(p => p.Enabled))
+        if (desk is not null && modules.UsesPackages(desk))
         {
             var trusted = modules.IsTrusted(desk);
             rows.Add(new Text(trusted
-                ? "This course is trusted here: its modules may run."
-                : "This course is not trusted here, so none of its modules run.") { FontSize = 13 });
+                ? "This course is trusted here: its installed packages may run."
+                : "This course is not trusted here, so its installed packages cannot run.") { FontSize = 13 });
             rows.Add(Buttons("trust", new ActionButton(trusted ? "Restrict this course" : "Trust this course",
                 () => Do(() => modules.Trust(desk, !trusted)), ButtonVariant.Outline)));
         }
@@ -122,6 +129,24 @@ internal sealed partial class Workspace
     private void Describe(List<Blob> rows, ModuleDesk modules, ModuleRow module)
     {
         var desk = shown;
+        if (modules.BuiltIn(module.Id))
+        {
+            var enabled = module.Pin is { Enabled: true } && module.Versions.Contains(module.Pin.Version);
+            var actions = new List<Blob>();
+            if (desk is { ReadOnly: false } && !module.Denied)
+                actions.Add(new ActionButton(enabled ? "Turn off" : "Turn on", () => Do(() =>
+                    Propose(enabled ? "Turn off" : "Turn on", enabled ? modules.Disable(desk, module.Id)
+                        : modules.Use(desk, module.Id, module.Versions.Single()))), ButtonVariant.Outline)
+                    { AccessibilityName = $"{(enabled ? "Turn off" : "Turn on")} {module.Name} in this course" });
+            var label = module.Denied ? "Allow on this device" : "Block on this device";
+            actions.Add(new ActionButton(label, () => Do(() => modules.SetBlocked(desk, module.Id, !module.Denied)),
+                ButtonVariant.Ghost) { AccessibilityName = $"{label}, {module.Name}" });
+            rows.Add(new Column(Heading(module.Name, 16), Hint(desk is null && !module.Denied ? "Built in · Available" : $"Built in · {module.State}"), Buttons(module.Id, [.. actions]))
+            {
+                Key = module.Id, FlexShrink = 0, Gap = 7, Padding = 12, BackgroundColor = Paper, BorderRadius = 8
+            });
+            return;
+        }
         rows.Add(new Text(module.Name) { FontSize = 17 });
         rows.Add(new Text($"{module.Id} · {module.Publisher} · {module.State}") { FontSize = 13 });
         var facts = new List<string>

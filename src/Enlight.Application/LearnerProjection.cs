@@ -45,7 +45,7 @@ public static class LearnerProjection
         (LearnerContract.AudioModule or LearnerContract.VideoModule, 1) =>
             Keep(activity.Payload, LessonData.Default.MediaData),
         _ => throw new InvalidDataException(
-            $"No learner projection for {activity.ModuleId} schema {activity.SchemaVersion}."),
+            $"The player cannot show an activity of {activity.ModuleId} (schema {activity.SchemaVersion}) yet."),
     };
 
     // Reading into the learner type and writing it out again drops every property the type does not name.

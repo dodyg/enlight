@@ -1,0 +1,88 @@
+using Enlight.Contracts;
+using Enlight.Plugin.Abstractions;
+using Enlight.Plugin.Hosting;
+using Enlight.Publishers.Scorm12;
+using Enlight.Publishers.Scorm2004;
+using Enlight.Publishing;
+
+/// <summary>
+/// Application-owned tools. They register UI actions and build targets, never course-supplied code.
+/// Installed packages have a separate lifetime, trust decision and worker in ModuleDesk.CheckAsync.
+/// </summary>
+internal sealed class DesktopModules : IDisposable
+{
+    public const string Media = "org.enlight.editor.media";
+    public const string Templates = "org.enlight.editor.templates";
+    public const string Appearance = "org.enlight.editor.appearance";
+    public const string Image = Media + ".image", Audio = Media + ".audio", Video = Media + ".video";
+    public const string SaveTemplate = Templates + ".save";
+
+    private sealed record Publisher(string Id, string Name, string Suffix, Func<PublisherContribution> Create);
+    private static readonly Publisher[] Publishers =
+    [
+        new(Scorm12Publisher.Id, "SCORM 1.2", "scorm12", Scorm12Publisher.Create),
+        new(Scorm2004Publisher.Id, "SCORM 2004 4th Edition", "scorm2004", Scorm2004Publisher.Create)
+    ];
+
+    private const string Version = "1.0.0";
+    private static PluginManifest Manifest(string id, string name) =>
+        new(PluginManifest.CurrentVersion, id, name, "Enlight", "MIT", Version, new(PluginApi.Current, PluginApi.Current))
+        { Optional = true };
+
+    public event Action<string>? Requested;
+    public BundledPlugin[] Registry { get; }
+    private readonly ModulePin[] defaults;
+    private PluginHost? host;
+    public Edition[] Editions { get; private set; } = [];
+    public IReadOnlyList<Registered<CommandContribution>> Commands => host?.Commands ?? [];
+    public bool Active(string id) => host?.Active.Contains(id) == true;
+
+    public DesktopModules()
+    {
+        BundledPlugin Tool(string id, string name, params (string Id, string Label)[] commands) =>
+            BundledPlugins.Define(Manifest(id, name) with
+            {
+                Contributes = [.. commands.Select(c => new ContributionDeclaration(ContributionKind.Command, c.Id, c.Label))]
+            }, () => [.. commands.Select(c => new CommandContribution(c.Id, () => Requested?.Invoke(c.Id)))]);
+
+        Registry =
+        [
+            Tool(Media, "Media library", (Media, "Open media library"), (Image, "Insert image…"),
+                (Audio, "Insert audio…"), (Video, "Insert video…")),
+            Tool(Templates, "Block templates", (Templates, "Open block templates"), (SaveTemplate, "Save as block template")),
+            Tool(Appearance, "Appearance editor", (Appearance, "Edit course appearance")),
+            .. Publishers.Select(p => BundledPlugins.Define(Manifest(p.Id, p.Name) with
+            {
+                Targets = [p.Name],
+                Contributes = [new(ContributionKind.Publisher, p.Id, p.Name)]
+            }, () => [p.Create()]))
+        ];
+        defaults = [.. Registry.Select(plugin => ModuleChange.Pin(new(plugin.Manifest)))];
+    }
+
+    public bool Owns(string id) => defaults.Any(pin => pin.ModuleId == id);
+
+    // Existing courses have no pins for the features that used to be unconditional. Never write on open.
+    public ModulePin[] Effective(ModulePin[] pins) =>
+        [.. pins, .. defaults.Where(defaultPin => !pins.Any(p => p.ModuleId == defaultPin.ModuleId))];
+
+    public void Refresh(ModulePin[] pins, IReadOnlyList<string> denied)
+    {
+        Dispose();
+        var available = Registry.Select(p => new AvailableModule(p.Manifest)).ToArray();
+        var resolution = ModuleResolver.Resolve(Effective(pins).Where(p => Owns(p.ModuleId)), available,
+            denied: denied.ToHashSet(StringComparer.Ordinal));
+        // Only the statically compiled, synchronous factories above can run here.
+        host = CourseModules.StartAsync(new(OpenMode.Trusted, resolution, []), Registry).GetAwaiter().GetResult();
+        Editions = [.. host.Of<PublisherContribution>().Select(p =>
+            new Edition(p.Contribution, Version, p.Declaration.Title, Publishers.Single(x => x.Id == p.ModuleId).Suffix))];
+    }
+
+    public void Dispose()
+    {
+        if (host is null) return;
+        host.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        host = null;
+        Editions = [];
+    }
+}

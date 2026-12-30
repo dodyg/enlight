@@ -15,7 +15,12 @@ public sealed record PackageFile(string Name, long Size, string Sha256);
 public sealed record PublishReport(
     Guid CourseId, long Revision, string SourceSha256, string PublisherId, string PublisherVersion,
     string TargetSpecification, Guid PresetId, int PresetSchemaVersion, ModulePin[] Modules,
-    Comparison Comparison, Finding[] Findings, PackageFile? Package, DateTimeOffset BuiltUtc);
+    Comparison Comparison, Finding[] Findings, PackageFile? Package, DateTimeOffset BuiltUtc)
+{
+    public long? SizeLimitBytes { get; init; }
+    public Change[] Changes { get; init; } = [];
+    public string[] StagingChecklist { get; init; } = [];
+}
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     UseStringEnumConverter = true, WriteIndented = true)]

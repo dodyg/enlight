@@ -9,7 +9,15 @@ namespace Enlight.Publishing;
 /// <param name="FileName">The ZIP to make or replace, such as <c>induction-scorm12.zip</c>.</param>
 /// <param name="MaxBytes">The most the LMS takes. Null is unknown, which is not checked.</param>
 public sealed record PublishTarget(
-    PublisherContribution Publisher, string Version, PublishPreset Preset, string FileName, long? MaxBytes = null);
+    PublisherContribution Publisher, string Version, PublishPreset Preset, string FileName, long? MaxBytes = null)
+{
+    /// <summary>What is known against this target before its build, such as a tracking risk.</summary>
+    public IReadOnlyList<Finding> Findings { get; init; } = [];
+
+    /// <summary>Against the deployed release, and what to try after uploading. Both go into the report.</summary>
+    public Change[] Changes { get; init; } = [];
+    public string[] Checklist { get; init; } = [];
+}
 
 /// <param name="Snapshot">With <paramref name="Findings"/>, what <see cref="Publishing.Snapshot"/> gave.</param>
 /// <param name="Acknowledged">The codes of the warnings the author has accepted (A08).</param>
@@ -44,10 +52,17 @@ public static class Publisher
         var course = snapshot.Course();
         var comparison = Comparison.Of(course, publisher.Capabilities);
         var findings = new List<Finding>(batch.Findings);
+        findings.AddRange(target.Findings);
         findings.AddRange(comparison.Findings());
+        var limit = Math.Min(target.MaxBytes ?? long.MaxValue, publisher.Limits.PackageBytes ?? long.MaxValue);
         PublishReport Report(PackageFile? package) => new(snapshot.CourseId, snapshot.Revision, snapshot.SourceSha256,
             publisher.Id, target.Version, publisher.TargetSpecification, target.Preset.PresetId,
-            target.Preset.SchemaVersion, batch.Modules, comparison, [.. findings], package, time.GetUtcNow());
+            target.Preset.SchemaVersion, batch.Modules, comparison, [.. findings], package, time.GetUtcNow())
+        {
+            // Null says that no limit is known, so none was checked.
+            SizeLimitBytes = limit == long.MaxValue ? null : limit, Changes = target.Changes,
+            StagingChecklist = target.Checklist,
+        };
         void Refuse(string code, string message, string repair, Guid? node = null) =>
             findings.Add(new(FindingSeverity.Error, code, node, message, repair));
         bool Blocked() => findings.Any(f => f.Severity == FindingSeverity.Error);
@@ -87,10 +102,9 @@ public static class Publisher
             }
 
             var size = new FileInfo(zip).Length;
-            var limit = Math.Min(target.MaxBytes ?? long.MaxValue, publisher.Limits.PackageBytes ?? long.MaxValue);
             if (size > limit)
             {
-                TooLarge(size, limit);
+                TooLarge(size);
                 return Failed();
             }
 
@@ -137,7 +151,7 @@ public static class Publisher
         }
 
         // Naming what takes the room, by the lesson part that shows it.
-        void TooLarge(long size, long limit)
+        void TooLarge(long size)
         {
             var largest = snapshot.Files.OrderByDescending(f => f.Length).Take(3).Select(file =>
             {

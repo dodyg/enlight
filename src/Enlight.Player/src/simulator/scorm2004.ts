@@ -14,7 +14,8 @@ simulate({
     errors: {
         '0': 'No error', '102': 'General initialization failure', '103': 'Already initialized',
         '112': 'Termination before initialization', '122': 'Retrieve data before initialization',
-        '132': 'Store data before initialization', '142': 'Commit before initialization',
+        '132': 'Store data before initialization',
+        '301': 'General get failure', '142': 'Commit before initialization',
         '391': 'General commit failure', '401': 'Undefined data model element',
         '403': 'Data model element value not initialized', '404': 'Data model element is read only',
         '405': 'Data model element is write only', '406': 'Data model element type mismatch',
@@ -22,6 +23,7 @@ simulate({
     codes: {
         again: '103', refused: '102', finishEarly: '112', commitEarly: '142', commitFailed: '391', getEarly: '122',
         setEarly: '132', unknown: '401', unset: '403', writeOnly: '405', readOnly: '404', badValue: '406',
+        readFailed: '301',
     },
     writable: {
         'cmi.location': v => v.length <= 1000,
@@ -39,4 +41,5 @@ simulate({
     }),
     entry: 'cmi.entry',
     exit: 'cmi.exit',
+    mode: 'cmi.mode',
 });

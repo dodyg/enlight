@@ -13,7 +13,7 @@ internal sealed partial class Workspace
 
     private void ShowLibrary(bool open)
     {
-        if (open && !Apply()) return;
+        if (open && (!HasLibrary || !Apply())) return;
         browsing = open;
         asked = null;
         libraryQuery = "";
@@ -78,9 +78,10 @@ internal sealed partial class Workspace
             { Label = "Search the library", AccessibilityName = "Search the library" });
         var templates = new List<Blob>();
         var media = new List<Blob>();
-        TemplateRows(templates, desk);
-        MediaRows(media, desk);
-        column.Add(Pair(Panel(media), Panel(templates)));
+        if (Tools.Active(DesktopModules.Templates)) TemplateRows(templates, desk);
+        if (Tools.Active(DesktopModules.Media)) MediaRows(media, desk);
+        column.Add(media.Count == 0 ? Panel(templates) : templates.Count == 0 ? Panel(media)
+            : Pair(Panel(media), Panel(templates)));
         return Page("Library", () => ShowLibrary(false), column);
     }
 

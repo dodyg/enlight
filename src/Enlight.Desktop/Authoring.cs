@@ -84,7 +84,7 @@ internal sealed partial class Workspace
     // The preview is a native window laid over the canvas.
     private void Place(double scale)
     {
-        if (!canvas.IsMounted || browsing || managing || settling) return;
+        if (!canvas.IsMounted || browsing || managing || settling || publishing) return;
         var box = canvas.BorderBox;
         var next = ((int)Math.Round(box.X * scale), (int)Math.Round(box.Y * scale),
             (int)Math.Round(box.Width * scale), (int)Math.Round(box.Height * scale));
@@ -396,7 +396,7 @@ internal sealed partial class Workspace
                     if (!fields.Decorative)
                         column.Add(Area("Description (alternative text)", fields.Alt, text => fields with { Alt = text }));
                     column.Add(Line("Caption", fields.Caption, text => fields with { Caption = text }));
-                    MediaButtons(column, node);
+                    if (Tools.Active(DesktopModules.Media)) MediaButtons(column, node);
                     break;
                 case LearnerContract.AudioModule or LearnerContract.VideoModule:
                     column.Add(Line("Caption", fields.Caption, text => fields with { Caption = text }));
@@ -407,7 +407,7 @@ internal sealed partial class Workspace
                     if (captioned)
                         column.Add(new ActionButton("Remove captions",
                             () => Act(d => d.SetCaptions(selected, null)), ButtonVariant.Outline));
-                    MediaButtons(column, node);
+                    if (Tools.Active(DesktopModules.Media)) MediaButtons(column, node);
                     break;
             }
             column.Add(new ActionButton("Apply changes", Submit, ButtonVariant.Primary));
@@ -520,15 +520,41 @@ internal sealed partial class Workspace
                 ButtonVariant.Outline));
     }
 
+    private DesktopModules Tools => launcher.Modules.Tools;
+    private bool HasLibrary => Tools.Active(DesktopModules.Media) || Tools.Active(DesktopModules.Templates);
+    private bool CanPublish => Tools.Editions.Length > 0;
+
+    // Registered desktop command callbacks run on the UI thread, never in the package worker.
+    private void RunTool(string command)
+    {
+        switch (command)
+        {
+            case DesktopModules.Media:
+            case DesktopModules.Templates:
+            case DesktopModules.SaveTemplate: ShowLibrary(true); break;
+            case DesktopModules.Appearance: ShowCourseSettings(true); break;
+            case DesktopModules.Image: InsertFile("an image", "png;jpg;jpeg;webp"); break;
+            case DesktopModules.Audio: InsertFile("audio", "mp3;wav"); break;
+            case DesktopModules.Video: InsertFile("a video", "mp4"); break;
+        }
+    }
+
     private Blob Commands(Desk desk)
     {
         var commands = new Dictionary<string, (string Label, string Shortcut, Action Run)>
         {
             ["save"] = ("Save", "Ctrl+S", Save),
             ["preview"] = ("Focus preview", "F6", EnterPreview),
-            ["library"] = ("Open the library and templates", "", () => ShowLibrary(true)),
-            ["course"] = ("Course rules, theme and problems", "", () => ShowCourseSettings(true)),
+            ["course"] = ("Course settings and checks", "", () => ShowCourseSettings(true)),
         };
+        if (CanPublish) commands["publish"] = ("Publish a SCORM package…", "", () => ShowPublish(true));
+        foreach (var command in Tools.Commands)
+        {
+            var id = command.Declaration.Id;
+            if (desk.ReadOnly && id is not (DesktopModules.Media or DesktopModules.Templates)) continue;
+            if (id == DesktopModules.SaveTemplate && Selected is not { Kind: NodeKind.Block or NodeKind.Article }) continue;
+            commands[id] = (command.Declaration.Title, "", command.Contribution.Execute);
+        }
         if (!desk.ReadOnly)
         {
             foreach (var kind in Enum.GetValues<Insertable>())
@@ -540,11 +566,6 @@ internal sealed partial class Workspace
                 };
                 commands[$"insert-{kind}"] = ($"Insert {name}", "", () => Act(d => d.Insert(kind, selected)));
             }
-            commands["image"] = ("Insert image…", "", () => InsertFile("an image", "png;jpg;jpeg;webp"));
-            commands["audio"] = ("Insert audio…", "", () => InsertFile("audio", "mp3;wav"));
-            commands["video"] = ("Insert video…", "", () => InsertFile("a video", "mp4"));
-            if (Selected is { Kind: NodeKind.Block or NodeKind.Article })
-                commands["template"] = ("Save as block template", "", () => ShowLibrary(true));
             commands["duplicate"] = ("Duplicate", "Ctrl+D", () => Act(d => d.Duplicate(selected)));
             commands["delete"] = ("Delete", "Del", () => Act(d => d.Delete(selected)));
             commands["up"] = ("Move up", "Alt+Up", () => Act(d => d.Shift(selected, -1)));
@@ -578,10 +599,12 @@ internal sealed partial class Workspace
     }
 
     private Blob Editor(Desk desk) => new Column(
-        Header(Nav(Icon.Sliders, "Course", () => ShowCourseSettings(true)),
-            Nav(Icon.Shelf, "Library", () => ShowLibrary(true)),
+        Header([
+            .. CanPublish ? new[] { Nav(Icon.Send, "Publish", () => ShowPublish(true)) } : [],
+            Nav(Icon.Sliders, "Course", () => ShowCourseSettings(true)),
+            .. HasLibrary ? new[] { Nav(Icon.Shelf, "Library", () => ShowLibrary(true)) } : [],
             Nav(Icon.Blocks, "Modules", () => { if (Apply()) ShowModules(true); }),
-            Nav(Icon.Close, "Close course", Close)),
+            Nav(Icon.Close, "Close course", Close)]),
         Toolbar(desk),
         new SplitPane
         {

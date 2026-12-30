@@ -166,9 +166,9 @@ internal sealed partial class Workspace
         else column.Add(new Text("Mark a question as graded in its inspector to add an assessment.") { FontSize = 13 });
 
         var theme = new List<Blob>();
-        if (!desk.ReadOnly) ThemeRows(theme, desk);
+        if (!desk.ReadOnly && Tools.Active(DesktopModules.Appearance)) ThemeRows(theme, desk);
         return Page("Course settings", () => ShowCourseSettings(false),
-            desk.ReadOnly ? Panel(column) : Pair(Panel(column), Panel(theme)));
+            theme.Count == 0 ? Panel(column) : Pair(Panel(column), Panel(theme)));
     }
 
     private int Percent() => int.TryParse(passMark, CultureInfo.InvariantCulture, out var value) ? value : -1;

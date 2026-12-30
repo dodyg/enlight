@@ -20,6 +20,7 @@ internal sealed partial class Workspace : Cell
     {
         this.launcher = launcher;
         launcher.Changed += Sync;
+        launcher.Modules.Tools.Requested += RunTool;
     }
 
     [LibraryImport("Enlight.Preview", StringMarshalling = StringMarshalling.Utf16)]
@@ -61,7 +62,7 @@ internal sealed partial class Workspace : Cell
         {
             shown = launcher.Desk;
             Forget();
-            (managing, browsing, settling, asked) = (false, false, false, null);
+            (managing, browsing, settling, publishing, asked) = (false, false, false, false, null);
             ShowPreview(shown is null ? 0 : 1);
             Render();
         }
@@ -116,7 +117,7 @@ internal sealed partial class Workspace : Cell
     protected override Blob Build() => Theme.Scope(StudioTheme, Screen, null!, "studio");
 
     private Blob Screen() => managing ? ModulesPage()
-        : shown is { } desk ? settling ? CoursePage(desk) : browsing ? LibraryPage(desk) : Editor(desk) : Start();
+        : shown is { } desk ? publishing ? PublishPage(desk) : settling ? CoursePage(desk) : browsing ? LibraryPage(desk) : Editor(desk) : Start();
 
     private Blob Start()
     {
@@ -224,7 +225,7 @@ internal sealed partial class Workspace : Cell
             if (root.shown is { } desk && desk.Status != root.shownStatus) root.Rebuild();
             root.Follow();
             // The preview cannot call the editor, so the editor asks it what was clicked.
-            if (checks is null or { Stage: "part picked from preview" } && root.shown is not null && !(root.palette || root.browsing || root.managing || root.settling)
+            if (checks is null or { Stage: "part picked from preview" } && root.shown is not null && !(root.palette || root.browsing || root.managing || root.settling || root.publishing)
                 && TakePick(PreviewScript.Pick, picked, picked.Length) != 0
                 && Guid.TryParse(new string(picked).TrimEnd('\0'), out var part))
                 root.Pick(part);
