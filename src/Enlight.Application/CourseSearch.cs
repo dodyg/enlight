@@ -132,7 +132,7 @@ public static class CourseSearch
             LearnerContract.TextModule => SearchKind.Text,
             LearnerContract.QuizModule or LearnerContract.MultipleResponseModule => SearchKind.Questions,
             LearnerContract.AccordionModule or LearnerContract.HotspotsModule
-                or LearnerContract.TabsModule => SearchKind.Sections,
+                or LearnerContract.TabsModule or LearnerContract.FlashcardsModule => SearchKind.Sections,
             LearnerContract.ImageModule or LearnerContract.AudioModule or LearnerContract.VideoModule
                 or LearnerContract.InteractiveVideoModule => SearchKind.Media,
             _ => SearchKind.Modules,

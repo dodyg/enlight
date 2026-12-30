@@ -277,6 +277,9 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
                     return Array.isArray(open) && open.includes(index);
                 })));
                 break;
+            case 'flashcards':
+                box.append(flashcards(activity));
+                break;
             case 'tabs':
                 box.append(tabs(activity));
                 break;
@@ -364,6 +367,60 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             panel.hidden = !open;
         });
         return element('div', {}, header, panel);
+    }
+
+    // One card at a time. Its back is read out when it is turned, and cards to see again can be taken alone.
+    function flashcards(activity: Activity): HTMLElement {
+        const { module, id } = activity;
+        if (module.kind !== 'flashcards') throw new Error('Not flashcards.');
+        const cards = module.sections;
+        let turned = false, again = false;
+        const position = element('p', { class: 'enl-card-position' });
+        const front = element('p', { class: 'enl-card-front', dir: 'auto' });
+        const back = element('div', { class: 'enl-card-back', role: 'status' });
+        const summary = element('p', {});
+        // The cards being gone through: all, or those not yet known.
+        const deck = () => cards.map((_, i) => i).filter(i => !again || !session.cards(id).known.includes(i));
+        const current = () => {
+            const at = Math.min(session.cards(id).at, cards.length - 1), list = deck();
+            return list.includes(at) ? at : list.find(i => i > at) ?? list[0] ?? at;
+        };
+        const move = (step: number) => {
+            const list = deck();
+            if (!list.length) return;
+            turned = false;
+            session.card(id, list[(list.indexOf(current()) + step + list.length) % list.length]!);
+            refresh();
+        };
+        const turn = button('Turn card', () => {
+            turned = !turned;
+            session.card(id, current(), turned ? { turned: true } : {});
+            refresh();
+        }, { class: 'enl-turn' });
+        const mark = (known: boolean) => {
+            const at = current();
+            session.card(id, at, { known });
+            move(1);
+        };
+        const knew = button('I knew it', () => mark(true)), not = button('See again', () => mark(false));
+        const only = button('Only cards to see again', () => { again = !again; turned = false; refresh(); });
+        function refresh() {
+            const at = current(), list = deck(), { known } = session.cards(id);
+            if (again && !list.length) again = false;
+            const card = cards[at]!;
+            position.textContent = `Card ${deck().indexOf(at) + 1} of ${deck().length}`;
+            front.textContent = card.title;
+            back.replaceChildren(...turned ? prose(card.body) : []);
+            turn.textContent = turned ? 'Show the front' : 'Turn card';
+            knew.hidden = not.hidden = !turned;
+            only.setAttribute('aria-pressed', String(again));
+            only.hidden = !again && (!known.length || known.length === cards.length);
+            summary.textContent = `${known.length} of ${cards.length} known.`;
+        }
+        updates.push(refresh);
+        return element('div', {}, position, element('div', { class: 'enl-card' }, front, back),
+            element('div', { class: 'enl-card-actions' }, button('Previous card', () => move(-1)), turn,
+                button('Next card', () => move(1)), knew, not), summary, only);
     }
 
     // One panel shows at a time. Arrow keys, Home and End move between the tabs.

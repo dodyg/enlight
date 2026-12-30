@@ -23,6 +23,7 @@ internal sealed class DesktopModules : IDisposable
     public const string History = "org.enlight.editor.history";
     public const string Banks = "org.enlight.editor.banks";
     public const string Review = "org.enlight.editor.accessibility";
+    public const string Flashcards = "org.enlight.editor.flashcards";
     public const string Tabs = "org.enlight.editor.tabs";
     public const string Hotspots = "org.enlight.editor.hotspots";
     public const string References = "org.enlight.editor.references";
@@ -74,6 +75,7 @@ internal sealed class DesktopModules : IDisposable
             Tool(CourseTemplates, "Course templates", (CourseTemplates, "Save course as template")),
             Tool(History, "Version history", (History, "Version history")),
             Tool(Banks, "Question banks", (Banks, "Question banks")),
+            Tool(Flashcards, "Flashcards", (Flashcards, "Insert flashcards")),
             Tool(Tabs, "Tabs", (Tabs, "Insert tabs")),
             Tool(Hotspots, "Image hotspots", (Hotspots, "Insert image hotspots…")),
             Tool(Timing, "Audio and captions", (Timing, "Record narration, or stop recording")),

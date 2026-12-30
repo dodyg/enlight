@@ -80,7 +80,7 @@ public static class LearnerProjection
         (LearnerContract.TextModule, MarkdownTextData.Schema) => Formatted(node, activity.Payload),
         (LearnerContract.QuizModule or LearnerContract.MultipleResponseModule, 1) =>
             Keep(activity.Payload, LessonData.Default.QuestionData),
-        (LearnerContract.AccordionModule or LearnerContract.TabsModule, 1) => Keep(activity.Payload, LessonData.Default.AccordionData),
+        (LearnerContract.AccordionModule or LearnerContract.TabsModule or LearnerContract.FlashcardsModule, 1) => Keep(activity.Payload, LessonData.Default.AccordionData),
         (LearnerContract.HotspotsModule, 1) => Keep(activity.Payload, LessonData.Default.HotspotData),
         (LearnerContract.InteractiveVideoModule, 1) => Keep(activity.Payload, LessonData.Default.InteractiveVideoData),
         (LearnerContract.ImageModule, 1) => Keep(activity.Payload, LessonData.Default.ImageData),

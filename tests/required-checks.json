@@ -1,5 +1,7 @@
 {
   "tests": [
+    "Enlight.Tests.I02.FlashcardTests.An_author_adds_a_card",
+    "Enlight.Tests.I02.FlashcardTests.A_learner_turns_every_card_marks_them_and_returns_to_them",
     "Enlight.Tests.I01.TabTests.An_author_adds_tabs_and_names_them",
     "Enlight.Tests.I01.TabTests.A_learner_moves_by_keyboard_completes_and_returns_to_the_same_tab",
     "Enlight.Tests.MD04.HighlightTests.Code_in_a_named_language_is_coloured_and_keeps_its_text",

@@ -384,6 +384,7 @@ internal sealed partial class Workspace
             LearnerContract.MultipleResponseModule => Icon.Ticked,
             LearnerContract.AccordionModule => Icon.Rows,
             LearnerContract.TabsModule => Icon.Folder,
+            LearnerContract.FlashcardsModule => Icon.Shelf,
             _ => Icon.Blocks,
         },
     };
@@ -494,6 +495,7 @@ internal sealed partial class Workspace
                 LearnerContract.VideoModule => "Video",
                 LearnerContract.AccordionModule => "Accordion",
                 LearnerContract.TabsModule => "Tabs",
+                LearnerContract.FlashcardsModule => "Flashcards",
                 LearnerContract.HotspotsModule => "Image hotspots",
                 LearnerContract.InteractiveVideoModule => "Interactive video",
                 { } module => ModuleOf(node)?.Name ?? module,
@@ -558,6 +560,9 @@ internal sealed partial class Workspace
                     break;
                 case LearnerContract.TabsModule:
                     SectionFields(column, node, "Tab");
+                    break;
+                case LearnerContract.FlashcardsModule:
+                    SectionFields(column, node, "Card", "front", "back");
                     break;
                 case LearnerContract.InteractiveVideoModule:
                     VideoFields(column, properties, desk, node);
@@ -688,7 +693,8 @@ internal sealed partial class Workspace
         bool inside(string id) => desk.PageOf(selected) is not null
             && id is DesktopModules.Image or DesktopModules.Audio or DesktopModules.Video or DesktopModules.Hotspots
             or DesktopModules.InteractiveVideo
-            or DesktopModules.Tabs;
+            or DesktopModules.Tabs
+            or DesktopModules.Flashcards;
         return new MenuButton("Add content",
             [.. insertions.Select(i => (i.Id, i.Label, i.Run)).Concat(media.Select(m => (m.Id, m.Title, (Action)m.Execute)))
                 .Select(i => new Goo.Widgets.MenuItem(i.Item1, i.Item2, i.Item3, ""))],
@@ -879,6 +885,9 @@ internal sealed partial class Workspace
             case DesktopModules.References: AddPictureToText(); break;
             case DesktopModules.Timing: Narrate(); break;
             case DesktopModules.InteractiveVideo: InsertInteractiveVideo(); break;
+            case DesktopModules.Flashcards:
+                Act(d => d.InsertParts(selected, LearnerContract.FlashcardsModule, "Flashcards", new AccordionSection("Front", "Back")));
+                break;
             case DesktopModules.Tabs:
                 Act(d => d.InsertParts(selected, LearnerContract.TabsModule, "Tabs", new("First tab", ""), new("Second tab", "")));
                 break;

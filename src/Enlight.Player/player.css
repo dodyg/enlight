@@ -141,3 +141,6 @@
 .enl-tok-comment { font-style: italic; }
 .enl-tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; border-block-end: 1px solid var(--enl-accent); }
 .enl-player button.enl-tab[aria-selected="true"] { background: var(--enl-accent); color: var(--enl-accent-text); }
+.enl-card { border: 2px solid var(--enl-accent); border-radius: 0.75rem; padding: calc(2 * var(--enl-spacing)); text-align: center; min-height: 8rem; }
+.enl-card-front { font-weight: 600; font-size: 1.25rem; }
+.enl-card-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block: 0.5rem; }

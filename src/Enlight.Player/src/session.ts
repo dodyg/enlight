@@ -176,6 +176,30 @@ export class Session {
         });
     }
 
+    /** The card shown, the cards turned over and the cards the learner says they know. */
+    cards(activityId: string): { at: number; seen: number[]; known: number[] } {
+        const kept = this.#modules.get(activityId)?.component as { at?: unknown; seen?: unknown; known?: unknown } | undefined;
+        const positions = (list: unknown) => Array.isArray(list) ? list.filter((i): i is number => Number.isInteger(i)) : [];
+        return {
+            at: typeof kept?.at === 'number' && kept.at >= 0 ? kept.at : 0,
+            seen: positions(kept?.seen), known: positions(kept?.known),
+        };
+    }
+
+    /** Changes what is kept of a set of cards. Turning every card completes it, whatever is known. */
+    card(activityId: string, index: number, change: { turned?: boolean; known?: boolean } = {}) {
+        this.#interact(activityId, a => {
+            if (a.module.kind !== 'flashcards' || index < 0 || index >= a.module.sections.length) return;
+            const now = this.cards(activityId);
+            const sorted = (list: number[]) => [...new Set(list)].sort((x, y) => x - y);
+            const seen = change.turned ? sorted([...now.seen, index]) : now.seen;
+            const known = change.known === undefined ? now.known
+                : change.known ? sorted([...now.known, index]) : now.known.filter(i => i !== index);
+            this.#modules.set(activityId, { component: { at: index, seen, known } });
+            if (a.trigger === 'completed' && seen.length === a.module.sections.length) this.#complete(a);
+        });
+    }
+
     /** Shows one tab. The one that was showing counts as visited too. */
     tab(activityId: string, index: number) {
         this.#interact(activityId, a => {
@@ -334,7 +358,8 @@ export class Session {
             const kept = data as ModuleData;
             if (activity.module.kind === 'question') {
                 if (kept.submitted === true && this.#answers.has(activityId)) this.#modules.set(activityId, { submitted: true });
-            } else if (activity.module.kind === 'component' || activity.module.kind === 'interactive') {
+            } else if (activity.module.kind === 'component' || activity.module.kind === 'interactive'
+                || activity.module.kind === 'flashcards') {
                 if (kept.component) this.#modules.set(activityId, { component: kept.component });
             } else if (activity.module.kind === 'text' || activity.module.kind === 'formatted') {
                 this.#modules.set(activityId, { open: kept.open === true });

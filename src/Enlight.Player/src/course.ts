@@ -22,6 +22,7 @@ export type Module =
     | { kind: 'formatted'; summary: string; body: MarkdownNode[]; detail: MarkdownNode[] }
     | { kind: 'accordion'; sections: Section[] }
     | { kind: 'tabs'; sections: Section[] }
+    | { kind: 'flashcards'; sections: Section[] }
     /** Places on an image. Also a list of sections, so that nothing depends on seeing the picture. */
     | { kind: 'hotspots'; alt: string; caption: string; asset: CourseAsset; sections: (Section & { x: number; y: number })[] }
     | { kind: 'image'; alt: string; decorative: boolean; caption: string; asset: CourseAsset }
@@ -59,6 +60,7 @@ const triggers: Record<Module['kind'], readonly Trigger[]> = {
     formatted: ['view', 'acknowledge', 'open'],
     accordion: ['view', 'acknowledge', 'open'],
     tabs: ['view', 'acknowledge', 'open'],
+    flashcards: ['view', 'acknowledge', 'completed'],
     hotspots: ['view', 'acknowledge', 'open'],
     image: ['view', 'acknowledge'],
     audio: ['view', 'acknowledge', 'ended'],
@@ -88,6 +90,14 @@ function readModule(node: CourseNode, assets: Map<string, CourseAsset>, componen
             const content = (name: string) =>
                 readMarkdown(data[name]) ?? refuse(`"${node.title}" has content that this player cannot draw.`);
             return { kind: 'formatted', summary: string(data, 'summary'), body: content('body'), detail: content('detail') };
+        }
+        case 'org.enlight.flashcards': {
+            const sections = data['sections'];
+            if (!Array.isArray(sections) || !sections.length || sections.length > 100) refuse(`"${node.title}" has no cards.`);
+            return {
+                kind: 'flashcards',
+                sections: sections.map(s => ({ title: string(s ?? {}, 'title'), body: string(s ?? {}, 'body') })),
+            };
         }
         case 'org.enlight.tabs': {
             const sections = data['sections'];

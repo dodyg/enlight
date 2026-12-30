@@ -25,6 +25,7 @@ public static class CourseRules
         LearnerContract.AudioModule or LearnerContract.VideoModule => ["view", "acknowledge", "ended"],
         LearnerContract.QuizModule or LearnerContract.MultipleResponseModule => ["submit"],
         LearnerContract.InteractiveVideoModule => ["view", "acknowledge", "ended", "completed"],
+        LearnerContract.FlashcardsModule => ["view", "acknowledge", "completed"],
         _ => ["view", "acknowledge", "completed"],
     };
 

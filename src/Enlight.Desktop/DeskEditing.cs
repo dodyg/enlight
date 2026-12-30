@@ -103,7 +103,7 @@ internal sealed partial class Desk
                         Answers = [.. quiz.Choices.Select((choice, at) => new Answer(choice, quiz.Correct.Contains(at)))],
                         FeedbackCorrect = quiz.FeedbackCorrect ?? "", FeedbackIncorrect = quiz.FeedbackIncorrect ?? "",
                     };
-                case LearnerContract.AccordionModule or LearnerContract.TabsModule
+                case LearnerContract.AccordionModule or LearnerContract.TabsModule or LearnerContract.FlashcardsModule
                     when JsonSerializer.Deserialize(node.Activity.Payload, LessonJson.Default.AccordionData) is { } accordion:
                     return fields with { Sections = accordion.Sections };
                 case LearnerContract.InteractiveVideoModule
@@ -158,7 +158,9 @@ internal sealed partial class Desk
                     { FeedbackCorrect = Said(fields.FeedbackCorrect), FeedbackIncorrect = Said(fields.FeedbackIncorrect) };
                 return (node with { Activity = node.Activity with
                     { Payload = JsonSerializer.SerializeToUtf8Bytes(quiz, LessonJson.Default.QuizQuestion) } }, null);
-            case LearnerContract.AccordionModule or LearnerContract.TabsModule:
+            case LearnerContract.AccordionModule or LearnerContract.TabsModule or LearnerContract.FlashcardsModule:
+                if (node.Activity.ModuleId == LearnerContract.FlashcardsModule && fields.Sections?.Length > 100)
+                    return (null, "A set has up to 100 cards.");
                 if (fields.Sections is not { Length: > 0 } sections || sections.Any(s => string.IsNullOrWhiteSpace(s.Title)))
                     return (null, "Give every part a heading.");
                 return (node with { Activity = node.Activity with { Payload = JsonSerializer.SerializeToUtf8Bytes(

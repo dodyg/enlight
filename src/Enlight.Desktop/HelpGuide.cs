@@ -183,6 +183,13 @@ internal sealed class HelpGuide
                 ("Fix", "Choose Go to item beside a finding. Enlight checks descriptions, captions, transcripts, heading levels, link text and theme contrast."),
                 ("Check by hand", "Read each description and caption against what it describes, then tick each check you have made in the built course.")
             ], "A review with nothing to report does not show that the course meets WCAG.", "accessibility wcag screen reader contrast keyboard zoom motion alt"),
+        new("flashcards", "Build lessons", "Flashcards",
+            "Cards to turn over, mark as known and go through again.",
+            [
+                ("Insert", "Press Ctrl+K and choose Insert flashcards."),
+                ("Fill", "Write each card's front and back. Add, move or remove cards below the fields, up to 100."),
+                ("Require", "Under Completion rules choose completed to require every card to be turned.")
+            ], "Marks are the learner's own and are never scored.", "flashcard cards memorise revise"),
         new("tabs", "Build lessons", "Tabs",
             "Labelled panels, one showing at a time.",
             [
