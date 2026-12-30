@@ -100,7 +100,7 @@ public sealed class DeviceModules(string file)
     public bool Approved(Guid projectId, string digest, string permission) =>
         Rules.Grants.Contains(new(projectId, digest, permission));
 
-    private static string Course(string folder, Guid projectId, IEnumerable<ModulePin> pins)
+    internal static string Course(string folder, Guid projectId, IEnumerable<ModulePin> pins)
     {
         // Windows paths do not differ by case.
         var text = new StringBuilder()

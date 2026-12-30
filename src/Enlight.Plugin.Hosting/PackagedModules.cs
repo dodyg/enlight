@@ -12,7 +12,7 @@ namespace Enlight.Plugin.Hosting;
 /// <param name="Course">The committed course, for a module that may read it. Null when none is open.</param>
 /// <param name="Notify">Text that a module wants the author to see.</param>
 public sealed record PackageRuntime(
-    string Worker, SigningPolicy Policy, DeviceModules Device, Guid ProjectId,
+    string Worker, CourseModulePlan Plan, DeviceModules Device,
     Func<CourseContent?>? Course = null, Action<string, string>? Notify = null)
 {
     public WorkerLimits Limits { get; init; } = new();
@@ -100,10 +100,21 @@ public static class PackagedModules
             _ => throw new NotSupportedException($"This build does not run a {declared.Kind} from a package."),
         };
 
-        private string? Refusal() =>
-            Unapproved(runtime.Device, runtime.ProjectId, package) is [_, ..] missing
-                ? $"Approve {string.Join(", ", missing)} for {Manifest.Name} first."
-                : null;
+        private string? Refusal() => Refusal(runtime.Device.Rules);
+
+        private string? Refusal(DeviceRules rules)
+        {
+            var plan = runtime.Plan;
+            if (plan.Mode == OpenMode.Restricted || plan.TrustKey is null || !rules.Trusted.Contains(plan.TrustKey))
+                return CourseModulePlan.Untrusted;
+            if (rules.Denied.Contains(Manifest.Id) || !plan.Resolution.Order.Any(m => m.Package == package))
+                return $"{Manifest.Name} is unavailable on this device.";
+            if (!package.Signed && (plan.ReleaseBuild || !rules.DeveloperMode))
+                return "Unsigned modules require developer mode in a development build.";
+            var missing = Manifest.Permissions.Where(p => !rules.Grants.Contains(
+                new(plan.ProjectId, package.Digest, p))).ToArray();
+            return missing.Length > 0 ? $"Approve {string.Join(", ", missing)} for {Manifest.Name} first." : null;
+        }
 
         private Finding NotApproved(string reason) => new(
             FindingSeverity.Error, "module-not-approved", null, reason, "Review what the module asks for, then approve or remove it.");
@@ -133,30 +144,38 @@ public static class PackagedModules
 
         private string Run(string kind, string id, string argument, CourseContent? course)
         {
-            if (Refusal() is { } reason)
+            var rules = runtime.Device.Rules;
+            if (Refusal(rules) is { } reason)
             {
                 throw new InvalidOperationException(reason);
             }
 
             // Verified again from the bytes that are run.
-            var code = PluginPackages.ReadText(package, Manifest.Entry.Editor!, runtime.Policy);
-            var used = false;
+            var policy = new SigningPolicy(rules.Publishers, rules.DeveloperMode, runtime.Plan.ReleaseBuild);
+            var code = PluginPackages.ReadText(package, Manifest.Entry.Editor!, policy);
+            void CheckAccess()
+            {
+                var current = runtime.Device.Rules;
+                if (Refusal(current) is { } refusal) throw new BrokerDeniedException(refusal);
+                if (package.Signed && rules.Publishers.Any(key =>
+                    key.Publisher == Manifest.Publisher && !current.Publishers.Contains(key)))
+                    throw new BrokerDeniedException("Publisher trust changed during execution.");
+            }
+
             var notes = 0;
             var result = ModuleWorker.Run(
                 runtime.Worker, code, Manifest.Entry.Editor!, kind, id, argument,
                 (method, arguments) =>
                 {
+                    CheckAccess();
                     switch (method)
                     {
                         case "course.outline":
-                            // Checked against what is approved now, not when the run began.
-                            if (!Manifest.Permissions.Contains(ReadCourse) ||
-                                !runtime.Device.Approved(runtime.ProjectId, package.Digest, ReadCourse))
+                            if (!Manifest.Permissions.Contains(ReadCourse))
                             {
                                 throw new BrokerDeniedException($"The module has no {ReadCourse} permission.");
                             }
 
-                            used = true;
                             return course is null ? "[]" : Outline(course);
                         case "ui.notify" when ++notes <= MostNotes:
                             runtime.Notify?.Invoke(Manifest.Id, Text(arguments));
@@ -166,10 +185,8 @@ public static class PackagedModules
                     }
                 },
                 runtime.Limits, lifetime);
-            // What was read under an approval that is gone is not used.
-            return !used || runtime.Device.Approved(runtime.ProjectId, package.Digest, ReadCourse)
-                ? result
-                : throw new InvalidOperationException("Access was revoked, so the result was discarded.");
+            CheckAccess();
+            return result;
         }
 
         private static string Text(string arguments)

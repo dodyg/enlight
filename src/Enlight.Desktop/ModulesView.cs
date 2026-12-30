@@ -61,6 +61,8 @@ internal sealed partial class Workspace
     {
         var rows = new List<Blob>();
         if (launcher.Message.Length > 0) rows.Add(new Banner(launcher.Message, Tone.Info));
+        if (launcher.Modules.SafeMode)
+            rows.Add(new Banner("Safe mode pauses optional modules. Turn it off on the Courses screen before reopening.", Tone.Info));
         if (asked is { } pending)
         {
             rows.Add(new Banner(pending.Text, Tone.Warning));

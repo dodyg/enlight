@@ -154,6 +154,36 @@ public sealed class PluginTests
     }
 
     [Test]
+    public async Task A_mismatched_event_or_activity_contract_rejects_the_entire_module()
+    {
+        const string id = "dev.enlight.events";
+        var manifest = Manifest(id, Declare(ContributionKind.Command, id + ".run"),
+            new(ContributionKind.Listener, id + ".listen", "Listen", On: CourseEvents.CourseOpened),
+            new(ContributionKind.Activity, id, "Check", Activity: new(1, ["ack"], 10)));
+        var activity = new ActivityContribution(id, 1, ["ack"], 10, _ => []);
+        foreach (var (on, registered) in new[]
+        {
+            (CourseEvents.CourseSaved, activity),
+            (CourseEvents.CourseOpened, activity with { SchemaVersion = 2 }),
+            (CourseEvents.CourseOpened, activity with { MaxStateCharacters = 11 }),
+            (CourseEvents.CourseOpened, activity with { Triggers = ["other"] }),
+        })
+        {
+            var sample = new Sample(context =>
+            {
+                context.Add(Command(id + ".run"));
+                context.Add(new ListenerContribution(id + ".listen", on, _ => { }));
+                context.Add(registered);
+            });
+            await using var host = new PluginHost([Bundle(manifest, sample)], safeMode: false);
+            await Assert.That(await host.ActivateAsync(id)).IsFalse();
+            await Assert.That(host.Failures.Single().Category).IsEqualTo("contribution");
+            await Assert.That(host.Commands).IsEmpty();
+            await Assert.That(sample.Deactivated).IsEqualTo(1);
+        }
+    }
+
+    [Test]
     public async Task Collisions_and_API_ranges_are_refused_before_any_code_runs()
     {
         // The second ID lies inside the namespace of the first, the only way to share a name.

@@ -59,7 +59,7 @@ src/Larik.Storage/Open.cs | dae479df322ff078ae189e6205808cf1f9b0915f | C04 · St
 src/Larik.Storage/StorageFiles.cs | 9f9fb863b6e9ba5f05b7cec6de1044503726d714 | C05 · Inventory records, SHA-256 and verified staging
 src/Larik.Desktop/Binder.cs | fed9885e3b69a8874b40eb4dccddd18c25de464b | F04 · Adapted accessible title input and submit handling in Workspace.cs
 src/Larik.Desktop/Recents.cs | 3f8b1f86fd92efbb2e6e17ca8d8f63c6ee1d2e9a | C06 · Recents.cs without namespace, short place and clear list
-src/Larik.Desktop/Launcher.cs | c5dbc69263a432361fa86cc576ed2c0560f4ba0d | C06 · Launcher.cs, course lifecycle without modules, rename, backups or view
+src/Larik.Desktop/Launcher.cs | c5dbc69263a432361fa86cc576ed2c0560f4ba0d | C06 · Launcher.cs, course lifecycle without rename, backups or view. H02 · Workspace.Start and ModuleDesk adapt the session safe mode toggle for optional modules
 src/Larik.Desktop/Desk.cs | f33884ec816c72ab85c235e037d0c96887d0482f | C06 · IPicker in Picker.cs. Desk.cs takes only the testable-window-actions pattern
 src/Larik.Desktop/WorkspaceWindow.cs | e70bb631932da86c780fb67c40e6d325276cb4f0 | C06 · WindowPicker in Picker.cs
 src/Larik.Desktop/GooDispatcher.cs | 743e18357fc21f70c0bbf937f0482971ff9c130e | C06 · Post only, in Picker.cs

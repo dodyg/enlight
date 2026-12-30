@@ -11,6 +11,29 @@ namespace Enlight.Tests.H02;
 
 public sealed class PackageTests
 {
+    [Test]
+    public async Task Desktop_safe_mode_pauses_optional_tools_without_changing_the_course()
+    {
+        using var folder = new Folder();
+        var source = folder["course"];
+        using (Project.Create(source, Templates.Blank("Workshop"))) { }
+        using var desk = Desk.OpenReadOnly(source, "Inspect");
+        var modules = new ModuleDesk(folder.Path, releaseBuild: true) { SafeMode = true };
+        using var tools = modules.Tools;
+        modules.Refresh(desk);
+        await Assert.That(tools.Commands).IsEmpty();
+        await Assert.That(tools.Editions).IsEmpty();
+        await Assert.That(modules.Rows(desk).All(row => row.State.Contains("safe mode"))).IsTrue();
+        await Assert.That(modules.NewCoursePins()).IsEmpty();
+        modules.SetBlocked(desk, DesktopModules.Media, true);
+        modules.SafeMode = false;
+        modules.Refresh(desk);
+        await Assert.That(tools.Active(DesktopModules.Media)).IsFalse();
+        await Assert.That(tools.Active(DesktopModules.Templates)).IsTrue();
+        await Assert.That(tools.Editions.Length).IsEqualTo(2);
+        await Assert.That(desk.Pins).IsEmpty();
+    }
+
     private sealed class Folder : IDisposable
     {
         public string Path { get; } = Directory.CreateTempSubdirectory("enlight-h02-").FullName;

@@ -17,6 +17,11 @@ public enum OpenMode
 /// <summary>What opening one course would do. Making it runs no module code.</summary>
 public sealed record CourseModulePlan(OpenMode Mode, Resolution Resolution, RejectedPackage[] Rejected)
 {
+    // Only a resolved course carries authority to run packages. A synthetic desktop plan has none.
+    internal string? TrustKey { get; init; }
+    internal Guid ProjectId { get; init; }
+    internal bool ReleaseBuild { get; init; } = true;
+
     public const string Untrusted = "This course is not trusted on this device, so none of its modules run.";
 
     /// <summary>Why a module does not run for this course, or null when it can.</summary>
@@ -49,10 +54,14 @@ public static class CourseModules
         ];
         var resolution = ModuleResolver.Resolve(
             pins, available, rejected, rules.Denied.ToHashSet(StringComparer.Ordinal), safeMode);
-        var mode = !device.IsTrusted(folder, projectId, pins) ? OpenMode.Restricted
+        var trustKey = DeviceModules.Course(folder, projectId, pins);
+        var mode = !rules.Trusted.Contains(trustKey) ? OpenMode.Restricted
             : safeMode ? OpenMode.Safe
             : OpenMode.Trusted;
-        return new(mode, resolution, rejected);
+        return new(mode, resolution, rejected)
+        {
+            TrustKey = trustKey, ProjectId = projectId, ReleaseBuild = releaseBuild,
+        };
     }
 
     /// <summary>

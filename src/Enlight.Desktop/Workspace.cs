@@ -164,7 +164,13 @@ internal sealed partial class Workspace : Cell
                     { Leading = Draw(Icon.Folder) },
                 new ActionButton("Import archive", () => Run(launcher.ImportAsync), ButtonVariant.Outline)
                     { Leading = Draw(Icon.Fetch) }),
-            Hint("Open an .enlight folder or restore a ZIP archive into a new folder."));
+            Hint("Open an .enlight folder or restore a ZIP archive into a new folder."),
+            new Checkbox(launcher.Modules.SafeMode, on =>
+            {
+                launcher.Modules.SafeMode = on;
+                Rebuild();
+            }, "Safe mode for this session"),
+            Hint("If a course fails to open, try again with optional modules paused. Course settings stay unchanged."));
         var body = new List<Blob>();
         if (launcher.Message.Length > 0) body.Add(new Banner(launcher.Message, Tone.Info));
         body.Add(Pair(new Column(create, open) { Gap = 20 }, Panel(recent)));

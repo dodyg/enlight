@@ -66,14 +66,14 @@ internal sealed class DesktopModules : IDisposable
     public ModulePin[] Effective(ModulePin[] pins) =>
         [.. pins, .. defaults.Where(defaultPin => !pins.Any(p => p.ModuleId == defaultPin.ModuleId))];
 
-    public void Refresh(ModulePin[] pins, IReadOnlyList<string> denied)
+    public void Refresh(ModulePin[] pins, IReadOnlyList<string> denied, bool safeMode = false)
     {
         Dispose();
         var available = Registry.Select(p => new AvailableModule(p.Manifest)).ToArray();
         var resolution = ModuleResolver.Resolve(Effective(pins).Where(p => Owns(p.ModuleId)), available,
-            denied: denied.ToHashSet(StringComparer.Ordinal));
+            denied: denied.ToHashSet(StringComparer.Ordinal), safeMode: safeMode);
         // Only the statically compiled, synchronous factories above can run here.
-        host = CourseModules.StartAsync(new(OpenMode.Trusted, resolution, []), Registry).GetAwaiter().GetResult();
+        host = CourseModules.StartAsync(new(safeMode ? OpenMode.Safe : OpenMode.Trusted, resolution, []), Registry).GetAwaiter().GetResult();
         Editions = [.. host.Of<PublisherContribution>().Select(p =>
             new Edition(p.Contribution, Version, p.Declaration.Title, Publishers.Single(x => x.Id == p.ModuleId).Suffix))];
     }

@@ -386,7 +386,7 @@ public sealed class ModuleManagerTests : IDisposable
             var plan = CourseModules.Plan(root, id, pins, registry, module.Package is null ? At("none") : store.Folder,
                 device, releaseBuild: true);
             await using var host = await CourseModules.StartAsync(
-                plan, registry, PackagedModules.Over(new(worker, policy, device, id, () => course)));
+                plan, registry, PackagedModules.Over(new(worker, plan, device, () => course)));
             device.Approve(id, package.Digest, "course.read");
             var findings = await PublishCheck.RunAsync(plan, host, course);
             await Assert.That(host.Failures).IsEmpty();

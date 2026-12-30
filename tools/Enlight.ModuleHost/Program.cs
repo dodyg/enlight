@@ -100,7 +100,7 @@ static async Task<int> Test(string source, string worker)
         device.Trust(root, project, pins);
         var plan = CourseModules.Plan(root, project, pins, [], store.Folder, device, releaseBuild: false);
         await using var host = await CourseModules.StartAsync(plan, [], PackagedModules.Over(new(
-            Path.GetFullPath(worker), policy, device, project, () => course,
+            Path.GetFullPath(worker), plan, device, () => course,
             (_, text) => Console.WriteLine($"Notice: {text}"))));
 
         var findings = await PublishCheck.RunAsync(plan, host, course);

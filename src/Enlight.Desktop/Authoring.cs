@@ -301,6 +301,7 @@ internal sealed partial class Workspace
                 new ActionButton("Use last save", ReturnToLastSave, ButtonVariant.Outline)));
         }
         if (launcher.Message.Length > 0) column.Add(new Banner(launcher.Message, Tone.Info));
+        if (launcher.Modules.SafeMode) column.Add(new Banner("Safe mode · Optional modules paused", Tone.Info));
         column.Add(new Row(Draw(Icon.Outline), Heading("Course outline", 15), Space(),
             new Tooltip("Commands (Ctrl+K)", new IconButton(Draw(Icon.Plus, Blue), "Open commands", () => Palette(true))))
             { AlignItems = AlignItems.Center, Gap = 8, FlexShrink = 0 });

@@ -446,12 +446,25 @@ public sealed class PluginHost : IAsyncDisposable
     /// <summary>Why what was registered is not what was declared, or null.</summary>
     private static string? Mismatch(PluginManifest manifest, IReadOnlyList<Contribution> added)
     {
-        var missing = manifest.Contributes.Select(d => (d.Kind, d.Id)).ToHashSet();
+        var missing = manifest.Contributes.ToDictionary(d => (d.Kind, d.Id));
         foreach (var contribution in added)
         {
-            if (!missing.Remove((contribution.Kind, contribution.Id)))
+            if (!missing.Remove((contribution.Kind, contribution.Id), out var declared))
             {
                 return "It registered a contribution twice or one that its manifest does not declare.";
+            }
+
+            if (contribution is ListenerContribution listener && listener.Event != declared.On)
+            {
+                return $"The event for {listener.Id} differs from its declaration.";
+            }
+
+            if (contribution is ActivityContribution activity && declared.Activity is { } contract &&
+                (activity.SchemaVersion != contract.SchemaVersion ||
+                 activity.MaxStateCharacters != contract.MaxStateCharacters ||
+                 !contract.Triggers.ToHashSet(StringComparer.Ordinal).SetEquals(activity.Triggers)))
+            {
+                return $"The activity contract for {activity.Id} differs from its declaration.";
             }
         }
 

@@ -20,6 +20,7 @@ internal sealed record ModuleRow(
 internal sealed class ModuleDesk(
     string preferences, bool releaseBuild, IReadOnlyList<BundledPlugin>? bundled = null)
 {
+    public bool SafeMode { get; set; }
     public DesktopModules Tools { get; } = new();
     private IReadOnlyList<BundledPlugin> Registry => bundled ?? Tools.Registry;
     public bool BuiltIn(string id) => bundled is null && Tools.Owns(id);
@@ -38,7 +39,7 @@ internal sealed class ModuleDesk(
 
     public void Refresh(Desk desk)
     {
-        if (bundled is null) Tools.Refresh(desk.Pins, Device.Rules.Denied);
+        if (bundled is null) Tools.Refresh(desk.Pins, Device.Rules.Denied, SafeMode);
     }
 
     public void SetBlocked(Desk? desk, string id, bool blocked)
@@ -93,6 +94,7 @@ internal sealed class ModuleDesk(
                         : pin is null ? "Not used by this course"
                         : !pin.Enabled ? $"Off in this course ({pin.Version} kept)"
                         : denied.Contains(id) ? "Blocked on this device"
+                        : BuiltIn(id) && SafeMode ? $"Paused in safe mode, {pin.Version}"
                         : BuiltIn(id) ? Tools.Active(id) ? $"On, {pin.Version}" : $"Unavailable, {pin.Version}"
                         : plan!.Unavailable(id) is { } why ? $"{pin.Version} not running: {why}"
                         : $"On, {pin.Version}";
@@ -116,7 +118,7 @@ internal sealed class ModuleDesk(
     }
 
     private CourseModulePlan Plan(Desk desk) => CourseModules.Plan(
-        desk.Folder, desk.Course.Header.Id, CoursePins(desk), bundled ?? [], Store.Folder, Device, releaseBuild);
+        desk.Folder, desk.Course.Header.Id, CoursePins(desk), bundled ?? [], Store.Folder, Device, releaseBuild, SafeMode);
 
     /// <summary>
     /// What the course's modules say of it before it is published. Their code runs only for a course that is
@@ -125,7 +127,7 @@ internal sealed class ModuleDesk(
     public async Task<IReadOnlyList<Finding>> CheckAsync(Desk desk, CourseContent course, string? worker = null)
     {
         var plan = Plan(desk);
-        var runtime = new PackageRuntime(worker ?? Worker, Policy, Device, course.Header.Id, () => course);
+        var runtime = new PackageRuntime(worker ?? Worker, plan, Device, () => course);
         var host = await CourseModules.StartAsync(
             plan, bundled ?? [], OperatingSystem.IsWindows() ? PackagedModules.Over(runtime) : null).ConfigureAwait(false);
         await using (host.ConfigureAwait(false))

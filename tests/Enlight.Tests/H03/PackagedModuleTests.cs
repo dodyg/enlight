@@ -47,6 +47,7 @@ public sealed class PackagedModuleTests
         private readonly string root = Directory.CreateTempSubdirectory("enlight-h03-").FullName;
 
         public Guid Project { get; } = Guid.NewGuid();
+        public Action<string>? OnNotice { get; set; }
         public List<string> Notes { get; } = [];
         public DeviceModules Device { get; }
         public CourseContent Course { get; }
@@ -102,6 +103,8 @@ public sealed class PackagedModuleTests
             Device.Trust(root, Project, [Pin]);
         }
 
+        public void Distrust() => Device.Distrust(root, Project, [Pin]);
+
         public CourseModulePlan Plan(bool release = true) =>
             CourseModules.Plan(root, Project, [Pin], [], Store, Device, release);
 
@@ -109,8 +112,8 @@ public sealed class PackagedModuleTests
             new(Device.Rules.Publishers, Device.Rules.DeveloperMode, release);
 
         public Task<PluginHost> Start(CourseModulePlan plan, string? worker = null) => CourseModules.StartAsync(
-            plan, [], PackagedModules.Over(new(worker ?? Worker, Policy(), Device, Project, () => Course,
-                (_, text) => { lock (Notes) Notes.Add(text); })));
+            plan, [], PackagedModules.Over(new(worker ?? Worker, plan, Device, () => Course,
+                (_, text) => { lock (Notes) Notes.Add(text); OnNotice?.Invoke(text); })));
 
         public void Dispose()
         {
@@ -187,6 +190,49 @@ public sealed class PackagedModuleTests
         await Assert.That(refused.Active).IsEmpty();
         await Assert.That(Codes(await PublishCheck.RunAsync(greedy, refused, fixture.Course)))
             .Contains("module-check-unavailable");
+    }
+
+    [Test]
+    public async Task Open_proxies_observe_device_and_course_revocations_before_running_code()
+    {
+        using var fixture = new Fixture();
+        fixture.Install(permissions: PackagedModules.ReadCourse);
+        fixture.Device.Approve(fixture.Project, fixture.Pin.Sha256, PackagedModules.ReadCourse);
+        await using var host = await fixture.Start(fixture.Plan());
+        const string command = Id + ".count";
+        fixture.Device.Deny(Id);
+        await Assert.That(await host.InvokeAsync(command)).IsNotNull();
+        fixture.Device.Allow(Id);
+        var key = fixture.Device.Rules.Publishers.Single();
+        fixture.Device.RemovePublisher(key);
+        await Assert.That(await host.InvokeAsync(command)).IsNotNull();
+        await Assert.That(fixture.Notes).IsEmpty();
+        fixture.Device.TrustPublisher(key);
+        await Assert.That(await host.InvokeAsync(command)).IsNull();
+        fixture.Notes.Clear();
+        fixture.Distrust();
+        await Assert.That(await host.InvokeAsync(command)).IsEqualTo(CourseModulePlan.Untrusted);
+        await Assert.That(fixture.Notes).IsEmpty();
+    }
+
+    [Test]
+    public async Task Revoking_access_during_a_worker_call_blocks_further_requests_and_results()
+    {
+        using var fixture = new Fixture();
+        fixture.Install(permissions: PackagedModules.ReadCourse);
+        fixture.Device.Approve(fixture.Project, fixture.Pin.Sha256, PackagedModules.ReadCourse);
+        await using var host = await fixture.Start(fixture.Plan());
+        fixture.OnNotice = _ => fixture.Device.Deny(Id);
+        await Assert.That(await host.InvokeAsync(Id + ".count")).IsEqualTo("The command failed.");
+        await Assert.That(fixture.Notes).IsEquivalentTo(["loaded"]);
+
+        fixture.Device.Allow(Id);
+        fixture.OnNotice = text =>
+        {
+            if (text.StartsWith("pages ", StringComparison.Ordinal)) fixture.Distrust();
+        };
+        await Assert.That(await host.InvokeAsync(Id + ".count")).IsEqualTo("The command failed.");
+        await Assert.That(fixture.Notes).Contains("pages 2");
     }
 
     [Test]

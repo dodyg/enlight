@@ -48,6 +48,8 @@ For course packages, resolution uses only what the project pins and enables, inc
 | Safe | Trusted, safe mode asked for. | Optional modules stay off. |
 | Trusted | Trusted. | The resolved ones, dependencies first. |
 
+On **Courses**, select **Safe mode for this session** before creating, opening or importing a course. All five built-in tools pause, including both publishers. Required packages still need trust and permission. To restore optional tools, close the course, clear the checkbox and reopen, or restart Enlight. Safe mode itself writes no pins, defaults or trust decisions.
+
 Device rules (denied modules, publisher keys, developer mode, trusted courses) are kept in one device-local file. Trust is bound to the course folder, its ID and its enabled package pins.
 
 ## Running package code
@@ -65,7 +67,7 @@ A package can contribute these. A module that declares any other kind is not act
 
 A finding is `{severity, code, nodeId, message, repair}`. Publish checks run every validator and check every activity, opened or not. A module that is locked but cannot run them is an error.
 
-The host answers two requests. `enlight.ui.notify(text)` needs no permission. `enlight.course.outline()` needs `course.read`, declared in the manifest and approved for the project and package digest. Approval is checked at each request, and a result made with an approval that was revoked meanwhile is discarded. A module that asks for any other permission is not activated.
+The host answers two requests. `enlight.ui.notify(text)` needs no permission. `enlight.course.outline()` needs `course.read`, declared in the manifest and approved for the project and package digest. The worker uses the course and lock approved during resolution. The broker checks course trust, device blocks, publisher trust and grants before execution, at each request and before accepting a result. Revocation blocks subsequent requests and discards pending results. A module that asks for any other permission is not activated.
 
 ### Worker protocol, version 1
 
