@@ -26,5 +26,9 @@ export function themeFrom(json: string): Theme | null {
     const logo = asked['logo'] as { url?: unknown; alt?: unknown } | undefined;
     if (logo && typeof logo.url === 'string' && /^assets\/[0-9a-f]{64}\.(png|jpg|webp)$/.test(logo.url))
         made.logo = { url: logo.url, alt: typeof logo.alt === 'string' ? logo.alt : '' };
+    const cover = asked['cover'] as { url?: unknown; alt?: unknown } | undefined;
+    if (cover && typeof cover.url === 'string' && /^assets\/[0-9a-f]{64}\.(png|jpg|webp)$/.test(cover.url))
+        made.cover = { url: cover.url, alt: typeof cover.alt === 'string' ? cover.alt : '' };
+    if (typeof asked['certificate'] === 'string') made.certificate = asked['certificate'].slice(0, 300);
     return made;
 }

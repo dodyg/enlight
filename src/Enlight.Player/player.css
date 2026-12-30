@@ -157,3 +157,12 @@
 .enl-player .enl-map img { display: block; max-width: 100%; }
 .enl-player .enl-map .enl-spot[aria-pressed="true"] { outline: 3px solid var(--enl-text); }
 .enl-player .enl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.enl-player .enl-cover { display: block; max-width: 100%; max-height: 18rem; object-fit: cover; }
+.enl-player .enl-certificate { border: 3px double var(--enl-accent); padding: 1.5rem; margin-block: 1.5rem; text-align: center; }
+.enl-player .enl-certificate-name { font-size: 1.75rem; min-height: 1.2em; }
+@media print {
+    .enl-player:has(.enl-certificate:not([hidden])) .enl-header, .enl-player:has(.enl-certificate:not([hidden])) .enl-menu,
+    .enl-player:has(.enl-certificate:not([hidden])) .enl-main > :not(.enl-certificate) { display: none !important; }
+    .enl-player .enl-certificate .enl-no-print { display: none; }
+}

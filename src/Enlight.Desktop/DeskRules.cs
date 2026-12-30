@@ -250,6 +250,9 @@ internal sealed partial class Desk
             return Edited.Refused("Write a colour as # and six hexadecimal digits, such as #1f4fbf.");
         if (theme.Logo is { } logo && FindAsset(logo)?.MediaType.StartsWith("image/", StringComparison.Ordinal) != true)
             return Edited.Refused("The logo is an image from the library.");
+        if (theme.Cover is { } cover && FindAsset(cover)?.MediaType.StartsWith("image/", StringComparison.Ordinal) != true)
+            return Edited.Refused("The cover is an image from the library.");
+        if (theme.CertificateNote.Length > 300) return Edited.Refused("The certificate note is at most 300 characters.");
         try
         {
             project!.SetTheme(theme);

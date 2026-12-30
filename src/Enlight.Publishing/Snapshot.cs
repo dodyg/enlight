@@ -71,6 +71,7 @@ public static class Snapshot
 
             var used = delivered.Assets.Select(a => a.Id).ToHashSet();
             if (theme.Logo is { } logo) used.Add(logo);
+            if (theme.Cover is { } cover) used.Add(cover);
             foreach (var asset in course.Assets.Where(a => used.Contains(a.Id)))
             {
                 var (path, content) = Read(source.ProjectFolder, asset);

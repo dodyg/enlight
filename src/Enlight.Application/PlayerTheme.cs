@@ -26,6 +26,10 @@ public static class PlayerTheme
         if (course.Assets.FirstOrDefault(a => a.Id == theme.Logo) is { } logo)
             values["logo"] = new JsonObject
                 { ["url"] = $"assets/{Path.GetFileName(logo.RelativePath)}", ["alt"] = theme.LogoAlt };
+        if (course.Assets.FirstOrDefault(a => a.Id == theme.Cover) is { } cover)
+            values["cover"] = new JsonObject
+                { ["url"] = $"assets/{Path.GetFileName(cover.RelativePath)}", ["alt"] = theme.CoverAlt };
+        if (theme.Certificate) values["certificate"] = theme.CertificateNote;
         return values.ToJsonString();
     }
 }

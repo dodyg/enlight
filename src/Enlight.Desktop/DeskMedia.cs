@@ -211,6 +211,8 @@ internal sealed partial class Desk
         var uses = Enlight.Assets.Library.Uses(course, asset);
         var logo = Theme.Logo == asset;
         if (logo && !unlink) return Edited.Refused("It is the course logo. Replace it, or unlink it.");
+        var cover = Theme.Cover == asset;
+        if (cover && !unlink) return Edited.Refused("It is the course cover. Replace it, or unlink it.");
         if (uses.Length > 0 && !unlink)
             return Edited.Refused($"It is shown on {string.Join(", ", LessonsShowing(asset).Select(p => p.Title))}. "
                 + "Replace it, or unlink it.");
@@ -228,6 +230,7 @@ internal sealed partial class Desk
         ];
         var removed = Apply(asset, changes);
         if (logo && removed.Problem is null) SetTheme(Theme with { Logo = null, LogoAlt = "" });
+        if (cover && removed.Problem is null) SetTheme(Theme with { Cover = null, CoverAlt = "" });
         return removed;
     }
 

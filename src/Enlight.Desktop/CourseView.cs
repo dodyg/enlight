@@ -239,6 +239,9 @@ internal sealed partial class Workspace
                 ButtonVariant.Ghost)));
         foreach (var weak in CourseRules.Contrast(desk.Theme)) column.Add(new Banner(weak, Tone.Warning));
 
+        CoverRows(column, desk);
+        BrandRows(column, desk);
+        column.Add(Heading("Logo", 14));
         var logo = look.Logo is { } id ? desk.FindAsset(id) : null;
         column.Add(new Text(logo is null ? "No logo." : "A logo is set.") { FontSize = 13 });
         var actions = new List<Blob>

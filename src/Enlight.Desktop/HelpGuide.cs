@@ -212,6 +212,14 @@ internal sealed class HelpGuide
                 ("Grade", "Mark it as graded to count it in the score. A survey is never scored.")
             ], "Typed answers count only when they match your list, ignoring capitals and spare spaces unless you add case: exact. Nothing is marked by a person.",
             "true false short numeric blanks categorize matching ordering survey likert image question"),
+        new("brand-kits", "Build lessons", "Brand kits, covers and certificates",
+            "Reuse a look across courses, add a cover and offer a printable certificate.",
+            [
+                ("Look", "In Course settings pick a look from the gallery, or set your own and Save this look as a kit."),
+                ("Cover", "Choose a cover picture and say what it shows."),
+                ("Certificate", "Turn on the printable certificate. It appears when the learner completes, and passes if the course is graded.")
+            ], "Kits are kept on this device. A certificate is made by the learner's browser and verifies nothing.",
+            "brand kit theme palette cover certificate print"),
         new("flashcards", "Build lessons", "Flashcards",
             "Cards to turn over, mark as known and go through again.",
             [

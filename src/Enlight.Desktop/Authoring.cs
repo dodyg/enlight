@@ -888,7 +888,7 @@ internal sealed partial class Workspace
             case DesktopModules.Media:
             case DesktopModules.Templates:
             case DesktopModules.SaveTemplate: ShowLibrary(true); break;
-            case DesktopModules.Appearance: ShowCourseSettings(true); break;
+            case DesktopModules.Appearance or DesktopModules.Brands or DesktopModules.Certificates: ShowCourseSettings(true); break;
             case DesktopModules.Hotspots: InsertHotspotImage(); break;
             case DesktopModules.Images:
                 if (shown is { } current && current.Find(selected) is { } chosen && current.Picture(chosen) is not null)

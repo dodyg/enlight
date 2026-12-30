@@ -1,5 +1,7 @@
 {
   "tests": [
+    "Enlight.Tests.DESIGN01.BrandTests.A_look_is_saved_and_given_to_a_course",
+    "Enlight.Tests.DESIGN01.CertificateTests.A_certificate_appears_only_after_completion",
     "Enlight.Tests.ASMT02.PlayerTests.Every_type_is_answered_graded_and_resumed_from_the_saved_text",
     "Enlight.Tests.ASMT02.SourceTests.Each_type_reads_its_example_and_refuses_what_is_wrong",
     "Enlight.Tests.ASMT02.SourceTests.What_the_learner_receives_does_not_show_the_order_of_the_key",

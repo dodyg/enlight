@@ -112,7 +112,11 @@ internal sealed class CourseTemplateStore(string folder)
                 Draws = graded.Draws?.Select(d => d with { Questions = [.. d.Questions.Select(q => ids[q])] }).ToArray(),
                 Tags = graded.Tags?.Select(t => t with { Question = ids[t.Question] }).ToArray(),
             } : null);
-        var theme = template.Theme with { Logo = template.Theme.Logo is { } logo ? assets[logo] : null };
+        var theme = template.Theme with
+        {
+            Logo = template.Theme.Logo is { } logo ? assets[logo] : null,
+            Cover = template.Theme.Cover is { } cover ? assets[cover] : null,
+        };
         Project.Create(target, copy, template.Modules, FolderOf(template), theme).Dispose();
     }
 }

@@ -19,6 +19,7 @@ internal sealed class Launcher(string preferences, IPicker picker, ITimers timer
     public Desk? Desk { get; private set; }
 
     public TemplateStore Templates { get; } = new(Path.Combine(preferences, "templates"));
+    public BrandKitStore Brands { get; } = new(Path.Combine(preferences, "brand-kits"));
     public CourseTemplateStore CourseTemplates { get; } = new(Path.Combine(preferences, "course-templates"));
 
     public ReleaseDesk Publishing => new(Path.Combine(preferences, "publishing"), time, Modules.Tools.Editions);

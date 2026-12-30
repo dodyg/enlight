@@ -50,7 +50,15 @@ public sealed record CourseContent(Course Header, CourseNode[] Nodes, Asset[] As
 /// revision. A null colour keeps the preset's.
 /// </summary>
 public sealed record CourseTheme(string Preset = "light", string? Accent = null, string? Background = null,
-    string? Text = null, string Font = "system", string Spacing = "normal", Guid? Logo = null, string LogoAlt = "", bool HideProgress = false);
+    string? Text = null, string Font = "system", string Spacing = "normal", Guid? Logo = null, string LogoAlt = "", bool HideProgress = false)
+{
+    /// <summary>A picture shown above the first lesson.</summary>
+    public Guid? Cover { get; init; }
+    public string CoverAlt { get; init; } = "";
+    /// <summary>Offers a printable completion record. It is made on the learner's device and verifies nothing.</summary>
+    public bool Certificate { get; init; }
+    public string CertificateNote { get; init; } = "";
+}
 
 public sealed record ModulePin(string ModuleId, string Version, string Sha256, bool Enabled);
 public sealed record ExtensionValue(string ModuleId, Guid OwnerId, string Key, int SchemaVersion, byte[] Data);

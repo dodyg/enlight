@@ -12,6 +12,10 @@ export type Theme = {
     font?: string; spacing?: string; logo?: { url: string; alt: string };
     /** False leaves the progress bar and its count out of the header. */
     progress?: boolean;
+    /** A picture above the first lesson. */
+    cover?: { url: string; alt: string };
+    /** Offers a printable completion record, with this note on it. */
+    certificate?: string;
 };
 
 export const themes = {
@@ -123,8 +127,33 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
         toggleMenu.focus();
     });
 
+    const cover = element('img', { class: 'enl-cover', alt: '' });
+    let note: string | undefined;
+    const learner = element('input', { type: 'text', maxlength: '80', 'aria-label': 'Your name', autocomplete: 'name' });
+    const named = element('p', { class: 'enl-certificate-name' });
+    const noted = element('p', {});
+    const earned = element('p', {});
+    learner.addEventListener('input', () => { named.textContent = learner.value; });
+    const certificate = element('section', { class: 'enl-certificate', hidden: true },
+        element('h3', {}, 'Certificate of completion'), element('label', { class: 'enl-no-print' }, 'Your name ', learner),
+        named, element('p', { dir: 'auto' }, course.source.title), earned, noted,
+        element('p', { class: 'enl-hint' }, 'Made on this device. It is not a verified record of your learning system.'),
+        button('Print certificate', () => print(), { class: 'enl-no-print enl-print' }));
+    function certify() {
+        certificate.hidden = note === undefined || session.pending
+            || session.completion !== 'completed' || session.success === 'failed';
+        noted.textContent = note ?? '';
+        earned.textContent = `Completed ${new Date().toLocaleDateString()}`
+            + (session.bestPercent === null ? '' : ` with a score of ${Math.floor(session.bestPercent)}%`);
+    }
+
     function setTheme(theme: Theme) {
-        const { logo: brand, progress, ...values } = theme;
+        const { logo: brand, progress, cover: picture, certificate: offered, ...values } = theme;
+        note = offered;
+        if (picture) Object.assign(cover, { src: picture.url, alt: picture.alt });
+        cover.toggleAttribute('data-set', !!picture);
+        cover.hidden = !picture || session.bookmark !== null && session.bookmark.pageId !== course.pages[0]!.id;
+        certify();
         progressBox.hidden = progress === false;
         for (const [name, value] of Object.entries(values))
             shell.style.setProperty(`--enl-${name.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`, value);
@@ -231,7 +260,8 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             updates.push(() => { move.disabled = !session.unlocked(target.id); });
             pager.append(move);
         }
-        main.replaceChildren(element('h2', { tabindex: '-1', dir: 'auto', 'data-part': page.id }, page.title), gate(page, content), pager);
+        cover.hidden = !cover.hasAttribute('data-set') || page !== course.pages[0];
+        main.replaceChildren(cover, element('h2', { tabindex: '-1', dir: 'auto', 'data-part': page.id }, page.title), gate(page, content), certificate, pager);
         refresh();
     }
 
@@ -722,6 +752,7 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             again = false;
             updates.forEach(update => update());
             menuUpdates.forEach(update => update());
+            certify();
             const { done, total } = session.progress();
             bar.max = total || 1;
             bar.value = done;

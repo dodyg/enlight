@@ -106,7 +106,7 @@ internal sealed partial class Workspace
         ("Content", [DesktopModules.Media, DesktopModules.Images, DesktopModules.Timing, DesktopModules.Hotspots, DesktopModules.InteractiveVideo,
             DesktopModules.Tabs, DesktopModules.Flashcards, DesktopModules.Questions, DesktopModules.References, DesktopModules.Banks]),
         ("Writing and reuse", [DesktopModules.Markdown, DesktopModules.Search, DesktopModules.Exchange,
-            DesktopModules.Templates, DesktopModules.CourseTemplates, DesktopModules.Appearance]),
+            DesktopModules.Templates, DesktopModules.CourseTemplates, DesktopModules.Appearance, DesktopModules.Brands, DesktopModules.Certificates]),
         ("Checking and history", [DesktopModules.Health, DesktopModules.Review, DesktopModules.Statistics,
             DesktopModules.Inspection, DesktopModules.History]),
         ("Publishing", []),
