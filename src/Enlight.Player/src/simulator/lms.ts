@@ -84,7 +84,7 @@ export function simulate(edition: Simulated) {
             return answer(calls.commit, '0');
         },
         [calls.get]: (name: string) => {
-            const value = pending[name] ?? lms.record[name];
+            const value = pending[name] ?? lms.record[name] ?? (name === 'cmi.interactions._count' ? '0' : undefined);
             const code = !running ? codes.getEarly : lms.failRead && name === 'cmi.suspend_data' ? codes.readFailed : edition.writeOnly.includes(name) ? codes.writeOnly
                 : value !== undefined ? '0' : edition.writable[name] ? codes.unset : codes.unknown;
             error = code;
@@ -94,7 +94,11 @@ export function simulate(edition: Simulated) {
         [calls.set]: (name: string, value: string) => {
             const call = `${calls.set} ${name}=${logged(name, value)}`;
             if (!running) return answer(call, codes.setEarly);
-            const rule = edition.writable[name];
+            // A list element is checked by its pattern, and counted.
+            const listed = /^cmi\.interactions\.(\d+)\./.exec(name);
+            const rule = edition.writable[name.replace(/\.\d+\./, '.n.')];
+            if (listed && rule !== undefined) pending['cmi.interactions._count'] = String(Math.max(
+                Number(pending['cmi.interactions._count'] ?? lms.record['cmi.interactions._count'] ?? 0), Number(listed[1]) + 1));
             if (!rule) return answer(call, name in lms.record ? codes.readOnly : codes.unknown);
             if (!rule(value)) return answer(call, codes.badValue);
             pending[name] = value;

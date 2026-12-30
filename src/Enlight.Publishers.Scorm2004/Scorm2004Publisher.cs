@@ -27,7 +27,7 @@ public static class Scorm2004Publisher
 
     public static PublisherContribution Create() =>
         new(Id, "SCORM 2004 4th Edition", 1,
-            new(Completion: true, Success: true, Score: true, Resume: true, QuestionReports: false),
+            new(Completion: true, Success: true, Score: true, Resume: true, QuestionReports: true),
             new(SuspendCharacters), (snapshot, _) => Validate(snapshot),
             (job, cancellation) =>
             {

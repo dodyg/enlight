@@ -104,11 +104,11 @@ internal sealed partial class Workspace
     private static readonly (string Group, string[] Ids)[] Groups =
     [
         ("Content", [DesktopModules.Media, DesktopModules.Images, DesktopModules.Timing, DesktopModules.Hotspots, DesktopModules.InteractiveVideo,
-            DesktopModules.Tabs, DesktopModules.Flashcards, DesktopModules.Timeline, DesktopModules.Process, DesktopModules.Glossary, DesktopModules.Scenario, DesktopModules.LearnerTools, DesktopModules.Questions, DesktopModules.References, DesktopModules.Banks, DesktopModules.Assessment]),
+            DesktopModules.Tabs, DesktopModules.Flashcards, DesktopModules.Timeline, DesktopModules.Process, DesktopModules.Glossary, DesktopModules.Scenario, DesktopModules.LearnerTools, DesktopModules.Reports, DesktopModules.Questions, DesktopModules.References, DesktopModules.Banks, DesktopModules.Assessment]),
         ("Writing and reuse", [DesktopModules.Markdown, DesktopModules.Search, DesktopModules.Exchange, DesktopModules.Handout,
             DesktopModules.Templates, DesktopModules.CourseTemplates, DesktopModules.Appearance, DesktopModules.Brands, DesktopModules.Certificates]),
         ("Checking and history", [DesktopModules.Health, DesktopModules.Review, DesktopModules.Statistics,
-            DesktopModules.Compare, DesktopModules.Consistency, DesktopModules.Map, DesktopModules.Writing,
+            DesktopModules.Compare, DesktopModules.Consistency, DesktopModules.Map, DesktopModules.Comments, DesktopModules.Translation, DesktopModules.Writing,
             DesktopModules.Inspection, DesktopModules.History]),
         ("Publishing", []),
     ];

@@ -20,7 +20,17 @@ export type Edition = {
     values(state: SessionState): [string, string][];
     /** What is written as a session ends. `final` when the attempt is not to be resumed. */
     ending(final: boolean, milliseconds: number): [string, string][];
+    /** One graded answer as this edition writes it, at this place in its list of interactions. */
+    interaction(at: number, answer: Interaction): [string, string][];
 };
+
+export type Interaction = {
+    id: string; type: 'choice' | 'fill-in' | 'numeric' | 'matching' | 'sequencing'; correct: boolean;
+    /** The answer: letters for choices, pairs for a match, or what was typed. */
+    parts: string[]; pairs: [string, string][];
+};
+
+const letter = (at: number) => at < 0 ? '0' : String.fromCharCode(97 + Math.min(25, at));
 
 const builtIn = new Set(['text', 'formatted', 'quiz', 'multiple-response', 'accordion', 'tabs', 'flashcards', 'image', 'audio', 'video', 'hotspots', 'interactive-video']
     .map(name => `org.enlight.${name}`));
@@ -61,6 +71,7 @@ export function deliver(edition: Edition) {
     let readOnly = false;
     let dirty = false;
     let failed = false;
+    let reporting = false;
     const began = Date.now();
 
     // Operation, code and the LMS's explanation. Never a value, so no answer or learner detail is kept (S06).
@@ -149,7 +160,29 @@ export function deliver(edition: Edition) {
     }
 
     // S04: at once after a page change, a submission or a change of outcome; the rest at the next checkpoint.
+    // Beside the score, which stands on its own where this is refused.
+    function report(event: LearnerEvent) {
+        if (!reporting || readOnly || !open || event.type !== 'answersSubmitted') return;
+        let at = Number(api![edition.get]!('cmi.interactions._count')) || 0;
+        for (const answer of event.answers) {
+            const module = player?.session.course.activity(answer.activityId)?.module;
+            if (module?.kind !== 'question') continue;
+            const typed = module.form === 'text' || module.form === 'number' || module.form === 'blanks';
+            const made: Interaction = {
+                id: answer.activityId, correct: answer.correct,
+                type: module.form === 'number' ? 'numeric' : typed ? 'fill-in'
+                    : module.form === 'assign' ? 'matching' : module.form === 'order' ? 'sequencing' : 'choice',
+                parts: typed ? [String.fromCodePoint(...answer.selected).replaceAll('\n', ' | ').slice(0, 250)]
+                    : module.form === 'assign' ? [] : answer.selected.map(letter),
+                pairs: module.form === 'assign' ? answer.selected.map((to, i) => [letter(i), letter(to)]) : [],
+            };
+            for (const [name, value] of edition.interaction(at, made)) write(name, value);
+            at++;
+        }
+    }
+
     function happened(event: LearnerEvent) {
+        report(event);
         const now = event.type === 'locationChanged' && event.bookmark.nodeId === null
             || ['answersSubmitted', 'completionChanged', 'successChanged'].includes(event.type);
         // The state that goes with the event follows it.
@@ -165,8 +198,10 @@ export function deliver(edition: Edition) {
     let components: Components = new Map();
 
     function show(saved: SessionState | null, theme: string) {
+        const look = themeFrom(theme) ?? undefined;
+        reporting = look?.reports === true;
         player = createPlayer(root, {
-            course, state: saved, theme: themeFrom(theme) ?? undefined, onEvent: happened, onState: changed, components,
+            course, state: saved, theme: look, onEvent: happened, onState: changed, components,
         });
         bar.hidden = false;
         leave.disabled = false;

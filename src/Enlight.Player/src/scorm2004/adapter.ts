@@ -27,6 +27,12 @@ deliver({
         }
         return values;
     },
+    interaction: (at, answer) => [
+        [`cmi.interactions.${at}.id`, answer.id], [`cmi.interactions.${at}.type`, answer.type],
+        [`cmi.interactions.${at}.learner_response`, answer.pairs.length
+            ? answer.pairs.map(([from, to]) => `${from}[.]${to}`).join('[,]') : answer.parts.join('[,]')],
+        [`cmi.interactions.${at}.result`, answer.correct ? 'correct' : 'incorrect'],
+    ],
     ending: (final, milliseconds) => [
         ['cmi.session_time', duration(milliseconds)], ['cmi.exit', final ? 'normal' : 'suspend'],
     ],

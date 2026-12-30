@@ -75,6 +75,8 @@ public sealed record CourseTheme(string Preset = "light", string? Accent = null,
     public string CertificateNote { get; init; } = "";
     /// <summary>Search, bookmarks and personal notes in the published course, kept in the learner's browser.</summary>
     public bool LearnerTools { get; init; }
+    /// <summary>Each graded answer is reported to a learning system that takes it, beside the score.</summary>
+    public bool ReportQuestions { get; init; }
 }
 
 public sealed record ModulePin(string ModuleId, string Version, string Sha256, bool Enabled);

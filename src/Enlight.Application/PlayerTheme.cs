@@ -31,6 +31,7 @@ public static class PlayerTheme
                 { ["url"] = $"assets/{Path.GetFileName(cover.RelativePath)}", ["alt"] = theme.CoverAlt };
         if (theme.Certificate) values["certificate"] = theme.CertificateNote;
         if (theme.LearnerTools) values["tools"] = true;
+        if (theme.ReportQuestions) values["reports"] = true;
         return values.ToJsonString();
     }
 }

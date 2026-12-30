@@ -31,5 +31,6 @@ export function themeFrom(json: string): Theme | null {
         made.cover = { url: cover.url, alt: typeof cover.alt === 'string' ? cover.alt : '' };
     if (typeof asked['certificate'] === 'string') made.certificate = asked['certificate'].slice(0, 300);
     made.tools = asked['tools'] === true;
+    made.reports = asked['reports'] === true;
     return made;
 }

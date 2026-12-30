@@ -1,5 +1,9 @@
 {
   "tests": [
+    "Enlight.Tests.Y06.ReportingTests.The_later_edition_takes_the_reports_too",
+    "Enlight.Tests.Y06.ExchangeTests.Translated_texts_come_back_and_stale_ones_do_not",
+    "Enlight.Tests.Y06.ExchangeTests.A_review_merges_once_and_keeps_comments_on_removed_parts",
+    "Enlight.Tests.Y06.ReportingTests.Submitted_answers_are_reported_beside_the_score",
     "Enlight.Tests.I12.BranchingTests.A_scenario_that_cannot_end_or_leads_nowhere_is_refused",
     "Enlight.Tests.I12.BranchingTests.A_learner_reaches_an_ending_resumes_and_uses_the_tools",
     "Enlight.Tests.I12.BranchingTests.Objectives_and_gaps_are_read_for_the_map",

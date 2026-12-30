@@ -20,6 +20,8 @@ export type Theme = {
     certificate?: string;
     /** Search, bookmarks and notes, kept in this browser. */
     tools?: boolean;
+    /** Each graded answer is reported beside the score. */
+    reports?: boolean;
 };
 
 export const themes = {
@@ -155,7 +157,7 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
     }
 
     function setTheme(theme: Theme) {
-        const { logo: brand, progress, cover: picture, certificate: offered, tools, ...values } = theme;
+        const { logo: brand, progress, cover: picture, certificate: offered, tools, reports: _, ...values } = theme;
         kit.button.hidden = !tools;
         if (!tools) kit.panel.hidden = true;
         note = offered;

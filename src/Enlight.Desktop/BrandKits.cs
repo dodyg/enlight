@@ -75,6 +75,7 @@ internal sealed partial class Desk
         {
             Cover = Theme.Cover, CoverAlt = Theme.CoverAlt,
             Certificate = Theme.Certificate, CertificateNote = Theme.CertificateNote, LearnerTools = Theme.LearnerTools,
+            ReportQuestions = Theme.ReportQuestions,
             Logo = Theme.Logo, LogoAlt = Theme.LogoAlt,
         };
         if (logoPath is not null)
@@ -130,6 +131,13 @@ internal sealed partial class Workspace
         if (Tools.Active(DesktopModules.LearnerTools))
             column.Add(new Checkbox(look.LearnerTools, value => SetLook(look with { LearnerTools = value }),
                 "Offer search, bookmarks and notes"));
+        if (Tools.Active(DesktopModules.Reports))
+        {
+            column.Add(new Checkbox(look.ReportQuestions, value => SetLook(look with { ReportQuestions = value }),
+                "Report each graded answer to the learning system"));
+            if (look.ReportQuestions)
+                column.Add(Hint("SCORM 1.2 and 2004 receive the question's ID, type, response and result. Not sent: wording, time taken and points. HTML5 sends nothing."));
+        }
         column.Add(Heading("Cover", 14));
         column.Add(Hint(look.Cover is null ? "No cover picture." : "A cover is shown above the first lesson."));
         var actions = new List<Blob>

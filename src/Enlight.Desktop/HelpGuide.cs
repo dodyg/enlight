@@ -214,6 +214,20 @@ internal sealed class HelpGuide
                 ("Check", "Video, audio and interactive activities are described in place. Read the pages before handing them out.")
             ], "A learner handout holds no answer keys. Scripts that need complex shaping, such as Arabic, may not print correctly.",
             "pdf print handout instructor export"),
+        new("translation", "Build lessons", "Translate a course",
+            "Send the texts to a translator as XLIFF and bring them back.",
+            [
+                ("Copy", "Save as a new course, so that the translation has an identity of its own."),
+                ("Export", "Run Translate the course, choose the language and export."),
+                ("Import", "Import the returned file. Out-of-date texts and lost placeholders are named and left alone.")
+            ], "Media files are not translated. Check typed answers and scenarios after importing.", "translate xliff language localise"),
+        new("review-comments", "Build lessons", "Offline review",
+            "Comment on parts, approve a revision and exchange the file.",
+            [
+                ("Comment", "Select a part, run Review comments and write what should change."),
+                ("Exchange", "Export the file and send it. Importing the same file twice adds nothing."),
+                ("Close", "Resolve each comment. One on a removed part can be moved to another.")
+            ], "Comments and names are never published.", "review comments approval feedback reviewer"),
         new("inspection", "Build lessons", "Inspect a package",
             "Read a built ZIP back before uploading it.",
             [

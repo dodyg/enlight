@@ -28,6 +28,12 @@ deliver({
             ['cmi.core.score.raw', String(Math.floor(s.bestPercent * 100) / 100)]);
         return values;
     },
+    interaction: (at, answer) => [
+        [`cmi.interactions.${at}.id`, answer.id], [`cmi.interactions.${at}.type`, answer.type],
+        [`cmi.interactions.${at}.student_response`, answer.pairs.length
+            ? answer.pairs.map(([from, to]) => `${from}.${to}`).join(',') : answer.parts.join(',')],
+        [`cmi.interactions.${at}.result`, answer.correct ? 'correct' : 'wrong'],
+    ],
     ending: (final, milliseconds) => [
         ['cmi.core.session_time', duration(milliseconds)], ['cmi.core.exit', final ? '' : 'suspend'],
     ],

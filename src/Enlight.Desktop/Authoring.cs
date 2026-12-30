@@ -942,7 +942,9 @@ internal sealed partial class Workspace
                 break;
             case DesktopModules.Scenario: Act(d => d.InsertScenario(selected)); break;
             case DesktopModules.Map: ShowCourseMap(); break;
-            case DesktopModules.LearnerTools: ShowCourseSettings(true); break;
+            case DesktopModules.LearnerTools or DesktopModules.Reports: ShowCourseSettings(true); break;
+            case DesktopModules.Translation: ShowTranslation(); break;
+            case DesktopModules.Comments: ShowExchangeReview(); break;
             case DesktopModules.Timeline:
                 Act(d => d.InsertParts(selected, LearnerContract.TimelineModule, "Timeline", new("2025 | First event", ""), new("2026 | Second event", "")));
                 break;
@@ -1020,6 +1022,7 @@ internal sealed partial class Workspace
             if (desk.ReadOnly && id is not (DesktopModules.Media or DesktopModules.Templates or DesktopModules.Search or DesktopModules.Health
                 or DesktopModules.Review or DesktopModules.Statistics
                     or DesktopModules.Compare or DesktopModules.Consistency or DesktopModules.Map
+                    or DesktopModules.Comments or DesktopModules.Translation
                     or DesktopModules.Handout + ".learner" or DesktopModules.Handout + ".instructor" or DesktopModules.Writing
                     or DesktopModules.CourseTemplates or DesktopModules.History or DesktopModules.Banks
                     or DesktopModules.Exchange + ".export")) continue;

@@ -37,7 +37,7 @@ public static class Scorm12Publisher
     ];
 
     public static PublisherContribution Create() =>
-        new(Id, "SCORM 1.2", 1, new(Completion: true, Success: true, Score: true, Resume: true, QuestionReports: false),
+        new(Id, "SCORM 1.2", 1, new(Completion: true, Success: true, Score: true, Resume: true, QuestionReports: true),
             new(SuspendCharacters), (snapshot, _) => Validate(snapshot),
             (job, cancellation) =>
             {

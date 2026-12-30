@@ -37,6 +37,9 @@ internal sealed class DesktopModules : IDisposable
     public const string Scenario = "org.enlight.editor.scenario";
     public const string Map = "org.enlight.editor.map";
     public const string LearnerTools = "org.enlight.editor.learner-tools";
+    public const string Translation = "org.enlight.editor.translation";
+    public const string Comments = "org.enlight.editor.comments";
+    public const string Reports = "org.enlight.editor.reports";
     public const string Images = "org.enlight.editor.images";
     public const string Inspection = "org.enlight.editor.inspection";
     public const string Statistics = "org.enlight.editor.statistics";
@@ -97,6 +100,9 @@ internal sealed class DesktopModules : IDisposable
             Tool(Scenario, "Branching scenarios", (Scenario, "Insert a scenario")),
             Tool(Map, "Course map", (Map, "Course map")),
             Tool(LearnerTools, "Learner tools", (LearnerTools, "Learner tools setting")),
+            Tool(Translation, "Translation", (Translation, "Translate the course")),
+            Tool(Comments, "Offline review", (Comments, "Review comments")),
+            Tool(Reports, "Question reporting", (Reports, "Question reporting setting")),
             Tool(Images, "Image editor", (Images, "Edit the selected image")),
             Tool(Inspection, "Package inspection", (Inspection, "Inspect a package")),
             Tool(Statistics, "Course statistics", (Statistics, "Course statistics")),
