@@ -78,6 +78,14 @@ The player checks a course before it starts and refuses it whole when a module i
 - Feedback text is shown as plain text after "Correct." or "Not correct.".
 - A `paired` block is two columns in reading order, and one column in a narrow container.
 
+## Assessment rules, scenarios and reports
+
+- `assessment.rules` may set `partial`, `shuffle`, `minutes`, `extraTime` and `weights`. A timed attempt keeps `elapsed` and `extended` in the session state, and an attempt that runs out is submitted with unanswered questions wrong.
+- A scenario keeps the step it is at as `{"at": n}` and, with trigger `completed`, completes at an ending.
+- With the theme option `reports`, the SCORM adapters write each submitted answer to `cmi.interactions`, and the xAPI and cmi5 adapters say `answered`. The score never depends on it.
+- With the theme option `tools`, bookmarks and notes are kept in the learner's browser storage and are not part of the session state.
+- A video may own an image asset, shown as its poster.
+
 ## Hotspots, references and interactive video
 
 `org.enlight.hotspots` carries `alt`, `caption` and `sections`, each with `title`, `body`, `x` and `y` (0 to 100), and one image asset. Which places are open and seen is kept as an accordion's sections are.

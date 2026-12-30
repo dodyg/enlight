@@ -58,6 +58,14 @@ The manifest is validated against the [4th Edition content packaging schemas](..
 
 Its [simulator](../src/Enlight.Player/simulator/scorm2004.html) opens as `simulator/scorm2004.html?sco=../scorm2004.html`. It keeps one attempt and does not clear it after a `normal` exit, as an LMS starting a new attempt would.
 
+## SCORM 2004 3rd Edition
+
+A publisher of its own (`org.enlight.publisher.scorm2004-3`) with the same manifest layout, naming the 3rd Edition, and a saved attempt of at most 4,000 characters. It validates against the same ADL schema copies as the 4th Edition, which are not the 3rd Edition's own.
+
+## xAPI and cmi5
+
+Two publishers in [Enlight.Publishers.Xapi](../src/Enlight.Publishers.Xapi/XapiPublishers.cs) that can be turned on apart. The xAPI package holds `tincan.xml` and takes `endpoint`, `auth`, `actor` and `registration` from its launch URL. The cmi5 package holds `cmi5.xml`, fetches its token once, reads `LMS.LaunchData` before its first statement and ends with `terminated`. Both keep the attempt as a state document and send each statement with one ID, so a retry records nothing twice. Their pages may connect to any HTTPS store, and to HTTP only on this computer. They are tested against a stand-in store in the tests, not a real learning system.
+
 ## Publishing from the application
 
 The two SCORM editions are independent [built-in modules](plugin-packages.md#built-in-desktop-modules). Only enabled editions appear in the wizard. A saved target with no available edition remains visible with instructions to enable a publisher. If both publishers are off, use **Modules** to restore one. A review containing an unavailable publisher must be checked again before building.

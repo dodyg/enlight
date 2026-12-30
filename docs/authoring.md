@@ -198,3 +198,42 @@ At 360, 768 and 1280 px, try Tab and Shift+Tab, operate controls using only the 
 ## Theme
 
 Under **Course → Appearance**, choose a light or dark theme, typeface, spacing and logo. The swatches show the applied accent, background and text colours. Enter a hex value and choose **Apply colours**. Clear a field to use its preset value. A colour pair below 4.5 to 1 contrast is flagged. The theme belongs to the project, not to the course: it makes no revision, undo leaves it, and the preview restyles without loading the player again, so the attempt goes on.
+
+## More question types
+
+Short answer, number, fill in the blanks, sorting, matching, ordering, image question, true or false and survey. Each is written as a question and lines of answers; the editor says how above the box. A survey is never scored. A question can carry a hint.
+
+## Assessment designer
+
+**Design the assessment** sets the points of each question, part credit for several-answer, matching and category questions, choices in another order each attempt, and a time limit with optional half as much again. It lists boundary scores: what passes with one question wrong, and the most that can be missed. Time counts only while the course is open and visible and is kept by the learner's browser, so it is no proctoring. There are no assessment sections; question banks serve that purpose.
+
+## Sequences, glossary and scenarios
+
+A timeline, a step-by-step process and a glossary are lists of titled parts. The first use of a glossary term in a lesson opens its meaning. A branching scenario starts each step with `#` and a name, then its text, then a `-> choice => step` line for each way on. A scenario that leads nowhere or cannot end is refused. It is not scored.
+
+## Brand kits, certificates and learner tools
+
+A brand kit keeps colours, typeface and logo on this device and applies them to any course. A course can have a cover picture and a printable completion certificate, which is not proof of identity. **Offer search, bookmarks and notes** adds learner tools that stay in the learner's browser and never reach the learning system.
+
+## Checking a course
+
+- **Compare** shows the preview at 360, 768 and 1280 px side by side.
+- **Editorial consistency** and **Writing check** (Windows spelling) list each problem with its place. Web links are only contacted when you ask.
+- **Course map** shows prerequisites, links, lesson objectives and what has no objective, question or required activity.
+- **Inspect this package**, on the publishing page, reads a built ZIP and lists what is wrong with it.
+
+## Exchange
+
+- **Translate the course** writes and reads XLIFF 1.2. A segment whose source changed, or that lost a code or address placeholder, is left alone. Media is not translated.
+- **Review comments** keeps comments and approvals beside the course; export and import the file to exchange them.
+- **Copy to the course clipboard** and **Paste** move a lesson, section, block or activity between courses. Graded marks and module trust are not copied.
+- **Import questions** reads CSV, Moodle XML and QTI 2.x item files into graded questions. Items with partial scores, pictures or unknown grading are left out and named.
+- **Export a learner handout** or **an instructor copy** writes a PDF. Only the instructor copy has answers. Text that needs complex shaping, such as Arabic, may not print correctly.
+
+## Pictures, screen and video
+
+**Edit the image** crops, rotates, resizes and saves a smaller copy, keeping the original to go back to. **Record the screen** records the main screen and pointer without sound for up to ten minutes. A selected MP4 video can be cut without encoding it again, so it starts at the last key frame before the time asked; captions and video stops move with it and one undo brings the whole video back. A frame can be the video's poster.
+
+## Modules
+
+The Modules screen filters by category, shows what a built-in module adds with its Help, and reports how long the built-in modules took to start. Turning a module off keeps what was made with it.
