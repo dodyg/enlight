@@ -250,6 +250,11 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
         }, element(heading, { dir: 'auto' }, node.title));
         const formatted = (nodes: MarkdownNode[], part: number) => drawMarkdown(nodes, {
             heading: heading === 'h3' ? 4 : 5, prefix: domId(`${id}-${part}`), courseLink,
+            image: target => {
+                const held = course.source.assets.find(a => a.id.toLowerCase() === target && node.assetIds.includes(a.id));
+                return held?.mediaType.startsWith('image/') ? url(held) : null;
+            },
+            component: componentLink,
         });
 
         switch (module.kind) {
@@ -260,7 +265,8 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
                         () => session.data(id).open === true));
                 break;
             case 'formatted':
-                box.append(...formatted(module.body, 0), ...assetImages(activity));
+                box.append(...formatted(module.body, 0),
+                    ...assetImages(activity, [...pictured(module.body), ...pictured(module.detail)]));
                 if (module.summary)
                     box.append(disclosure(activity, 0, { title: module.summary, body: formatted(module.detail, 1) },
                         () => session.data(id).open === true));
@@ -308,10 +314,25 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
     }
 
     // Files a text activity carries have no alternative text in its data, so they are shown as decoration.
-    const assetImages = (activity: Activity) => activity.node.assetIds
+    const assetImages = (activity: Activity, inText: string[] = []) => activity.node.assetIds
+        .filter(id => !inText.includes(id.toLowerCase()))
         .map(id => course.source.assets.find(a => a.id === id)!)
         .filter(a => a.mediaType.startsWith('image/'))
         .map(a => element('img', { src: url(a), alt: '' }));
+
+    // The pictures the text places itself.
+    const pictured = (nodes: MarkdownNode[]): string[] =>
+        nodes.flatMap(n => n.type === 'image' ? [n.href!] : pictured(n.children ?? []));
+
+    // An activity the text refers to: a button that goes to it, under the same locks as the menu.
+    function componentLink(target: string): Node | null {
+        const activity = course.activities.find(a => a.id.toLowerCase() === target);
+        if (!activity) return null;
+        const link = button(`Go to ${activity.node.title}`, () => go(activity.pageId, activity.id),
+            { class: 'enl-component-link' });
+        updates.push(() => { link.disabled = !session.unlocked(activity.id); });
+        return element('p', {}, link);
+    }
 
     // A link written in the text to another lesson. It follows the same locks as the menu.
     function courseLink(target: string, label: (Node | string)[]): Node | null {

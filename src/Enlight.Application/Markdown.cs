@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using Enlight.Contracts;
 using Markdig;
 using Markdig.Extensions.Alerts;
@@ -93,6 +94,10 @@ public static class EnlightMarkdown
         return found;
     }
 
+    /// <summary>Every node of one type, however deep.</summary>
+    public static IEnumerable<MarkdownNode> OfType(IEnumerable<MarkdownNode> nodes, string type) =>
+        nodes.SelectMany(n => n.Type == type ? [n] : OfType(n.Children ?? [], type));
+
     /// <summary>Every course link in the nodes, as the text after the scheme.</summary>
     public static IEnumerable<string> CourseLinks(IEnumerable<MarkdownNode> nodes) =>
         nodes.SelectMany(n => n.Type == "courseLink" ? [n.Href!] : CourseLinks(n.Children ?? []));
@@ -135,7 +140,7 @@ public static class EnlightMarkdown
                         made.Add(new("heading") { Level = heading.Level, Children = Inlines(heading.Inline, depth) });
                         break;
                     case ParagraphBlock paragraph:
-                        made.Add(new("p") { Children = Inlines(paragraph.Inline, depth) });
+                        made.Add(Reference(paragraph) ?? new("p") { Children = Inlines(paragraph.Inline, depth) });
                         break;
                     case AlertBlock alert:
                         made.Add(new("callout")
@@ -174,6 +179,21 @@ public static class EnlightMarkdown
                 }
             }
             return [.. made];
+        }
+
+        // A paragraph that is a component directive, or null. One that is meant as such and is not says so.
+        private MarkdownNode? Reference(ParagraphBlock paragraph)
+        {
+            if (paragraph.Span.End >= source.Length || paragraph.Span.Length <= 0) return null;
+            var written = source.Substring(paragraph.Span.Start, paragraph.Span.Length).Trim();
+            if (!written.StartsWith(":::component", StringComparison.Ordinal)) return null;
+            var match = Regex.Match(written,
+                @"\A:::component(?:[ \t]+type=""[\w.-]+"")?[ \t]+id=""([0-9a-fA-F-]{36})""[ \t]*\r?\n[ \t]*:::\z");
+            if (match.Success && Guid.TryParse(match.Groups[1].Value, out var id))
+                return new("componentRef") { Href = id.ToString("D") };
+            Note(paragraph, "component-directive",
+                "Write a component reference as :::component id=\"…\" with ::: on the next line, apart from other text.", true);
+            return null;
         }
 
         private IEnumerable<MarkdownNode> Item(DefinitionItem item, int depth)
@@ -287,10 +307,17 @@ public static class EnlightMarkdown
             {
                 var url = link.Url ?? "";
                 var label = Inlines(link, level + 1);
-                if (link.IsImage)
+                if (link.IsImage && url.StartsWith(MarkdownReferences.AssetScheme, StringComparison.OrdinalIgnoreCase)
+                    && Guid.TryParse(url[MarkdownReferences.AssetScheme.Length..], out var asset))
+                {
+                    var alt = VisibleText(label).Trim();
+                    if (alt.Length == 0) Note(link, "image-description", "Describe the picture between the square brackets.", true);
+                    Add(new("image") { Href = asset.ToString("D"), Text = alt });
+                }
+                else if (link.IsImage)
                 {
                     Note(link, "unsupported-image",
-                        "Images in text are not shown. Add an image component, which keeps the file with the course.");
+                        "Only pictures kept with the course are shown. Use Add picture to text, or an image component.");
                     Flush();
                     made.AddRange(label);
                 }

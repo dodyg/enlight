@@ -154,6 +154,13 @@ internal sealed class HelpGuide
                 ("Place", "Choose Place by click for a place, then click the picture. Or type how far across and down it is, from 0 to 100."),
                 ("Explain", "Give each place a name and a text, and describe the whole picture in Description. The list must say everything the picture does.")
             ], "To require every place, set Completion rules to open. If the command is missing, check Image hotspots in Modules.", "diagram label marker explore picture hotspot"),
+        new("references", "Build lessons", "Pictures and references in text",
+            "A text component can show a picture kept with the course and point to another activity of the lesson.",
+            [
+                ("Picture", "Select a text component. Choose Add picture to text, then replace the words between the square brackets with what the picture shows."),
+                ("Activity", "Choose Refer to an activity and pick one. Learners get a button that takes them to it."),
+                ("Check", "A missing picture or activity is listed under Course Health and stops publishing until it is fixed.")
+            ], "If the buttons are missing, check References in text in Modules.", "image inline asset component directive link"),
         new("templates", "Build lessons", "Reuse block templates",
             "Save an independent copy of a block or an article’s blocks on this device.",
             [

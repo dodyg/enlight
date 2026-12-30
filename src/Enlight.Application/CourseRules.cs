@@ -97,6 +97,13 @@ public static class CourseRules
                 found.Add(new(node.Id, $"“{node.Title}”, line {problem.Line}: {problem.Message}"));
             foreach (var target in EnlightMarkdown.CourseLinks(read.Nodes).Where(t => !pages.Contains(t)))
                 found.Add(new(node.Id, $"“{node.Title}” links to a lesson that is not in the course ({target})."));
+            foreach (var image in EnlightMarkdown.OfType(read.Nodes, "image"))
+                if (!course.Assets.Any(a => a.Id.ToString("D") == image.Href && node.AssetIds.Contains(a.Id)
+                        && a.MediaType.StartsWith("image/", StringComparison.Ordinal)))
+                    found.Add(new(node.Id, $"“{node.Title}” shows a picture that the course does not hold."));
+            foreach (var reference in EnlightMarkdown.OfType(read.Nodes, "componentRef"))
+                if (!course.Nodes.Any(n => n.Id.ToString("D") == reference.Href && n.Id != node.Id && n.Activity is not null))
+                    found.Add(new(node.Id, $"“{node.Title}” refers to an activity that is not in the course."));
         }
         return false;
     }

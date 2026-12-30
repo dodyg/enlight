@@ -56,6 +56,7 @@ internal sealed partial class Desk
         if (ReadOnly) return;
         var node = Find(changed.Id);
         if (node is null) return;
+        changed = Holding(node, changed);
         DraftVersion++;
         var same = node.Title == changed.Title && (node.Activity is null
             || node.Activity.Payload.AsSpan().SequenceEqual(changed.Activity!.Payload));
@@ -65,6 +66,17 @@ internal sealed partial class Desk
             saves!.Edited(new(course.Header.Id, course.Header.Revision, [new EditNode(changed)]));
             redo.Clear();
         }
+    }
+
+    // A text component holds the files its Markdown names, so that they are counted as used and travel with it.
+    private CourseNode Holding(CourseNode before, CourseNode after)
+    {
+        var (old, now) = (MarkdownReferences.Assets(before.Activity), MarkdownReferences.Assets(after.Activity));
+        if (old.Length == 0 && now.Length == 0) return after;
+        return after with
+        {
+            AssetIds = [.. before.AssetIds.Where(a => !old.Contains(a)), .. now.Where(a => FindAsset(a) is not null)],
+        };
     }
 
     /// <param name="module">The installed module of the node's activity, when this device may run it.</param>
@@ -324,7 +336,21 @@ internal sealed partial class Desk
         if (!Ready(out var problem)) return Edited.Refused(problem);
         if (Find(id) is null) return Edited.Refused("Select something to duplicate.");
         var ids = InOrder(id).Select(n => n.Id).Prepend(id).ToDictionary(n => n, _ => Guid.NewGuid());
-        return Apply(ids[id], new DuplicateNode(id, ids));
+        // Text in the copy that names something copied with it has to name the copy.
+        var renamed = new List<NodeEdit>();
+        foreach (var node in course.Nodes.Where(n => ids.ContainsKey(n.Id)))
+        {
+            var activity = MarkdownReferences.Remap(node.Activity, ids);
+            if (ReferenceEquals(activity, node.Activity)) continue;
+            renamed.Add(new EditNode(node with
+            {
+                Id = ids[node.Id], ParentId = ids.GetValueOrDefault(node.ParentId, node.ParentId),
+                ReadingOrder = node.Id == id && node.Kind == NodeKind.Component ? node.ReadingOrder + 1 : node.ReadingOrder,
+                Links = [.. node.Links.Select(l => ids.GetValueOrDefault(l, l))],
+                Prerequisites = [.. node.Prerequisites.Select(p => ids.GetValueOrDefault(p, p))], Activity = activity,
+            }));
+        }
+        return Apply(ids[id], [new DuplicateNode(id, ids), .. renamed]);
     }
 
     /// <summary>Removes the node and selects its neighbour.</summary>

@@ -1,5 +1,7 @@
 {
   "tests": [
+    "Enlight.Tests.D06.ReferenceTests.Pictures_and_activities_named_in_text_are_held_checked_and_copied",
+    "Enlight.Tests.D06.ReferenceTests.A_learner_sees_the_picture_and_goes_to_the_activity",
     "Enlight.Tests.I03.HotspotTests.An_author_places_a_mark_and_the_module_adds_the_command",
     "Enlight.Tests.I03.HotspotTests.A_learner_opens_every_place_and_resumes_where_they_were",
     "Enlight.Tests.U01.HelpTests.Every_context_opens_a_readable_topic_offline",

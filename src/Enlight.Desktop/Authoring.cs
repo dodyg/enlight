@@ -833,6 +833,7 @@ internal sealed partial class Workspace
             case DesktopModules.SaveTemplate: ShowLibrary(true); break;
             case DesktopModules.Appearance: ShowCourseSettings(true); break;
             case DesktopModules.Hotspots: InsertHotspotImage(); break;
+            case DesktopModules.References: AddPictureToText(); break;
             case DesktopModules.Image: InsertFile("an image", "png;jpg;jpeg;webp"); break;
             case DesktopModules.Audio: InsertFile("audio", "mp3;wav"); break;
             case DesktopModules.Video: InsertFile("a video", "mp4"); break;

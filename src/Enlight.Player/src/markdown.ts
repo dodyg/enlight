@@ -8,9 +8,10 @@ export type MarkdownNode = {
 
 const types = new Set(['p', 'heading', 'quote', 'callout', 'ul', 'ol', 'li', 'hr', 'code', 'table', 'row', 'th', 'td',
     'dl', 'dt', 'dd', 'footnotes', 'footnote', 'text', 'br', 'em', 'strong', 'del', 'codeSpan', 'link', 'courseLink',
-    'footnoteRef']);
+    'footnoteRef', 'image', 'componentRef']);
 const callouts = new Set(['note', 'tip', 'important', 'warning', 'caution']);
 const web = /^(https?:|mailto:)/i;
+const identity = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 /** The nodes, or null when the value is not content that this player draws. */
 export function readMarkdown(value: unknown, depth = 0): MarkdownNode[] | null {
@@ -23,7 +24,8 @@ export function readMarkdown(value: unknown, depth = 0): MarkdownNode[] | null {
             || level !== undefined && !Number.isInteger(level)
             || checked !== undefined && typeof checked !== 'boolean'
             || href !== undefined && typeof href !== 'string'
-            || type === 'link' && !web.test(String(href))) return null;
+            || type === 'link' && !web.test(String(href))
+            || (type === 'image' || type === 'componentRef') && !identity.test(String(href))) return null;
         const inner = children === undefined ? undefined : readMarkdown(children, depth + 1);
         if (inner === null) return null;
         made.push({ type, text, href, level, checked, children: inner } as MarkdownNode);
@@ -38,6 +40,10 @@ export type MarkdownOptions = {
     prefix: string;
     /** A button that goes to the lesson, or null when the course has no such lesson. */
     courseLink(target: string, label: (Node | string)[]): Node | null;
+    /** The address of a picture the course holds, or null. */
+    image(target: string): string | null;
+    /** A button that goes to the activity, or null when the course has no such activity. */
+    component(target: string): Node | null;
 };
 
 function make(tag: string, attributes: Record<string, string> = {}, ...children: (Node | string)[]): HTMLElement {
@@ -106,6 +112,12 @@ export function drawMarkdown(nodes: MarkdownNode[], options: MarkdownOptions): N
                 const label = all(children);
                 return options.courseLink(node.href ?? '', label) ?? make('span', {}, ...label);
             }
+            case 'image': {
+                const source = options.image(node.href ?? '');
+                return source === null ? document.createTextNode(node.text ?? '')
+                    : make('img', { class: 'enl-inline', src: source, alt: node.text ?? '' });
+            }
+            case 'componentRef': return options.component(node.href ?? '') ?? document.createTextNode('');
             case 'footnoteRef': {
                 const n = node.level ?? 0;
                 return make('sup', {}, jump(`${options.prefix}-note-${n}`, String(n), `Footnote ${n}`,

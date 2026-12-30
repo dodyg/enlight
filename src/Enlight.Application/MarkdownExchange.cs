@@ -259,10 +259,24 @@ public static class MarkdownExchange
             {
                 var markdown = activity.SchemaVersion == MarkdownTextData.Schema;
                 string Source(string text) => Demote(markdown ? text : MarkdownConversion.FromPlain(text), page);
-                written.Append($"\n{Source(Value("text")).Trim('\n')}\n");
+                // A picture in the text is written beside the document, and named by that path.
+                string Beside(string text)
+                {
+                    foreach (var held in course.Assets.Where(a => node.AssetIds.Contains(a.Id)
+                        && a.MediaType.StartsWith("image/", StringComparison.Ordinal)))
+                    {
+                        var address = MarkdownReferences.AssetScheme + held.Id.ToString("D");
+                        if (!text.Contains(address, StringComparison.OrdinalIgnoreCase)) continue;
+                        var path = "images/" + held.Sha256[..16] + Path.GetExtension(held.RelativePath);
+                        images[held.Id] = new(path, held);
+                        text = text.Replace(address, path, StringComparison.OrdinalIgnoreCase);
+                    }
+                    return text;
+                }
+                written.Append($"\n{Beside(Source(Value("text"))).Trim('\n')}\n");
                 if (Value("summary").Length == 0 && Value("detail").Length == 0) return;
                 notes.Add($"{page}: a disclosure is written as a heading and its text, and stays open.");
-                written.Append($"\n#### {Escape(Value("summary"))}\n\n{Source(Value("detail")).Trim('\n')}\n");
+                written.Append($"\n#### {Escape(Value("summary"))}\n\n{Beside(Source(Value("detail"))).Trim('\n')}\n");
                 return;
             }
             var asset = node.AssetIds.Select(id => course.Assets.FirstOrDefault(a => a.Id == id))

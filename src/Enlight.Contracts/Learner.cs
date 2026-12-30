@@ -74,7 +74,8 @@ public sealed record FormattedTextData(string Summary, MarkdownNode[] Body, Mark
 
 /// <summary>
 /// One part of formatted text. Blocks: p, heading, quote, callout, ul, ol, li, hr, code, table, row, th, td,
-/// dl, dt, dd, footnotes, footnote. Inline: text, br, em, strong, del, codeSpan, link, courseLink, footnoteRef.
+/// dl, dt, dd, footnotes, footnote, componentRef. Inline: text, br, em, strong, del, codeSpan, link, courseLink,
+/// footnoteRef, image.
 /// </summary>
 public sealed record MarkdownNode(string Type)
 {

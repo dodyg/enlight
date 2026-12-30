@@ -1,6 +1,7 @@
 // A course template holds what makes a new course: its structure and contents, the files they show, the theme,
 // the assessment policy and the module versions it needs. Nothing about who may do what, no history and no
 // learner data travels with it.
+using Enlight.Application;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -101,7 +102,8 @@ internal sealed class CourseTemplateStore(string folder)
             {
                 Id = ids[n.Id], ParentId = ids[n.ParentId],
                 Links = [.. n.Links.Select(l => ids[l])], Prerequisites = [.. n.Prerequisites.Select(p => ids[p])],
-                AssetIds = [.. n.AssetIds.Select(a => assets[a])], Activity = Followed(n.Activity),
+                AssetIds = [.. n.AssetIds.Select(a => assets[a])],
+                Activity = MarkdownReferences.Remap(Followed(n.Activity), ids.Concat(assets).ToDictionary()),
             })],
             [.. course.Assets.Select(a => a with { Id = assets[a.Id] })],
             course.Assessment is { } graded ? graded with

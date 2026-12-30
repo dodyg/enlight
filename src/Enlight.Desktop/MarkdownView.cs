@@ -139,6 +139,62 @@ internal sealed partial class Workspace
         if (label == "Text") FocusWhenShown(primaryBox);
     }
 
+    // What the text can name by identity: a picture kept with the course, or an activity of this lesson.
+    private Blob ReferenceBar(CourseNode node)
+    {
+        var lesson = shown!.PageOf(node.Id);
+        var others = shown.Course.Nodes.Where(n => n.Activity is not null && n.Id != node.Id
+            && shown.PageOf(n.Id) == lesson).ToArray();
+        var row = new List<Blob> { new ActionButton("Add picture to text", AddPictureToText, ButtonVariant.Outline) };
+        if (others.Length > 0)
+            row.Add(new MenuButton("Refer to an activity",
+                [.. others.Select(n => new Goo.Widgets.MenuItem($"refer-{n.Id}", n.Title,
+                    () => WriteBlock(MarkdownReferences.Directive(n.Id)), ""))],
+                null, ButtonVariant.Outline));
+        return new Row([.. row]) { Gap = 8, FlexWrap = FlexWrap.Wrap, FlexShrink = 0 };
+    }
+
+    private void AddPictureToText()
+    {
+        if (!MarkdownSelected)
+        {
+            launcher.Say("Select a text component first.");
+            return;
+        }
+        Choose("Choose a picture", "png;jpg;jpeg;webp", path => Act(desk =>
+        {
+            var stored = desk.Import(path);
+            if (stored.Node is not { } asset) return stored;
+            var name = Path.GetFileNameWithoutExtension(path).Replace('[', ' ').Replace(']', ' ');
+            WriteBlock($"![{name}]({MarkdownReferences.AssetScheme}{asset:D})");
+            return new(selected, null);
+        }));
+    }
+
+    /// <summary>Writes a paragraph of its own where the caret is, as one undo step.</summary>
+    internal void WriteBlock(string block)
+    {
+        if (shown is not { ReadOnly: false } desk || !MarkdownSelected || !Apply()) return;
+        var label = sources.ContainsKey((selected, writing)) ? writing : "Text";
+        var source = sources[(selected, label)];
+        var document = source.Controller.Document;
+        var at = source.Controller.Selection.Active.Offset;
+        var all = document.GetText();
+        // On the lines after the one the caret is in, with a blank line on each side.
+        var end = all.IndexOf('\n', Math.Clamp(at, 0, all.Length));
+        if (end < 0) end = all.Length;
+        var written = (end == 0 ? "" : "\n\n") + block + (end < all.Length ? "\n" : "");
+        document.ApplyTransaction([new TextChange(new TextRange(end, 0), written)]);
+        var caret = new TextPosition(end + written.Length, default);
+        source.Controller.Selection = new(caret, caret);
+        var text = document.GetText();
+        Type(label == "Text" ? fields with { Text = text } : fields with { Detail = text });
+        typedAt = 0;
+        desk.Flush();
+        Follow();
+        Rebuild();
+    }
+
     private static readonly (string Id, string Name, string Shortcut, FormatKind Kind, Icon Icon)[] FormatCommands =
     [
         ("heading", "Heading", "", FormatKind.Heading2, Icon.TitleText),
@@ -175,6 +231,7 @@ internal sealed partial class Workspace
         if (markdown)
         {
             if (Formatting_) column.Add(FormatBar());
+            if (Tools.Active(DesktopModules.References)) column.Add(ReferenceBar(node));
             column.Add(MarkdownArea(node, "Text", fields.Text, text => fields with { Text = text }, primaryBox, true));
             column.AddRange(Messages(node.Id, "Text", fields.Text));
             properties.Add(MarkdownArea(node, "Disclosure text", fields.Detail,

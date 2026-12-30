@@ -228,6 +228,7 @@ internal sealed partial class Desk
         var at = after is null ? blocks.Length : Array.FindIndex(blocks, n => n.Id == after.Id) + 1;
         var changes = new List<NodeEdit>();
         Guid? first = null;
+        var named = ids.Concat(assets).ToDictionary();
         foreach (var node in template.Nodes)
         {
             var block = node.Kind == NodeKind.Block;
@@ -238,6 +239,7 @@ internal sealed partial class Desk
                 Links = [.. node.Links.Select(link => ids[link])],
                 Prerequisites = [.. node.Prerequisites.Select(wanted => ids[wanted])],
                 AssetIds = [.. node.AssetIds.Select(asset => assets[asset])],
+                Activity = MarkdownReferences.Remap(node.Activity, named),
             };
             changes.Add(new InsertNode(copy, block ? at++ : node.ReadingOrder));
             first ??= copy.Id;

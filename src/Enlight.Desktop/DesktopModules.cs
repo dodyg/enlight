@@ -23,6 +23,7 @@ internal sealed class DesktopModules : IDisposable
     public const string History = "org.enlight.editor.history";
     public const string Banks = "org.enlight.editor.banks";
     public const string Hotspots = "org.enlight.editor.hotspots";
+    public const string References = "org.enlight.editor.references";
     public const string Image = Media + ".image", Audio = Media + ".audio", Video = Media + ".video";
     public const string SaveTemplate = Templates + ".save";
 
@@ -69,6 +70,7 @@ internal sealed class DesktopModules : IDisposable
             Tool(History, "Version history", (History, "Version history")),
             Tool(Banks, "Question banks", (Banks, "Question banks")),
             Tool(Hotspots, "Image hotspots", (Hotspots, "Insert image hotspots…")),
+            Tool(References, "References in text", (References, "Add picture to text…")),
             Tool(Markdown, "Markdown editing", [.. new (string, string)[]
             {
                 ("heading", "Heading"), ("bold", "Bold"), ("italic", "Italic"), ("strike", "Strikethrough"),

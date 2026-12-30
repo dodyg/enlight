@@ -43,6 +43,7 @@
 .enl-player img, .enl-player video, .enl-player audio { display: block; max-width: 100%; height: auto; }
 .enl-player audio { width: 100%; height: 2.5rem; }
 .enl-player figure { margin: 0; }
+.enl-player img.enl-inline { max-width: 100%; vertical-align: middle; }
 .enl-hotspots { position: relative; display: inline-block; max-width: 100%; }
 .enl-hotspots img { display: block; max-width: 100%; }
 .enl-player button.enl-spot {
