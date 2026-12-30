@@ -128,6 +128,36 @@ export class Session {
         });
     }
 
+    /** Where a video was left and which of its stops are passed, from what was kept. */
+    video(activityId: string): { at: number; done: number[] } {
+        const kept = this.#modules.get(activityId)?.component as { at?: unknown; done?: unknown } | undefined;
+        return {
+            at: typeof kept?.at === 'number' && kept.at >= 0 ? kept.at : 0,
+            done: Array.isArray(kept?.done) ? kept.done.filter((i): i is number => Number.isInteger(i)) : [],
+        };
+    }
+
+    /** A video has played to a moment. Kept in whole seconds, so that resume comes back there. */
+    watched(activityId: string, seconds: number) {
+        this.#interact(activityId, a => {
+            if (a.module.kind !== 'interactive') return;
+            const at = Math.min(86400, Math.max(0, Math.floor(seconds)));
+            this.#modules.set(activityId, { component: { at, done: this.video(activityId).done } });
+        });
+    }
+
+    /** A stop has been answered or read. It never stops the video again, and nothing is scored. */
+    passed(activityId: string, cue: number) {
+        this.#interact(activityId, a => {
+            if (a.module.kind !== 'interactive' || !a.module.cues[cue]) return;
+            const { at, done } = this.video(activityId);
+            const next = [...new Set([...done, cue])].sort((x, y) => x - y);
+            this.#modules.set(activityId, { component: { at, done: next } });
+            const questions = a.module.cues.flatMap((c, i) => c.kind === 'question' ? [i] : []);
+            if (a.trigger === 'completed' && questions.every(i => next.includes(i))) this.#complete(a);
+        });
+    }
+
     /** Shows or hides a disclosure. A text activity has the one section 0. */
     toggle(activityId: string, section: number) {
         this.#interact(activityId, a => {
@@ -292,7 +322,7 @@ export class Session {
             const kept = data as ModuleData;
             if (activity.module.kind === 'question') {
                 if (kept.submitted === true && this.#answers.has(activityId)) this.#modules.set(activityId, { submitted: true });
-            } else if (activity.module.kind === 'component') {
+            } else if (activity.module.kind === 'component' || activity.module.kind === 'interactive') {
                 if (kept.component) this.#modules.set(activityId, { component: kept.component });
             } else if (activity.module.kind === 'text' || activity.module.kind === 'formatted') {
                 this.#modules.set(activityId, { open: kept.open === true });

@@ -25,8 +25,17 @@ public static partial class MarkdownReferences
     /// <summary>The activity with each old identity its text names replaced by the new one.</summary>
     public static Activity? Remap(Activity? activity, IReadOnlyDictionary<Guid, Guid> ids)
     {
-        if (!Formatted(activity) || Parse(activity!) is not { } payload) return activity;
+        var video = activity?.ModuleId == LearnerContract.InteractiveVideoModule;
+        if (!video && !Formatted(activity) || Parse(activity!) is not { } payload) return activity;
         var changed = false;
+        // A video's link stops name lessons too.
+        foreach (var cue in video && payload["cues"] is JsonArray cues ? cues.OfType<JsonObject>() : [])
+            if (cue["page"] is JsonValue page && page.TryGetValue<string>(out var at) && Guid.TryParse(at, out var old)
+                && ids.TryGetValue(old, out var made) && made != old)
+            {
+                cue["page"] = made.ToString("D");
+                changed = true;
+            }
         foreach (var name in new[] { "text", "detail" })
         {
             if (payload[name] is not JsonValue value || !value.TryGetValue<string>(out var text)) continue;

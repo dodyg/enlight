@@ -23,6 +23,7 @@ public static class CourseRules
         LearnerContract.ImageModule => ["view", "acknowledge"],
         LearnerContract.AudioModule or LearnerContract.VideoModule => ["view", "acknowledge", "ended"],
         LearnerContract.QuizModule or LearnerContract.MultipleResponseModule => ["submit"],
+        LearnerContract.InteractiveVideoModule => ["view", "acknowledge", "ended", "completed"],
         _ => ["view", "acknowledge", "completed"],
     };
 
@@ -42,6 +43,7 @@ public static class CourseRules
             try
             {
                 if (IsQuestion(activity.ModuleId)) Question(node, activity, found);
+                else if (activity.ModuleId == LearnerContract.InteractiveVideoModule) Cues(course, node, activity, found);
                 else if (activity.ModuleId == LearnerContract.TextModule
                     && activity.SchemaVersion == MarkdownTextData.Schema && Formatted(course, node, activity, found))
                     continue;
@@ -106,6 +108,26 @@ public static class CourseRules
                     found.Add(new(node.Id, $"“{node.Title}” refers to an activity that is not in the course."));
         }
         return false;
+    }
+
+    private static void Cues(CourseContent course, CourseNode node, Activity activity, List<CourseFinding> found)
+    {
+        var data = JsonSerializer.Deserialize(activity.Payload, LessonData.Default.InteractiveVideoData)!;
+        if (data.Cues.Length > 30) found.Add(new(node.Id, $"“{node.Title}” has more than 30 stops."));
+        foreach (var cue in data.Cues)
+        {
+            var wrong = cue.At < 0 || string.IsNullOrWhiteSpace(cue.Title) || cue.Kind switch
+            {
+                "question" => cue.Choices.Length is < 2 or > 30 || cue.Choices.Any(string.IsNullOrWhiteSpace)
+                    || cue.Correct.Length == 0 || cue.Correct.Any(i => i < 0 || i >= cue.Choices.Length),
+                "link" => !course.Nodes.Any(n => n.Kind == NodeKind.Page && n.Id.ToString("D") == cue.Page),
+                "note" => false,
+                _ => true,
+            };
+            if (wrong) found.Add(new(node.Id, $"“{node.Title}”: the stop “{cue.Title}” is not complete."));
+        }
+        if (activity.Trigger == "completed" && !data.Cues.Any(c => c.Kind == "question"))
+            found.Add(new(node.Id, $"“{node.Title}” completes on its questions, but has none."));
     }
 
     private static void Question(CourseNode node, Activity activity, List<CourseFinding> found)

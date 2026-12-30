@@ -84,6 +84,8 @@ public static class SavedProgress
         if (modules?.TryGetValue(activity.ModuleId, out var state) == true) return Done + 9 + state;
         static int Digits(int positions) =>
             ((1L << Math.Clamp(positions, 0, MostPositions)) - 1).ToString(CultureInfo.InvariantCulture).Length;
+        // Where the video was left and the stops passed, at most {"at":86400,"done":[0, … 29]}.
+        if (activity.ModuleId == LearnerContract.InteractiveVideoModule) return Done + 9 + 100;
         if (Count(activity.Data, "choices") is > 0 and var choices) return Done + 1 + Digits(choices) + 2;
         if (Count(activity.Data, "sections") is > 0 and var sections) return Done + 4 + 2 * (1 + Digits(sections));
         var discloses = activity.ModuleId == LearnerContract.TextModule

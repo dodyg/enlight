@@ -132,7 +132,8 @@ public static class CourseSearch
             LearnerContract.TextModule => SearchKind.Text,
             LearnerContract.QuizModule or LearnerContract.MultipleResponseModule => SearchKind.Questions,
             LearnerContract.AccordionModule or LearnerContract.HotspotsModule => SearchKind.Sections,
-            LearnerContract.ImageModule or LearnerContract.AudioModule or LearnerContract.VideoModule => SearchKind.Media,
+            LearnerContract.ImageModule or LearnerContract.AudioModule or LearnerContract.VideoModule
+                or LearnerContract.InteractiveVideoModule => SearchKind.Media,
             _ => SearchKind.Modules,
         };
         if (kind != SearchKind.Everything && kind != own) yield break;

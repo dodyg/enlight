@@ -471,6 +471,7 @@ internal sealed partial class Workspace
                 LearnerContract.VideoModule => "Video",
                 LearnerContract.AccordionModule => "Accordion",
                 LearnerContract.HotspotsModule => "Image hotspots",
+                LearnerContract.InteractiveVideoModule => "Interactive video",
                 { } module => ModuleOf(node)?.Name ?? module,
                 null => node.Kind.ToString(),
             }, 21),
@@ -530,6 +531,9 @@ internal sealed partial class Workspace
                     break;
                 case LearnerContract.AccordionModule:
                     SectionFields(column, node);
+                    break;
+                case LearnerContract.InteractiveVideoModule:
+                    VideoFields(column, properties, desk, node);
                     break;
                 case LearnerContract.HotspotsModule:
                     SpotFields(column, desk, node);
@@ -655,7 +659,8 @@ internal sealed partial class Workspace
         var media = Tools.Commands.Where(c => inside(c.Declaration.Id))
             .Select(c => (c.Declaration.Id, c.Declaration.Title, c.Contribution.Execute));
         bool inside(string id) => desk.PageOf(selected) is not null
-            && id is DesktopModules.Image or DesktopModules.Audio or DesktopModules.Video or DesktopModules.Hotspots;
+            && id is DesktopModules.Image or DesktopModules.Audio or DesktopModules.Video or DesktopModules.Hotspots
+            or DesktopModules.InteractiveVideo;
         return new MenuButton("Add content",
             [.. insertions.Select(i => (i.Id, i.Label, i.Run)).Concat(media.Select(m => (m.Id, m.Title, (Action)m.Execute)))
                 .Select(i => new Goo.Widgets.MenuItem(i.Item1, i.Item2, i.Item3, ""))],
@@ -842,6 +847,7 @@ internal sealed partial class Workspace
             case DesktopModules.Hotspots: InsertHotspotImage(); break;
             case DesktopModules.References: AddPictureToText(); break;
             case DesktopModules.Timing: Narrate(); break;
+            case DesktopModules.InteractiveVideo: InsertInteractiveVideo(); break;
             case DesktopModules.Image: InsertFile("an image", "png;jpg;jpeg;webp"); break;
             case DesktopModules.Audio: InsertFile("audio", "mp3;wav"); break;
             case DesktopModules.Video: InsertFile("a video", "mp4"); break;

@@ -12,6 +12,10 @@ export type CourseAsset = LearnerCourse['assets'][number];
 export type Trigger = 'view' | 'acknowledge' | 'open' | 'ended' | 'submit' | 'completed';
 
 export type Section = { title: string; body: string };
+export type Cue = {
+    at: number; kind: 'question' | 'note' | 'link'; title: string; text: string;
+    choices: string[]; correct: number[]; page: string;
+};
 export type Module =
     | { kind: 'text'; text: string; summary: string; detail: string }
     /** Text written in Markdown, as content to draw. */
@@ -21,6 +25,8 @@ export type Module =
     | { kind: 'hotspots'; alt: string; caption: string; asset: CourseAsset; sections: (Section & { x: number; y: number })[] }
     | { kind: 'image'; alt: string; decorative: boolean; caption: string; asset: CourseAsset }
     | { kind: 'audio' | 'video'; caption: string; transcript: string; asset: CourseAsset; captions: CourseAsset | null }
+    /** A video that stops at set moments. Its questions are practice. */
+    | { kind: 'interactive'; caption: string; transcript: string; asset: CourseAsset; captions: CourseAsset | null; cues: Cue[] }
     /** Another module's activity, drawn by its own code in an isolated frame. */
     | { kind: 'component'; moduleId: string; data: Data }
     | { kind: 'question'; multiple: boolean; question: string; choices: string[]; correct: number[];
@@ -56,6 +62,7 @@ const triggers: Record<Module['kind'], readonly Trigger[]> = {
     audio: ['view', 'acknowledge', 'ended'],
     video: ['view', 'acknowledge', 'ended'],
     question: ['submit'],
+    interactive: ['view', 'acknowledge', 'ended', 'completed'],
     component: ['view', 'acknowledge', 'completed'],
 };
 
@@ -103,6 +110,26 @@ function readModule(node: CourseNode, assets: Map<string, CourseAsset>, componen
                 sections: sections.map(s => ({
                     title: string(s ?? {}, 'title'), body: string(s ?? {}, 'body'), x: at(s ?? {}, 'x'), y: at(s ?? {}, 'y'),
                 })),
+            };
+        }
+        case 'org.enlight.interactive-video': {
+            const cues = data['cues'];
+            if (!Array.isArray(cues) || cues.length > 30) refuse(`"${node.title}" has too many stops.`);
+            return {
+                kind: 'interactive', caption: string(data, 'caption'), transcript: string(data, 'transcript'),
+                asset: media('video/'), captions: owned.find(a => a.mediaType === 'text/vtt') ?? null,
+                cues: (cues as Data[]).map(c => {
+                    const { at, kind, choices, correct } = c ?? {};
+                    if (typeof at !== 'number' || at < 0 || kind !== 'question' && kind !== 'note' && kind !== 'link'
+                        || !Array.isArray(choices) || !choices.every(x => typeof x === 'string')
+                        || !Array.isArray(correct) || !correct.every(i => Number.isInteger(i) && i >= 0 && i < choices.length)
+                        || kind === 'question' && (choices.length < 2 || !correct.length))
+                        refuse(`"${node.title}" has a stop that this player cannot show.`);
+                    return {
+                        at, kind, title: string(c, 'title'), text: string(c, 'text'), choices, correct,
+                        page: string(c, 'page'),
+                    } as Cue;
+                }).sort((a, b) => a.at - b.at),
             };
         }
         case 'org.enlight.image': {

@@ -68,6 +68,17 @@ internal sealed partial class Desk
         return InsertComponent(selected, title, new(module, 1, false, "view", payload), [asset]);
     }
 
+    /// <summary>A video with no stops yet, after the selection.</summary>
+    public Edited InsertInteractiveVideo(Guid asset, Guid selected, string name)
+    {
+        if (FindAsset(asset) is not { } file || ModuleFor(file.MediaType) != LearnerContract.VideoModule)
+            return Edited.Refused("Choose a video file.");
+        var title = UsableTitle(name) ? name.Trim() : "Interactive video";
+        return InsertComponent(selected, title, new(LearnerContract.InteractiveVideoModule, 1, false, "view",
+            JsonSerializer.SerializeToUtf8Bytes(new InteractiveVideoData("", "", []),
+                LessonJson.Default.InteractiveVideoData)), [asset]);
+    }
+
     /// <summary>An image with one marked place in its middle, after the selection.</summary>
     public Edited InsertHotspots(Guid asset, Guid selected, string name)
     {
@@ -162,7 +173,8 @@ internal sealed partial class Desk
     public Edited SetCaptions(Guid component, Guid? captions)
     {
         if (!Ready(out var problem)) return Edited.Refused(problem);
-        if (Find(component) is not { Activity.ModuleId: LearnerContract.AudioModule or LearnerContract.VideoModule } node)
+        if (Find(component) is not { Activity.ModuleId: LearnerContract.AudioModule or LearnerContract.VideoModule
+                or LearnerContract.InteractiveVideoModule } node)
             return Edited.Refused("Only audio and video take captions.");
         if (captions is { } id && FindAsset(id)?.MediaType != "text/vtt")
             return Edited.Refused("Captions are a WebVTT (.vtt) file.");
@@ -176,7 +188,8 @@ internal sealed partial class Desk
     {
         if (!Ready(out var problem)) return Edited.Refused(problem);
         if (Find(component) is not { Activity.ModuleId: { } module } node
-            || FindAsset(asset) is not { } file || ModuleFor(file.MediaType) != module)
+            || FindAsset(asset) is not { } file || ModuleFor(file.MediaType)
+                != (module == LearnerContract.InteractiveVideoModule ? LearnerContract.VideoModule : module))
             return Edited.Refused("That file does not fit this component.");
         var captions = node.AssetIds.Where(a => FindAsset(a)?.MediaType == "text/vtt");
         return Apply(component, new EditNode(node with { AssetIds = [asset, .. captions] }));

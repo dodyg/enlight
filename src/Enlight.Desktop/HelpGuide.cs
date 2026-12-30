@@ -169,6 +169,13 @@ internal sealed class HelpGuide
                 ("Caption", "Choose Add a caption here, type the words and set Start here and End here. Choose Save captions."),
                 ("Edit sound", "For WAV sound, set Keep from and Keep to and choose Trim, or normalize the loudness. Captions move with a trim.")
             ], "Recording uses the default microphone. MP3 length is not read, so its caption times are not checked.", "microphone voice record trim normalize webvtt vtt scrub"),
+        new("interactive", "Build lessons", "Interactive video",
+            "A video that stops for a practice question, a note or a link to a lesson.",
+            [
+                ("Insert", "Select a block. Press Ctrl+K, choose Insert interactive video and pick an MP4 file. Add a transcript and captions."),
+                ("Add stops", "Choose Add a question, Add a note or Add a link. Type the time, a heading and, for a question, one choice a line with * before each correct one."),
+                ("Require", "Under Completion rules choose completed to require the questions, or ended to require the whole video.")
+            ], "Questions are never scored. A learner cannot seek past an unanswered one, and every stop is also listed under the video. The editor's preview plays no video.", "video question cue pause timed stop"),
         new("templates", "Build lessons", "Reuse block templates",
             "Save an independent copy of a block or an article’s blocks on this device.",
             [

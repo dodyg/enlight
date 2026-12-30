@@ -25,6 +25,7 @@ internal sealed class DesktopModules : IDisposable
     public const string Hotspots = "org.enlight.editor.hotspots";
     public const string References = "org.enlight.editor.references";
     public const string Timing = "org.enlight.editor.timing";
+    public const string InteractiveVideo = "org.enlight.editor.interactivevideo";
     public const string Image = Media + ".image", Audio = Media + ".audio", Video = Media + ".video";
     public const string SaveTemplate = Templates + ".save";
 
@@ -72,6 +73,7 @@ internal sealed class DesktopModules : IDisposable
             Tool(Banks, "Question banks", (Banks, "Question banks")),
             Tool(Hotspots, "Image hotspots", (Hotspots, "Insert image hotspots…")),
             Tool(Timing, "Audio and captions", (Timing, "Record narration, or stop recording")),
+            Tool(InteractiveVideo, "Interactive video", (InteractiveVideo, "Insert interactive video…")),
             Tool(References, "References in text", (References, "Add picture to text…")),
             Tool(Markdown, "Markdown editing", [.. new (string, string)[]
             {

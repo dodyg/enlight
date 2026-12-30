@@ -14,7 +14,8 @@ internal sealed record Fields(string Title, string Text = "", string Summary = "
     string Question = "", Answer[]? Answers = null,
     string Alt = "", bool Decorative = false, string Caption = "", string Transcript = "",
     string FeedbackCorrect = "", string FeedbackIncorrect = "", AccordionSection[]? Sections = null,
-    ModuleValue[]? Values = null, bool Unreadable = false, Hotspot[]? Spots = null);
+    ModuleValue[]? Values = null, bool Unreadable = false, Hotspot[]? Spots = null,
+    VideoCue[]? Cues = null);
 
 /// <summary>What a structural edit did: the node to select, or why nothing changed.</summary>
 internal readonly record struct Edited(Guid? Node, string? Problem)
@@ -105,6 +106,9 @@ internal sealed partial class Desk
                 case LearnerContract.AccordionModule
                     when JsonSerializer.Deserialize(node.Activity.Payload, LessonJson.Default.AccordionData) is { } accordion:
                     return fields with { Sections = accordion.Sections };
+                case LearnerContract.InteractiveVideoModule
+                    when JsonSerializer.Deserialize(node.Activity.Payload, LessonJson.Default.InteractiveVideoData) is { } video:
+                    return fields with { Caption = video.Caption, Transcript = video.Transcript, Cues = video.Cues };
                 case LearnerContract.HotspotsModule
                     when JsonSerializer.Deserialize(node.Activity.Payload, LessonJson.Default.HotspotData) is { } marked:
                     return fields with { Alt = marked.Alt, Caption = marked.Caption, Spots = marked.Sections };
@@ -159,6 +163,15 @@ internal sealed partial class Desk
                     return (null, "Give every section a heading.");
                 return (node with { Activity = node.Activity with { Payload = JsonSerializer.SerializeToUtf8Bytes(
                     new AccordionData(sections), LessonJson.Default.AccordionData) } }, null);
+            case LearnerContract.InteractiveVideoModule:
+                var cues = fields.Cues ?? [];
+                if (cues.Length > 30) return (null, "A video has up to 30 stops.");
+                if (cues.Any(c => string.IsNullOrWhiteSpace(c.Title))) return (null, "Give every stop a heading.");
+                if (cues.Any(c => c.Kind == "question" && (c.Choices.Length < 2 || c.Correct.Length == 0)))
+                    return (null, "A question needs two choices or more, with a * before each correct one.");
+                return (node with { Activity = node.Activity with { Payload = JsonSerializer.SerializeToUtf8Bytes(
+                    new InteractiveVideoData(fields.Caption, fields.Transcript, [.. cues.OrderBy(c => c.At)]),
+                    LessonJson.Default.InteractiveVideoData) } }, null);
             case LearnerContract.HotspotsModule:
                 if (string.IsNullOrWhiteSpace(fields.Alt)) return (null, "Describe the image.");
                 if (fields.Spots is not { Length: > 0 and <= 30 } spots || spots.Any(s => string.IsNullOrWhiteSpace(s.Title)))

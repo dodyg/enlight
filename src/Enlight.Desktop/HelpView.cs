@@ -20,6 +20,7 @@ internal sealed partial class Workspace
         LearnerContract.ImageModule or LearnerContract.AudioModule or LearnerContract.VideoModule => "media",
         Templates.TextModule or LearnerContract.AccordionModule => "text",
         LearnerContract.HotspotsModule => "hotspots",
+        LearnerContract.InteractiveVideoModule => "interactive",
         _ => "editor",
     } : HelpContext);
 

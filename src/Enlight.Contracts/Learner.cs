@@ -16,6 +16,7 @@ public static class LearnerContract
     public const string AudioModule = "org.enlight.audio";
     public const string VideoModule = "org.enlight.video";
     public const string HotspotsModule = "org.enlight.hotspots";
+    public const string InteractiveVideoModule = "org.enlight.interactive-video";
 
     /// <summary>The most another module's activity can save for a learner, in characters.</summary>
     public const int MostModuleState = 4096;
@@ -25,7 +26,8 @@ public static class LearnerContract
 
     /// <summary>Whether the player draws this activity itself.</summary>
     public static bool IsBuiltIn(string module) => module is TextModule or QuizModule or MultipleResponseModule
-        or AccordionModule or ImageModule or AudioModule or VideoModule or HotspotsModule;
+        or AccordionModule or ImageModule or AudioModule or VideoModule or HotspotsModule
+        or InteractiveVideoModule;
 }
 
 public sealed record LearnerCourse(int SchemaVersion, Guid CourseId, long Revision, string Title,
@@ -112,6 +114,12 @@ public sealed record HotspotData(string Alt, string Caption, Hotspot[] Sections)
 /// <param name="X">From the left edge of the image, in hundredths of its width.</param>
 /// <param name="Y">From the top edge, in hundredths of its height.</param>
 public sealed record Hotspot(string Title, string Body, double X, double Y);
+/// <summary>A video that stops at moments the author chose. Its questions are practice and are never scored.</summary>
+public sealed record InteractiveVideoData(string Caption, string Transcript, VideoCue[] Cues);
+/// <param name="At">Seconds from the start.</param>
+/// <param name="Kind">question, note or link.</param>
+/// <param name="Page">The lesson a link leads to, and empty otherwise.</param>
+public sealed record VideoCue(double At, string Kind, string Title, string Text, string[] Choices, int[] Correct, string Page);
 /// <summary>Audio and video. The file and any WebVTT captions are the node's assets.</summary>
 public sealed record MediaData(string Caption, string Transcript);
 

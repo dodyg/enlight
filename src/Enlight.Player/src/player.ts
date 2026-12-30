@@ -3,7 +3,7 @@
 import type { Components } from './components.js';
 import type { LearnerCourse, LearnerEvent, SessionState } from './contract.js';
 import { drawMarkdown, type MarkdownNode } from './markdown.js';
-import { loadCourse, type Activity, type CourseAsset, type CourseNode } from './course.js';
+import { loadCourse, type Activity, type CourseAsset, type CourseNode, type Cue } from './course.js';
 import { Session } from './session.js';
 
 export type Theme = {
@@ -300,6 +300,9 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
                     box.append(element('details', {}, element('summary', {}, 'Transcript'), ...prose(module.transcript)));
                 break;
             }
+            case 'interactive':
+                box.append(...interactive(activity));
+                break;
             case 'question':
                 question(activity, box);
                 break;
@@ -387,6 +390,96 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             ...module.caption ? [element('figcaption', { dir: 'auto' }, module.caption)] : [], list);
     }
 
+    // A video that stops at its moments. The same stops are listed under it, so none depends on playing it.
+    function interactive(activity: Activity): HTMLElement[] {
+        const { module, id, node } = activity;
+        if (module.kind !== 'interactive') throw new Error('Not a video.');
+        const video = element('video', {
+            src: url(module.asset), controls: true, preload: 'metadata', 'aria-label': node.title,
+            ended: () => session.mediaEnded(id),
+        });
+        if (module.captions)
+            video.append(element('track', { kind: 'captions', src: url(module.captions), label: 'Captions', default: true }));
+        const panel = element('div', { class: 'enl-cue', role: 'region', 'aria-label': 'Video stop', tabindex: '-1', hidden: true });
+        const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+        let open = -1, last = 0;
+
+        function show(index: number) {
+            const cue = (module as { cues: Cue[] }).cues[index]!;
+            open = index;
+            const resume = () => { panel.hidden = true; open = -1; void video.play()?.catch(() => {}); video.focus(); };
+            const parts: Node[] = [element('p', { class: 'enl-cue-title', dir: 'auto' }, cue.title),
+                ...prose(cue.text)];
+            if (cue.kind === 'question') {
+                const multiple = cue.correct.length > 1;
+                const inputs = cue.choices.map(() => element('input', {
+                    type: multiple ? 'checkbox' : 'radio', name: domId(`cue-${id}-${index}`),
+                }));
+                const feedback = element('p', { class: 'enl-feedback', role: 'status' });
+                const go_ = button('Continue', resume, { class: 'enl-continue', hidden: !session.video(id).done.includes(index) });
+                const check = button('Check answer', () => {
+                    const chosen = inputs.flatMap((input, i) => input.checked ? [i] : []);
+                    if (!chosen.length) return;
+                    const right = chosen.length === cue.correct.length && cue.correct.every(i => chosen.includes(i));
+                    feedback.textContent = right ? 'Correct.' : 'Not correct. You can try again.';
+                    session.passed(id, index);
+                    go_.hidden = false;
+                }, { class: 'enl-check' });
+                parts.push(element('fieldset', {}, element('legend', {}, multiple ? 'Choose every correct answer.' : 'Choose one answer.'),
+                    ...cue.choices.map((choice, i) => element('label', {}, inputs[i]!, element('span', { dir: 'auto' }, choice)))),
+                    feedback, check, go_);
+            } else {
+                if (cue.kind === 'link') {
+                    const target = course.pages.find(p => p.id.toLowerCase() === cue.page);
+                    if (target) parts.push(button(`Go to ${target.title}`, () => { session.passed(id, index); go(target.id); }));
+                }
+                parts.push(button('Continue', () => { session.passed(id, index); resume(); }, { class: 'enl-continue' }));
+            }
+            panel.replaceChildren(...parts);
+            panel.hidden = false;
+        }
+
+        // The first stop not yet passed holds the video: a question also when the learner seeks past it.
+        function stop(seeking: boolean) {
+            const done = session.video(id).done, now = video.currentTime;
+            const due = module.kind === 'interactive' ? module.cues.findIndex((c, i) =>
+                !done.includes(i) && c.at <= now && (c.kind === 'question' || !seeking && c.at >= last - 0.5)) : -1;
+            last = now;
+            if (due < 0) return;
+            const at = (module as { cues: Cue[] }).cues[due]!.at;
+            video.pause();
+            if (now > at + 0.5) video.currentTime = at;
+            if (open !== due) { show(due); panel.focus(); }
+        }
+        video.addEventListener('timeupdate', () => {
+            stop(video.seeking);
+            if (Math.abs(video.currentTime - session.video(id).at) >= 10) session.watched(id, video.currentTime);
+        });
+        video.addEventListener('seeked', () => stop(true));
+        video.addEventListener('pause', () => { if (video.currentTime > 0) session.watched(id, video.currentTime); });
+        video.addEventListener('play', () => { if (open >= 0 && !session.video(id).done.includes(open)) video.pause(); else panel.hidden = true; });
+        video.addEventListener('loadedmetadata', () => {
+            const { at } = session.video(id);
+            if (at > 0 && at < video.duration - 1) { last = at; video.currentTime = at; }
+        });
+
+        const list = element('ol', { class: 'enl-cues' });
+        module.cues.forEach((cue, index) => {
+            const kind = { question: 'Question', note: 'Note', link: 'Link' }[cue.kind];
+            const note = element('span', { class: 'enl-note' });
+            list.append(element('li', {}, button(`${clock(cue.at)} · ${kind}: ${cue.title}`, () => { show(index); panel.focus(); }), ' ', note));
+            updates.push(() => {
+                note.textContent = !session.video(id).done.includes(index) ? '' : cue.kind === 'question' ? '(answered)' : '(seen)';
+            });
+        });
+        return [
+            element('figure', {}, video,
+                ...module.caption ? [element('figcaption', { dir: 'auto' }, module.caption)] : []),
+            panel, ...module.cues.length ? [list] : [],
+            ...module.transcript ? [element('details', {}, element('summary', {}, 'Transcript'), ...prose(module.transcript))] : [],
+        ];
+    }
+
     // Another module's code never shares a document with the player: it has a frame without an origin, and
     // what it sends is checked here.
     const frames = new Map<Window, Activity>();
@@ -426,7 +519,7 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
         const { id, trigger, required, graded, module } = activity;
         if (module.kind === 'question' || !required) return;
         const hint = {
-            view: '', acknowledge: '', completed: '', ended: `Play the ${module.kind} to the end to complete this.`,
+            view: '', acknowledge: '', completed: module.kind === 'interactive' ? 'Answer the questions in the video to complete this.' : '', ended: `Play the ${module.kind === 'interactive' ? 'video' : module.kind} to the end to complete this.`,
             open: 'Open every section to complete this.', submit: '',
         }[trigger];
         const state = element('p', { class: 'enl-state', role: 'status' });

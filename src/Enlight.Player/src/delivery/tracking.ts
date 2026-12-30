@@ -22,7 +22,7 @@ export type Edition = {
     ending(final: boolean, milliseconds: number): [string, string][];
 };
 
-const builtIn = new Set(['text', 'formatted', 'quiz', 'multiple-response', 'accordion', 'image', 'audio', 'video', 'hotspots']
+const builtIn = new Set(['text', 'formatted', 'quiz', 'multiple-response', 'accordion', 'image', 'audio', 'video', 'hotspots', 'interactive-video']
     .map(name => `org.enlight.${name}`));
 
 type Api = { [call: string]: (...values: string[]) => string };
