@@ -28,9 +28,9 @@ export type Module =
     /** Places on an image. Also a list of sections, so that nothing depends on seeing the picture. */
     | { kind: 'hotspots'; alt: string; caption: string; asset: CourseAsset; sections: (Section & { x: number; y: number })[] }
     | { kind: 'image'; alt: string; decorative: boolean; caption: string; asset: CourseAsset }
-    | { kind: 'audio' | 'video'; caption: string; transcript: string; asset: CourseAsset; captions: CourseAsset | null }
+    | { kind: 'audio' | 'video'; caption: string; transcript: string; asset: CourseAsset; captions: CourseAsset | null; poster?: CourseAsset | null }
     /** A video that stops at set moments. Its questions are practice. */
-    | { kind: 'interactive'; caption: string; transcript: string; asset: CourseAsset; captions: CourseAsset | null; cues: Cue[] }
+    | { kind: 'interactive'; caption: string; transcript: string; asset: CourseAsset; captions: CourseAsset | null; poster: CourseAsset | null; cues: Cue[] }
     /** Another module's activity, drawn by its own code in an isolated frame. */
     | { kind: 'component'; moduleId: string; data: Data }
     /** Anything that is answered and can be graded. `form` says how. */
@@ -190,6 +190,7 @@ function readModule(node: CourseNode, assets: Map<string, CourseAsset>, componen
             return {
                 kind: 'interactive', caption: string(data, 'caption'), transcript: string(data, 'transcript'),
                 asset: media('video/'), captions: owned.find(a => a.mediaType === 'text/vtt') ?? null,
+                poster: owned.find(a => a.mediaType.startsWith('image/')) ?? null,
                 cues: (cues as Data[]).map(c => {
                     const { at, kind, choices, correct } = c ?? {};
                     if (typeof at !== 'number' || at < 0 || kind !== 'question' && kind !== 'note' && kind !== 'link'
@@ -216,6 +217,7 @@ function readModule(node: CourseNode, assets: Map<string, CourseAsset>, componen
             return {
                 kind, caption: string(data, 'caption'), transcript: string(data, 'transcript'), asset: media(`${kind}/`),
                 captions: owned.find(a => a.mediaType === 'text/vtt') ?? null,
+                poster: owned.find(a => a.mediaType.startsWith('image/')) ?? null,
             };
         }
         // One activity type per module: single choice and multiple response differ only by module ID.

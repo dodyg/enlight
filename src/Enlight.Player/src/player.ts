@@ -343,6 +343,7 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
                 });
                 if (module.captions)
                     media.append(element('track', { kind: 'captions', src: url(module.captions), label: 'Captions', default: true }));
+                if (module.kind === 'video' && module.poster) media.setAttribute('poster', url(module.poster));
                 box.append(element('figure', {}, media,
                     ...module.caption ? [element('figcaption', { dir: 'auto' }, module.caption)] : []));
                 if (module.transcript)
@@ -552,6 +553,7 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
         });
         if (module.captions)
             video.append(element('track', { kind: 'captions', src: url(module.captions), label: 'Captions', default: true }));
+        if (module.poster) video.setAttribute('poster', url(module.poster));
         const panel = element('div', { class: 'enl-cue', role: 'region', 'aria-label': 'Video stop', tabindex: '-1', hidden: true });
         const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
         let open = -1, last = 0;

@@ -110,7 +110,7 @@ internal sealed partial class Workspace
     // The built-in modules by what they are for. Publishers are told by the targets they name.
     private static readonly (string Group, string[] Ids)[] Groups =
     [
-        ("Content", [DesktopModules.Media, DesktopModules.Images, DesktopModules.Timing, DesktopModules.Hotspots, DesktopModules.InteractiveVideo,
+        ("Content", [DesktopModules.Media, DesktopModules.Images, DesktopModules.Timing, DesktopModules.Screen, DesktopModules.Hotspots, DesktopModules.InteractiveVideo,
             DesktopModules.Tabs, DesktopModules.Flashcards, DesktopModules.Timeline, DesktopModules.Process, DesktopModules.Glossary, DesktopModules.Scenario, DesktopModules.LearnerTools, DesktopModules.Reports, DesktopModules.Questions, DesktopModules.References, DesktopModules.Banks, DesktopModules.Assessment, DesktopModules.Import]),
         ("Writing and reuse", [DesktopModules.Markdown, DesktopModules.Search, DesktopModules.Exchange, DesktopModules.Handout, DesktopModules.Clipboard,
             DesktopModules.Templates, DesktopModules.CourseTemplates, DesktopModules.Appearance, DesktopModules.Brands, DesktopModules.Certificates]),
@@ -133,7 +133,7 @@ internal sealed partial class Workspace
         "brands" or "certificates" or "appearance" => "brand-kits", "timeline" or "process" => "sequences",
         "glossary" => "glossary", "scenario" => "scenarios", "map" => "course-map", "learner-tools" => "learner-tools",
         "flashcards" => "flashcards", "tabs" => "tabs", "templates" => "templates", "clipboard" => "clipboard",
-        "question-import" => "question-import", _ => null,
+        "question-import" => "question-import", "screen" => "screen-video", _ => null,
     };
 
     // One card for each group, with a row for each module: on in this course, on in new ones, blocked here.

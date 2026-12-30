@@ -948,6 +948,7 @@ internal sealed partial class Workspace
             case DesktopModules.Clipboard + ".copy": CopyToClipboard(); break;
             case DesktopModules.Clipboard + ".paste": ShowPaste(); break;
             case DesktopModules.Import: ShowQuestionImport(); break;
+            case DesktopModules.Screen: ShowScreenRecording(); break;
             case DesktopModules.Timeline:
                 Act(d => d.InsertParts(selected, LearnerContract.TimelineModule, "Timeline", new("2025 | First event", ""), new("2026 | Second event", "")));
                 break;

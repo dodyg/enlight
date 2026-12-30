@@ -192,8 +192,51 @@ internal sealed partial class Desk
                 != (module == LearnerContract.InteractiveVideoModule ? LearnerContract.VideoModule
                 : module == LearnerContract.HotspotsModule ? LearnerContract.ImageModule : module))
             return Edited.Refused("That file does not fit this component.");
-        var captions = node.AssetIds.Where(a => FindAsset(a)?.MediaType == "text/vtt");
-        return Apply(component, new EditNode(node with { AssetIds = [asset, .. captions] }));
+        // Captions and a video's poster stay.
+        var kept = node.AssetIds.Where(a => FindAsset(a)?.MediaType is { } type && (type == "text/vtt"
+            || module is LearnerContract.VideoModule or LearnerContract.InteractiveVideoModule
+                && type.StartsWith("image/", StringComparison.Ordinal)));
+        return Apply(component, new EditNode(node with { AssetIds = [asset, .. kept] }));
+    }
+
+    /// <summary>The picture a video shows before it plays. Null takes it off.</summary>
+    public Edited SetPoster(Guid component, Guid? poster)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        if (Find(component) is not { Activity.ModuleId: LearnerContract.VideoModule or LearnerContract.InteractiveVideoModule } node)
+            return Edited.Refused("Only a video takes a poster.");
+        if (poster is { } id && FindAsset(id)?.MediaType.StartsWith("image/", StringComparison.Ordinal) != true)
+            return Edited.Refused("A poster is a picture.");
+        var rest = node.AssetIds.Where(a => FindAsset(a)?.MediaType.StartsWith("image/", StringComparison.Ordinal) != true);
+        return Apply(component, new EditNode(node with { AssetIds = [.. rest, .. poster is { } added ? new[] { added } : []] }));
+    }
+
+    /// <summary>
+    /// Puts a cut video in place of the whole one, with the captions that go with it, and moves or drops the stops
+    /// of an interactive video. One undo brings the whole video back.
+    /// </summary>
+    public Edited UseTrimmed(Guid component, Guid video, Guid? captions, double start, double end)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        if (Find(component) is not { Activity: { } activity } node || FindAsset(video)?.MediaType != "video/mp4"
+            || activity.ModuleId is not (LearnerContract.VideoModule or LearnerContract.InteractiveVideoModule))
+            return Edited.Refused("Select the video again.");
+        var images = node.AssetIds.Where(a => FindAsset(a)?.MediaType.StartsWith("image/", StringComparison.Ordinal) == true);
+        if (activity.ModuleId == LearnerContract.InteractiveVideoModule
+            && JsonSerializer.Deserialize(activity.Payload, LessonJson.Default.InteractiveVideoData) is { } data)
+            activity = activity with
+            {
+                Payload = JsonSerializer.SerializeToUtf8Bytes(data with
+                {
+                    Cues = [.. data.Cues.Where(c => c.At >= start && c.At <= end)
+                        .Select(c => c with { At = Math.Round(c.At - start, 3) })],
+                }, LessonJson.Default.InteractiveVideoData),
+            };
+        return Apply(component, new EditNode(node with
+        {
+            Activity = activity,
+            AssetIds = [video, .. captions is { } added ? new[] { added } : [], .. images],
+        }));
     }
 
     /// <summary>The lessons that show the asset.</summary>

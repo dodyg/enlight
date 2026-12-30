@@ -21,6 +21,8 @@ internal sealed partial class Workspace
         public required double? Length;
         public double At, From, To;
         public bool Changed;
+        // A cut copy made and not yet used, and where it starts and ends in the whole video.
+        public (string Path, double Start, double End)? Cut;
     }
 
     private Timing? timing;
@@ -144,6 +146,7 @@ internal sealed partial class Workspace
             }, ButtonVariant.Outline));
         column.Add(Buttons("captions", [.. actions]));
 
+        if (file.MediaType == "video/mp4") VideoFields(column, desk, node, work, file);
         if (WaveSound.Read(ReadOrEmpty(Where(desk, file))) is null) return;
         column.Add(Heading("Trim and loudness", 15));
         TextField Edge(string label, double value, Action<double> set) => new(Captions.Stamp(value), text =>

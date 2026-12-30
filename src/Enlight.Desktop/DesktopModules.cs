@@ -43,6 +43,7 @@ internal sealed class DesktopModules : IDisposable
     public const string Reports = "org.enlight.editor.reports";
     public const string Clipboard = "org.enlight.editor.clipboard";
     public const string Import = "org.enlight.editor.question-import";
+    public const string Screen = "org.enlight.editor.screen";
     public const string Images = "org.enlight.editor.images";
     public const string Inspection = "org.enlight.editor.inspection";
     public const string Statistics = "org.enlight.editor.statistics";
@@ -112,6 +113,7 @@ internal sealed class DesktopModules : IDisposable
             Tool(Clipboard, "Copy between courses", (Clipboard + ".copy", "Copy to the course clipboard"),
                 (Clipboard + ".paste", "Paste from the course clipboard")),
             Tool(Import, "Question import", (Import, "Import questions")),
+            Tool(Screen, "Screen recording", (Screen, "Record the screen")),
             Tool(Images, "Image editor", (Images, "Edit the selected image")),
             Tool(Inspection, "Package inspection", (Inspection, "Inspect a package")),
             Tool(Statistics, "Course statistics", (Statistics, "Course statistics")),

@@ -1,5 +1,7 @@
 {
   "tests": [
+    "Enlight.Tests.MEDIA03.VideoTests.Frames_are_written_cut_without_encoding_and_read_back",
+    "Enlight.Tests.MEDIA03.VideoTests.A_cut_video_moves_its_stops_and_keeps_its_poster_in_one_undo",
     "Enlight.Tests.X03.RecordStoreTests.XAPI_resumes_and_says_each_thing_once",
     "Enlight.Tests.X03.RecordStoreTests.Cmi5_starts_and_ends_a_session_in_order",
     "Enlight.Tests.X03.RecordStoreTests.The_third_edition_keeps_to_its_own_limit_and_manifest",

@@ -242,6 +242,14 @@ internal sealed class HelpGuide
                 ("Read", "Check what will be added and why anything is left out."),
                 ("Add", "They become graded questions on a new lesson, with points and topics where the file has them.")
             ], "Pictures, partial scores and penalties are not imported.", "import csv moodle qti gift questions bank"),
+        new("screen-video", "Build lessons", "Screen recording and video",
+            "Record the screen, cut a video and choose its first picture.",
+            [
+                ("Record", "Run Record the screen, then Start. Everything on the main screen is recorded, so close what is private."),
+                ("Cut", "On a selected video set Keep from and Keep to, make the trimmed copy, watch it and then use it or cancel."),
+                ("Poster", "Move to a position and use that picture as the poster.")
+            ], "A recording has no sound, up to ten minutes. A cut starts at the last key frame before your time.",
+            "screen capture record video trim cut poster"),
         new("inspection", "Build lessons", "Inspect a package",
             "Read a built ZIP back before uploading it.",
             [
