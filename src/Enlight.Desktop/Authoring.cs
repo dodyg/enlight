@@ -99,7 +99,7 @@ internal sealed partial class Workspace
 
     private void Render()
     {
-        if (shown is not { } desk || desk.Pages.Length == 0 || PreviewStatus() < 0) return;
+        if (shown is not { } desk || desk.Pages.Length == 0 || preview.Status() < 0) return;
         shownRevision = desk.Course.Header.Revision;
         LearnerModule[] modules = [];
         var folder = "";
@@ -108,7 +108,7 @@ internal sealed partial class Workspace
         {
             // Their activities are noted as not shown; the rest of the course is previewed.
         }
-        ShowCourse(Path.Combine(desk.Folder, "assets", "originals"), folder,
+        preview.Show(Path.Combine(desk.Folder, "assets", "originals"), folder,
             PreviewScript.Theme(desk.Course, desk.Theme) + ";"
                 + PreviewScript.Testing(Testing || detached) + ";"
                 + PreviewScript.Show(desk.Course, desk.PageOf(selected) ?? desk.Pages[0].Id, modules,
@@ -133,7 +133,7 @@ internal sealed partial class Workspace
             (int)Math.Round(box.Width * scale), (int)Math.Round(box.Height * scale));
         if (next == pane) return;
         pane = next;
-        SetPane(next.Item1, next.Item2, next.Item3, next.Item4);
+        preview.SetPane(next.Item1, next.Item2, next.Item3, next.Item4);
     }
 
     private void Type(Fields changed)

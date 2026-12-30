@@ -19,21 +19,18 @@ internal sealed partial class Workspace : Cell
     private Goo.Key? lastEditorKey;
     private bool busy;
 
-    private Workspace(Launcher launcher)
+    private readonly IPreview preview;
+
+    internal Workspace(Launcher launcher, IPreview preview)
     {
         this.launcher = launcher;
+        this.preview = preview;
         launcher.Changed += Sync;
         launcher.Modules.Tools.Requested += RunTool;
     }
 
     [LibraryImport("Enlight.Preview", StringMarshalling = StringMarshalling.Utf16)]
     private static partial int OpenPreview(nint parent, string directory, string player, int probe);
-    [LibraryImport("Enlight.Preview")]
-    private static partial int PreviewStatus();
-    [LibraryImport("Enlight.Preview", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial void ShowCourse(string assets, string modules, string code);
-    [LibraryImport("Enlight.Preview", EntryPoint = "ShowPreview")]
-    private static partial void SetPreviewVisible(int visible);
     [LibraryImport("Enlight.Preview", StringMarshalling = StringMarshalling.Utf16)]
     private static partial int TakePick(string code, [Out] char[] id, int length);
     [LibraryImport("Enlight.Preview", StringMarshalling = StringMarshalling.Utf16)]
@@ -44,23 +41,15 @@ internal sealed partial class Workspace : Cell
     private static partial int ProbeAccessibility(nint window);
     [LibraryImport("user32.dll")]
     private static partial int SetWindowPos(nint hwnd, nint after, int x, int y, int w, int h, uint flags);
-    [LibraryImport("Enlight.Preview")]
-    private static partial int FocusPreview();
     private int previewTransfers;
     [LibraryImport("Enlight.Preview")]
     private static partial int TakeFocusReturn();
     [LibraryImport("Enlight.Preview")]
     private static partial int ProbeScale(int dpi);
     [LibraryImport("Enlight.Preview")]
-    private static partial void SetPane(int left, int top, int width, int height);
-    [LibraryImport("Enlight.Preview")]
     private static partial int ProbeKey(int key, int modifiers = 0);
     [LibraryImport("Enlight.Preview")]
     private static partial void ClosePreview();
-    [LibraryImport("Enlight.Preview")]
-    private static partial int DetachPreview(int detach);
-    [LibraryImport("Enlight.Preview")]
-    private static partial int PreviewDetached();
     [LibraryImport("Enlight.Preview")]
     private static partial int ProbeCloseDetached();
 
@@ -74,11 +63,29 @@ internal sealed partial class Workspace : Cell
             reviewOrder = false;
             Forget();
             (managing, browsing, settling, publishing, asked) = (false, false, false, false, null);
-            if (detached && shown is null) detached = DetachPreview(0) != 0;
+            if (detached && shown is null) detached = preview.Detach(false);
             ShowPreview(shown is null ? 0 : 1);
             Render();
         }
         Rebuild();
+    }
+
+    /// <summary>What has to be looked at between key presses. The window calls it on a timer.</summary>
+    internal void Tick(double scale)
+    {
+        Resize();
+        FollowDetached();
+        Settle();
+        GiveFocus();
+        Place(scale);
+        if (pendingPreviewFocus && canvas.IsMounted && PreviewVisible)
+        {
+            pendingPreviewFocus = false;
+            EnterPreview();
+        }
+        // The recovery timer writes on its own, so the status can change without a key press.
+        if (shown is { } desk && desk.Status != shownStatus) Rebuild();
+        Follow();
     }
 
     private void Save()
@@ -134,7 +141,7 @@ internal sealed partial class Workspace : Cell
             pendingPreviewFocus = true;
             return;
         }
-        lastFocusResult = FocusPreview();
+        lastFocusResult = preview.Focus();
         if (lastFocusResult >= 0) previewTransfers++;
     }
 
@@ -211,7 +218,7 @@ internal sealed partial class Workspace : Cell
         var picker = new WindowPicker();
         using var launcher = new Launcher(scratch is null ? local : Path.Combine(scratch, "device"), picker,
             new Timers(TimeProvider.System, new GooDispatcher()), TimeProvider.System);
-        var root = new Workspace(launcher);
+        var root = new Workspace(launcher, new NativePreview());
         var layoutFile = Path.Combine(scratch ?? local, "workspace.layout");
         if (probe) root.CheckLayoutPreferences(layoutFile);
         else root.LoadLayout(layoutFile);
@@ -251,16 +258,7 @@ internal sealed partial class Workspace : Cell
         using var timer = new Timer(_ => Goo.Application.Post(() =>
         {
             if (!window.IsOpen) return;
-            root.Resize();
-            root.FollowDetached();
-            root.Settle();
-            root.GiveFocus();
-            root.Place(window.PixelScale);
-            if (root.pendingPreviewFocus && root.canvas.IsMounted && root.PreviewVisible)
-            {
-                root.pendingPreviewFocus = false;
-                root.EnterPreview();
-            }
+            root.Tick(window.PixelScale);
             var transfer = TakeFocusReturn();
             if (transfer != 0 && root.guide is null && root.HelpFromEditor)
             {
@@ -268,9 +266,6 @@ internal sealed partial class Workspace : Cell
                 if (transfer == 2) root.OpenHelp("preview");
                 else root.ReturnFromPreview();
             }
-            // The recovery timer writes on its own, so the status can change without a key press.
-            if (root.shown is { } desk && desk.Status != root.shownStatus) root.Rebuild();
-            root.Follow();
             // The preview cannot call the editor, so the editor asks it what was clicked.
             if (root.guide is null && checks?.ReadsPreview != true && root.shown is not null && !(root.palette || root.browsing || root.managing || root.settling || root.publishing)
                 && TakePick(PreviewScript.Mark(root.Testing ? null : root.selected)
@@ -278,7 +273,7 @@ internal sealed partial class Workspace : Cell
                 && !root.Testing && checks is null
                 && Guid.TryParse(new string(picked).TrimEnd('\0'), out var part))
                 root.Pick(part);
-            var state = started < 0 ? started : PreviewStatus();
+            var state = started < 0 ? started : root.preview.Status();
             if (checks == null)
             {
                 if (root.previewState != Starting || state == 0) return;

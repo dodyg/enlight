@@ -230,6 +230,8 @@ Each owner supplies fixtures or observations for its scenarios. These rows defin
 
 Append a short entry per session with the task, checks run, outstanding risks and next task. Link detailed evidence when available. Keep past failures and supersede them with linked rerun evidence.
 
+- **Headless workspace tests, U01 box open** · Upgraded Goo and Goo.Accessibility to 0.34.3 and added [8 workspace tests](tests/Enlight.Tests/U01/WorkspaceTests.cs) on `HeadlessWindowHost`, with the preview behind `IPreview`. No native publish or probe was run, so the accepted ILC warnings still name Goo 0.34.2 and the screens have not been looked at on 0.34.3, which changes default fonts on Windows. Next: publish, run both probe modes and check the warnings.
+
 - **Workspace layout, U01 box open** · Built steps 1–3 of the [workspace design](LAYOUT.md): editor in the center, preview on the right, four modes, drafts without Apply, outline menu and Add content, selection outline and a detached preview. Both native x64 deployment probe modes passed, as did H03, H04 and B05; other .NET checks passed in one full run. The probe no longer clicks in the preview to select a part: that stage timed out, cause unknown. [Remaining gaps](LAYOUT.md#delivery-and-acceptance) are unverified. Next: find why the click does not select.
 
 - **C05** 3/3 transfer tests passed. Verified archive round trip with media and undo, fresh-identity Save As, pin reconciliation, cancellation, failed migration recovery and invalid ZIP refusal. Rechecked C03 and C04 after transfer changes.

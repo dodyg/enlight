@@ -284,7 +284,7 @@ internal sealed partial class Workspace
                     root.Detach(true);
                     return Next("detached preview");
                 case "detached preview":
-                    if (!root.detached || PreviewDetached() == 0 || Shown()
+                    if (!root.detached || !root.preview.Detached || Shown()
                         || root.titleBox.BorderBox.Width < root.editorWidth / 2) return 0;
                     return Next("frame detached");
                 case "frame detached":

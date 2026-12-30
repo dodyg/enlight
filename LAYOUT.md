@@ -100,11 +100,14 @@ Provide **Detach preview** for a second monitor. Give the freed space to the edi
 
 The native win-x64 deployment probe passed in both modes before later small edits to the probe's stage name and pick condition and to Help and hint wording; it has not been rerun on the final files. It covers the modes, caret and selection retention, keyboard resizing of the editor divider, typing-pause commits, an invalid title, and detaching and docking without reloading the player. The .NET suite passed 125 of 135 checks in one run; the other 10 are in H03, H04 and B05, which passed through `tools/Invoke-Checks.ps1`. Window captures showed the editor, collapsible sections, outline context menu and Focus mode; they cannot show the preview.
 
+[Headless workspace tests](tests/Enlight.Tests/U01/WorkspaceTests.cs) run the editor with no window and a stand-in preview: modes, typing without Apply and undo, an invalid title, Add content, the outline menu by keyboard, the collapsible sections, the narrow-window drawer and detaching. Run them with `tools/Invoke-Checks.ps1 -Task U01`. They say nothing about the WebView preview.
+
+Goo is now 0.34.3 and the workspace reaches the preview through `IPreview`. Neither change has been published or probed natively.
+
 Not verified:
 
 - Clicking a part in the preview to select it. The probe stage timed out after the layout change, cause unknown, and the click is now left out of the probe.
 - The preview outline around the selection, the testing controls and the width notice, by eye.
-- Add content and the outline context menu by operation.
 - A quiz answer and score surviving mode changes. The probe shows only that the player is not reloaded.
 - A second monitor, and recovering the detached window when one disconnects.
 - Module panels and disabling and restoring a module in the new editor.

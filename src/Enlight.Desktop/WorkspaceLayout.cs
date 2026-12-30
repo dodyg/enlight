@@ -32,7 +32,7 @@ internal sealed partial class Workspace
         RefreshPreviewVisibility();
     }
 
-    private void RefreshPreviewVisibility() => SetPreviewVisible(PreviewVisible ? 1 : 0);
+    private void RefreshPreviewVisibility() => preview.SetVisible(PreviewVisible);
 
     private void ChangeMode(ViewMode next)
     {
@@ -50,7 +50,7 @@ internal sealed partial class Workspace
     private void Detach(bool away)
     {
         if (away && mode == ViewMode.Preview) mode = ViewMode.Split;
-        detached = DetachPreview(away ? 1 : 0) != 0;
+        detached = preview.Detach(away);
         drawer = false;
         RefreshPreviewVisibility();
         Render();
@@ -60,7 +60,7 @@ internal sealed partial class Workspace
     // The detached window can be closed by its own title bar.
     private void FollowDetached()
     {
-        if (detached == (PreviewDetached() != 0)) return;
+        if (detached == preview.Detached) return;
         detached = !detached;
         RefreshPreviewVisibility();
         Render();
