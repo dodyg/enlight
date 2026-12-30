@@ -81,6 +81,9 @@ public sealed record FormattedTextData(string Summary, MarkdownNode[] Body, Mark
 /// </summary>
 public sealed record MarkdownNode(string Type)
 {
+    /// <summary>The language a code block is written in, as its fence names it.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Language { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Text { get; init; }
     /// <summary>A web or mail address of a link, or the ID a course link leads to.</summary>

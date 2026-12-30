@@ -158,7 +158,11 @@ public static class EnlightMarkdown
                         made.Add(new("hr"));
                         break;
                     case CodeBlock code:
-                        made.Add(Leaf("code", code.Lines.ToString()));
+                        var language = (code as FencedCodeBlock)?.Info?.Trim().ToLowerInvariant();
+                        made.Add(Leaf("code", code.Lines.ToString()) with
+                        {
+                            Language = language is not null && Regex.IsMatch(language, @"\A[a-z0-9#+-]{1,20}\z") ? language : null,
+                        });
                         break;
                     case Table table:
                         made.Add(Grid(table, depth));
