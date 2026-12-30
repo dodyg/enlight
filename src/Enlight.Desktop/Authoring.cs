@@ -127,7 +127,7 @@ internal sealed partial class Workspace
     // The preview is a native window laid over the canvas.
     private void Place(double scale)
     {
-        if (guide is not null || !canvas.IsMounted || !PreviewDocked || browsing || managing || settling || publishing || searching || examining || dating || importing is not null) return;
+        if (guide is not null || !canvas.IsMounted || !PreviewDocked || browsing || managing || settling || publishing || searching || examining || dating || banking || importing is not null) return;
         var box = canvas.BorderBox;
         if (box.Width < 1 || box.Height < 1) return;
         var next = ((int)Math.Round(box.X * scale), (int)Math.Round(box.Y * scale),
@@ -848,6 +848,7 @@ internal sealed partial class Workspace
             case DesktopModules.Health: ShowHealth(true); break;
             case DesktopModules.CourseTemplates: SaveCourseTemplate(); break;
             case DesktopModules.History: ShowVersions(true); break;
+            case DesktopModules.Banks: ShowBanks(true); break;
             case DesktopModules.Exchange + ".file": ImportMarkdown(folder: false); break;
             case DesktopModules.Exchange + ".folder": ImportMarkdown(folder: true); break;
             case DesktopModules.Exchange + ".export": ExportMarkdown(); break;
@@ -891,7 +892,7 @@ internal sealed partial class Workspace
             var id = command.Declaration.Id;
             if (id.StartsWith(DesktopModules.Markdown + ".", StringComparison.Ordinal) && !MarkdownSelected) continue;
             if (desk.ReadOnly && id is not (DesktopModules.Media or DesktopModules.Templates or DesktopModules.Search or DesktopModules.Health
-                    or DesktopModules.CourseTemplates or DesktopModules.History
+                    or DesktopModules.CourseTemplates or DesktopModules.History or DesktopModules.Banks
                     or DesktopModules.Exchange + ".export")) continue;
             if (id == DesktopModules.SaveTemplate && Selected is not { Kind: NodeKind.Block or NodeKind.Article }) continue;
             commands[id] = (command.Declaration.Title, "", command.Contribution.Execute);

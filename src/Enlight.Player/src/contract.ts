@@ -82,7 +82,8 @@ const node = object({
     paired: optional(flag),
 });
 const asset = object({ id, path: text, sha256: text, mediaType: text });
-const assessment = object({ questions: ids, passPercent: int32, maxSubmissions: int32 });
+const draw = object({ count: int32, questions: ids });
+const assessment = object({ questions: ids, passPercent: int32, maxSubmissions: int32, draws: optional(list(draw)) });
 const course = object({
     schemaVersion: version, courseId: id, revision: integer, title: text,
     nodes: list(node), assets: list(asset), assessment: nullable(assessment),
@@ -95,7 +96,7 @@ const moduleState = object({ activityId: id, schemaVersion: int32, data });
 const state = object({
     schemaVersion: version, courseId: id, revision: integer, attemptId: id, sequence: integer,
     bookmark: nullable(bookmark), completion, success, completedActivities: ids, responses: list(response),
-    submissions: int32, bestPercent: nullable(number), moduleStates: list(moduleState),
+    submissions: int32, bestPercent: nullable(number), moduleStates: list(moduleState), drawn: optional(ids),
 });
 
 const event = union(

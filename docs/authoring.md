@@ -137,6 +137,10 @@ Choose the **Web server, no LMS** target under **Publish** to build a static sit
 
 **Version history** in Ctrl+K saves a named version of the outline, contents, files, assessment and appearance. **Compare** says what restoring would change. **Restore** first saves the course as it is, then returns to the version; the course keeps its identity, published packages are untouched, and Undo takes back everything but the appearance. Converting older text saves a version first. Versions live in the course's `versions` folder, apart from autosave recovery; **Save as** copies and archives do not carry them. It is the **Version history** module.
 
+## Question banks
+
+**Question banks** in Ctrl+K lists the graded questions. Give a question a **Topic** and it is drawn: each attempt is asked **Questions to draw** of that topic, chosen at random, and keeps them for every submission and after suspend and resume. Questions without a topic are always asked, and questions keep their authored order. Difficulty and objective are notes for authors; learners never receive them. A bank that holds fewer than it draws blocks publishing. The score, pass mark and saved progress count only what an attempt is asked. It is the **Question banks** module; turning it off leaves the draws in force.
+
 ## Block templates
 
 Select a block, or an article to take all its blocks, and save it from the library page. Templates live in this device's preferences folder, with their own copy of every file, and are searched by name and contents.

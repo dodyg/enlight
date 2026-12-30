@@ -89,6 +89,10 @@ internal static class CourseVersions
             || then.Assessment?.MaxSubmissions != now.Assessment?.MaxSubmissions
             || !(then.Assessment?.Questions ?? []).SequenceEqual(now.Assessment?.Questions ?? []))
             lines.Add("Would restore the assessment settings.");
+        static string Banks(Assessment? a) => string.Join(';', (a?.Draws ?? [])
+            .Select(d => $"{d.Topic}:{d.Count}:{string.Join(',', d.Questions)}"))
+            + string.Join(';', (a?.Tags ?? []).Select(t => t.ToString()));
+        if (Banks(then.Assessment) != Banks(now.Assessment)) lines.Add("Would restore the question banks.");
         if (version.Theme != desk.Theme) lines.Add("Would restore the appearance, which Undo does not return.");
         var files = then.Assets.Select(a => a.Sha256).ToHashSet();
         var held = now.Assets.Select(a => a.Sha256).ToHashSet();

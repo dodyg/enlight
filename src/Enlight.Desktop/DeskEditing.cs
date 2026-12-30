@@ -331,7 +331,7 @@ internal sealed partial class Desk
         // Graded questions that go leave the assessment in the same change. With none left the course is ungraded.
         NodeEdit[] changes = course.Assessment is { } a && a.Questions.Any(gone.Contains)
             ? [new SetAssessment(a.Questions.All(gone.Contains) ? null
-                : a with { Questions = [.. a.Questions.Where(q => !gone.Contains(q))] }), new DeleteNode(id)]
+                : Keeping(a, [.. a.Questions.Where(q => !gone.Contains(q))])), new DeleteNode(id)]
             : [new DeleteNode(id)];
         return Apply(next, changes);
     }

@@ -28,7 +28,7 @@ The immutable data for one revision. A player never edits it.
 | `nodes[]` | `id`, `parentId`, `kind` (`group`, `page`, `article`, `block`, `component`), `title`, `readingOrder`, `prerequisites[]`, `links[]`, `assetIds[]`, `activity` or `null`, and `paired` (only on a block shown in two columns, absent otherwise). Array position is the sibling order. |
 | `activity` | `moduleId`, `schemaVersion`, `required`, `trigger`, `data` (object). |
 | `assets[]` | `id`, `path` (`assets/<sha256>.<extension>`, relative to the player), `sha256`, `mediaType`. |
-| `assessment` or `null` | `questions[]` (component IDs), `passPercent`, `maxSubmissions`. |
+| `assessment` or `null` | `questions[]` (component IDs), `passPercent`, `maxSubmissions`, and `draws[]` when the course has question banks: `count` and `questions[]`, each a part of the assessment's, none in two. The state then carries `drawn[]`, the bank questions of the attempt. Both are absent otherwise. |
 
 Bundled activity data, schema 1:
 

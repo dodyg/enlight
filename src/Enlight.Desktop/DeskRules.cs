@@ -60,7 +60,62 @@ internal sealed partial class Desk
         // In the order the learner meets them.
         var wanted = InOrder(course.Header.Id).Select(n => n.Id)
             .Where(id => id == component ? graded : now.Questions.Contains(id)).ToArray();
-        return Apply(component, new SetAssessment(wanted.Length == 0 ? null : now with { Questions = wanted }));
+        return Apply(component, new SetAssessment(wanted.Length == 0 ? null : Keeping(now, wanted)));
+    }
+
+    /// <summary>The assessment with only these graded questions: banks and notes let go of the others.</summary>
+    private static Assessment Keeping(Assessment assessment, Guid[] questions)
+    {
+        QuestionDraw[] draws = [.. (assessment.Draws ?? [])
+            .Select(d => d with { Questions = [.. d.Questions.Where(questions.Contains)] })
+            .Where(d => d.Questions.Length > 0)];
+        QuestionTag[] tags = [.. (assessment.Tags ?? []).Where(t => questions.Contains(t.Question))];
+        return assessment with
+        {
+            Questions = questions, Draws = draws.Length == 0 ? null : draws, Tags = tags.Length == 0 ? null : tags,
+        };
+    }
+
+    /// <summary>Puts a graded question in the bank of a topic, or takes it out so that every attempt is asked it.</summary>
+    public Edited SetTopic(Guid question, string topic)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        if (course.Assessment is not { } now || !now.Questions.Contains(question))
+            return Edited.Refused("Only a graded question goes in a bank.");
+        topic = topic.Trim();
+        var draws = (now.Draws ?? []).Select(d => d with { Questions = [.. d.Questions.Where(q => q != question)] })
+            .ToList();
+        if (topic.Length > 0)
+        {
+            var at = draws.FindIndex(d => string.Equals(d.Topic, topic, StringComparison.CurrentCultureIgnoreCase));
+            if (at < 0) draws.Add(new(topic, 1, [question]));
+            else draws[at] = draws[at] with { Questions = [.. draws[at].Questions, question] };
+        }
+        draws.RemoveAll(d => d.Questions.Length == 0);
+        return Apply(question, new SetAssessment(now with { Draws = draws.Count == 0 ? null : [.. draws] }));
+    }
+
+    /// <summary>How many of a bank one attempt is asked. More than it holds is reported until it is put right.</summary>
+    public Edited SetDraw(string topic, int count)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        if (course.Assessment is not { Draws: { } draws } now || !draws.Any(d => d.Topic == topic))
+            return Edited.Refused("There is no such bank.");
+        if (count is < 1 or > 100) return Edited.Refused("A bank draws from 1 to 100 questions.");
+        return Apply(course.Header.Id, new SetAssessment(now with
+            { Draws = [.. draws.Select(d => d.Topic == topic ? d with { Count = count } : d)] }));
+    }
+
+    /// <summary>The author's notes of how hard a graded question is and what it is for.</summary>
+    public Edited SetTag(Guid question, string difficulty, string objective)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        if (course.Assessment is not { } now || !now.Questions.Contains(question))
+            return Edited.Refused("Only a graded question takes notes.");
+        var tags = (now.Tags ?? []).Where(t => t.Question != question).ToList();
+        var tag = new QuestionTag(question, difficulty.Trim(), objective.Trim());
+        if (tag.Difficulty.Length > 0 || tag.Objective.Length > 0) tags.Add(tag);
+        return Apply(question, new SetAssessment(now with { Tags = tags.Count == 0 ? null : [.. tags] }));
     }
 
     public Edited SetPassing(int percent, int submissions)

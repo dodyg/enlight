@@ -47,7 +47,10 @@ public static class LearnerProjection
                         activity.Trigger, Data(n, activity, modules))) { Paired = n.Paired };
             }).ToArray(),
             course.Assets.Where(a => used.Contains(a.Id)).Select(Deliver).ToArray(),
-            course.Assessment is { } s ? new([.. s.Questions], s.PassPercent, s.MaxSubmissions) : null);
+            course.Assessment is { } s
+                ? new([.. s.Questions], s.PassPercent, s.MaxSubmissions)
+                    { Draws = s.Draws?.Select(d => new LearnerDraw(d.Count, [.. d.Questions])).ToArray() }
+                : null);
     }
 
     /// <summary>Why another module's activity cannot be delivered, or null. The player's own are not judged.</summary>

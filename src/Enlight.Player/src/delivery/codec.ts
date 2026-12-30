@@ -29,21 +29,25 @@ export function encode(state: SessionState): string {
         1, hex(state.courseId), state.revision, hex(state.attemptId), state.sequence,
         state.bookmark ? short(state.bookmark.pageId) : '', state.bookmark?.nodeId ? short(state.bookmark.nodeId) : '',
         state.submissions, state.bestPercent, entries,
+        // Only a course with question banks has a draw to keep.
+        ...state.drawn ? [state.drawn.map(short).join('')] : [],
     ]);
 }
 
 /** Throws when the text is not an attempt of this course. What no longer resolves is left out. */
 export function decode(text: string, course: LearnerCourse): SessionState {
     const value: unknown = JSON.parse(text);
-    if (!Array.isArray(value) || value.length !== 10 || value[0] !== 1 || value[1] !== hex(course.courseId)
+    if (!Array.isArray(value) || value.length !== 10 && value.length !== 11 || value[0] !== 1 || value[1] !== hex(course.courseId)
         || !Array.isArray(value[9])) throw new Error('Not an attempt of this course.');
-    const [, , revision, attempt, sequence, page, node, submissions, best, entries] = value;
+    const [, , revision, attempt, sequence, page, node, submissions, best, entries, drawn] = value;
     const nodes = new Map(course.nodes.map(n => [short(n.id), n]));
     const state: SessionState = {
         schemaVersion: contractVersion, courseId: course.courseId, revision, attemptId: uuid(String(attempt)), sequence,
         bookmark: null, completion: 'incomplete', success: 'unknown', completedActivities: [], responses: [],
         submissions, bestPercent: best, moduleStates: [],
     };
+    if (typeof drawn === 'string')
+        state.drawn = (drawn.match(/.{8}/g) ?? []).map(name => nodes.get(name)?.id).filter(id => id !== undefined);
     const at = nodes.get(page);
     if (at) state.bookmark = { pageId: at.id, nodeId: nodes.get(node)?.id ?? null };
     for (const [name, done = 0, selected = 0, submitted = 0, open = 0, seen = 0, component = 0] of

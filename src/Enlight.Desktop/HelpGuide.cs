@@ -132,6 +132,13 @@ internal sealed class HelpGuide
                 ("Compare", "Choose Compare to read what restoring would change."),
                 ("Restore", "Choose Restore and confirm. The course as it is now is saved as a version first.")
             ], "Versions are apart from autosave recovery and are not carried by Save as or an archive.", "version history checkpoint restore compare revision"),
+        new("banks", "Assessment", "Question banks",
+            "Ask each learner some of the questions on a topic, and the same ones when they retry.",
+            [
+                ("Grade", "Mark each question as graded under its Completion rules."),
+                ("Group", "Press Ctrl+K, choose Question banks and give questions a Topic. Choose Set."),
+                ("Draw", "Enter how many to draw from each topic and choose Set the draw. A bank needs at least that many.")
+            ], "A retry and a resumed attempt keep the same questions. A new attempt draws again.", "question bank random draw pool topic assessment"),
         new("media", "Build lessons", "Images, video and captions",
             "Library shows the files in this course, their uses and the lessons where they appear.",
             [

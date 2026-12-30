@@ -23,7 +23,22 @@ public static class SavedProgress
     /// <param name="modules">The most each other module saves for an activity, see <see cref="PlayerDelivery.ModuleStates"/>.</param>
     public static int Bound(LearnerCourse course, IReadOnlyDictionary<string, int>? modules = null) =>
         // Both IDs, the revision, the event number, the bookmark, the submissions and the best score.
-        170 + course.Nodes.Where(n => n.Activity is not null).Sum(n => EntryBound(n.Activity!, modules));
+        170 + course.Nodes.Where(n => n.Activity is not null).Sum(n => EntryBound(n.Activity!, modules))
+        - Undrawn(course, modules);
+
+    // An attempt writes entries only for what it drew, so the smallest ones left of each bank never appear.
+    // Each draw adds eight characters for its name.
+    private static int Undrawn(LearnerCourse course, IReadOnlyDictionary<string, int>? modules)
+    {
+        if (course.Assessment?.Draws is not { } draws) return 0;
+        var nodes = course.Nodes.Where(n => n.Activity is not null).ToDictionary(n => n.Id);
+        var left = 0;
+        foreach (var draw in draws)
+            left += draw.Questions.Select(q => EntryBound(nodes[q].Activity!, modules)).Order()
+                .Take(Math.Max(0, draw.Questions.Length - draw.Count)).Sum()
+                - 8 * Math.Min(draw.Count, draw.Questions.Length);
+        return left - 3;
+    }
 
     /// <summary>Errors for what stops a course from being delivered by a target that keeps this many characters.</summary>
     public static List<Finding> Check(PublicationSnapshot snapshot, int limit, string target)

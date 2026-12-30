@@ -179,6 +179,10 @@ export function loadCourse(source: LearnerCourse, components: Pick<ReadonlySet<s
             refuse('The assessment needs distinct questions.');
         if (passPercent < 0 || passPercent > 100 || maxSubmissions < 1 || maxSubmissions > 5)
             refuse('The pass mark or attempt limit is out of range.');
+        const banked = (source.assessment.draws ?? []).flatMap(d => d.questions);
+        if (new Set(banked).size !== banked.length || banked.some(id => !questionIds.includes(id))
+            || (source.assessment.draws ?? []).some(d => d.count < 1 || d.count > d.questions.length))
+            refuse('A question bank cannot fill its draw.');
     }
     const required = activities.filter(a => a.required || a.graded);
 

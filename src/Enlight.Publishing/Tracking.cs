@@ -14,6 +14,10 @@ public sealed record TrackedPart(
 public sealed record Tracking(
     TrackedPart[] Parts, Guid[] Questions, int? PassPercent, int? MaxSubmissions, ModulePin[] Modules)
 {
+    /// <summary>Each bank as how many it draws and from what. Absent without banks.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? Draws { get; init; }
+
     public static Tracking Of(LearnerCourse course, ModulePin[] modules)
     {
         var nodes = course.Nodes.ToDictionary(n => n.Id);
@@ -38,7 +42,11 @@ public sealed record Tracking(
                     Digest(n.Title + "\n" + data?.GetRawText() + "\n" + string.Join(',', n.AssetIds)));
             })],
             course.Assessment?.Questions ?? [], course.Assessment?.PassPercent, course.Assessment?.MaxSubmissions,
-            modules);
+            modules)
+        {
+            Draws = course.Assessment?.Draws?.Select(d => $"{d.Count}:{string.Join(',', d.Questions.Order())}")
+                .Order(StringComparer.Ordinal).ToArray(),
+        };
     }
 
     private static string Digest(string text) =>
@@ -95,6 +103,8 @@ public static class Changes
         if (next.PassPercent != deployed.PassPercent)
             Risk($"The pass mark changed from {Said(deployed.PassPercent)} to {Said(next.PassPercent)}.");
         if (next.MaxSubmissions != deployed.MaxSubmissions) Risk("The number of submissions allowed changed.");
+        if (!(next.Draws ?? []).SequenceEqual(deployed.Draws ?? []))
+            Risk("The question banks changed. An attempt under way may be asked other questions.");
         foreach (var pin in next.Modules.Except(deployed.Modules))
             Risk($"The module {pin.ModuleId} changed. Whether it reads earlier progress is unknown.");
         return [.. changes];

@@ -207,7 +207,10 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
                 section.append(element('h3', { dir: 'auto' }, article.title));
             for (const block of course.children(article.id)) {
                 const group = element('div', { class: block.paired ? 'enl-block enl-paired' : 'enl-block', 'data-part': block.id });
-                for (const node of course.children(block.id)) group.append(gate(node, component(course.activity(node.id)!, titled ? 'h4' : 'h3')));
+                for (const node of course.children(block.id)) {
+                    const part = gate(node, component(course.activity(node.id)!, titled ? 'h4' : 'h3'));
+                    group.append(asked([node.id], part));
+                }
                 group.append(...links(block));
                 section.append(gate(block, group));
             }
@@ -215,7 +218,8 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             content.append(gate(article, section));
         }
         content.append(...links(page));
-        if (course.questions.some(q => q.pageId === page.id)) content.append(assessmentPanel());
+        const here = course.questions.filter(q => q.pageId === page.id).map(q => q.id);
+        if (here.length) content.append(asked(here, assessmentPanel()));
 
         const at = course.pages.indexOf(page);
         const pager = element('div', { class: 'enl-pager' });
@@ -228,6 +232,15 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
         }
         main.replaceChildren(element('h2', { tabindex: '-1', dir: 'auto', 'data-part': page.id }, page.title), gate(page, content), pager);
         refresh();
+    }
+
+    // What this attempt did not draw from a question bank is not shown. A new attempt draws again.
+    function asked(ids: string[], part: HTMLElement): HTMLElement {
+        const banked = new Set(course.source.assessment?.draws?.flatMap(d => d.questions));
+        if (!ids.every(id => banked.has(id))) return part;
+        const holder = element('div', {}, part);
+        updates.push(() => { holder.hidden = !ids.some(id => session.isAsked(id)); });
+        return holder;
     }
 
     function component(activity: Activity, heading: 'h3' | 'h4'): HTMLElement {

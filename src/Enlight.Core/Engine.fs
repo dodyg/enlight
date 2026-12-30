@@ -25,6 +25,17 @@ module Engine =
             && ((nonNull n.Activity).ModuleId = LearnerContract.QuizModule
                 || (nonNull n.Activity).ModuleId = LearnerContract.MultipleResponseModule))
 
+    // Draws take graded questions, each in one bank. A bank may hold fewer than it draws while it is being written.
+    let private banked (assessment: Assessment) =
+        match assessment.Draws with
+        | null -> true
+        | draws ->
+            let taken = draws |> Array.collect (fun d -> d.Questions)
+            (draws |> Array.map (fun d -> d.Topic) |> Array.distinct).Length = draws.Length
+            && draws |> Array.forall (fun d -> d.Topic <> "" && d.Count >= 1 && d.Questions.Length > 0)
+            && (Array.distinct taken).Length = taken.Length
+            && taken |> Array.forall (fun id -> Array.contains id assessment.Questions)
+
     // An assessment always has something to grade, a pass mark that is a percentage and one to five submissions.
     let private sound nodes (assessment: Assessment | null) =
         match assessment with
@@ -33,6 +44,7 @@ module Engine =
             a.Questions.Length > 0 && (Array.distinct a.Questions).Length = a.Questions.Length
             && a.Questions |> Array.forall (isQuestion nodes)
             && a.PassPercent >= 0 && a.PassPercent <= 100 && a.MaxSubmissions >= 1 && a.MaxSubmissions <= 5
+            && banked a
 
     let Decide (state: CourseContent) (batch: EditBatch) =
         if state.Header.Id <> batch.ProjectId then Decision(state, Rejection.WrongProject)

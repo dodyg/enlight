@@ -38,7 +38,13 @@ public sealed record LearnerNode(Guid Id, Guid ParentId, string Kind, string Tit
 /// <param name="Data">A JSON object owned by the module, holding only what the learner may receive.</param>
 public sealed record LearnerActivity(string ModuleId, int SchemaVersion, bool Required, string Trigger, JsonElement Data);
 public sealed record LearnerAsset(Guid Id, string Path, string Sha256, string MediaType);
-public sealed record LearnerAssessment(Guid[] Questions, int PassPercent, int MaxSubmissions);
+public sealed record LearnerAssessment(Guid[] Questions, int PassPercent, int MaxSubmissions)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public LearnerDraw[]? Draws { get; init; }
+}
+/// <summary>One attempt is asked <see cref="Count"/> of these, and keeps them.</summary>
+public sealed record LearnerDraw(int Count, Guid[] Questions);
 
 /// <summary>
 /// What a trusted module gives the player. It is not part of the contract's documents: the host reads it from a
@@ -105,7 +111,12 @@ public sealed record GradedResponse(Guid ActivityId, int[] Selected, bool Correc
 public sealed record ModuleState(Guid ActivityId, int SchemaVersion, JsonElement Data);
 public sealed record SessionState(int SchemaVersion, Guid CourseId, long Revision, Guid AttemptId, long Sequence,
     Bookmark? Bookmark, string Completion, string Success, Guid[] CompletedActivities, Response[] Responses,
-    int Submissions, double? BestPercent, ModuleState[] ModuleStates);
+    int Submissions, double? BestPercent, ModuleState[] ModuleStates)
+{
+    /// <summary>The questions this attempt drew from the banks, when the course has any.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid[]? Drawn { get; init; }
+}
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(LocationChanged), "locationChanged")]

@@ -66,6 +66,11 @@ public static class CourseRules
         foreach (var node in required.Where(n => !done.Contains(n.Id)))
             found.Add(new(node.Id, $"“{node.Title}” can never be unlocked."));
 
+        foreach (var draw in course.Assessment?.Draws ?? [])
+            if (draw.Questions.Length < draw.Count)
+                found.Add(new(draw.Questions.FirstOrDefault(),
+                    $"The bank “{draw.Topic}” draws {draw.Count} but holds only {draw.Questions.Length}."));
+
         // The assessment is submitted whole, so no graded question may wait for another one.
         var beforeSubmit = required.Where(n => !Graded(course, n.Id)).Select(n => n.Id).ToHashSet();
         foreach (var node in required.Where(n => Graded(course, n.Id) && done.Contains(n.Id)))
@@ -122,6 +127,10 @@ public static class CourseRules
         return true;
     }
 
+    /// <summary>How many graded questions one attempt is asked.</summary>
+    public static int Asked(Assessment assessment) => assessment.Questions.Length
+        - (assessment.Draws ?? []).Sum(d => d.Questions.Length - Math.Min(d.Count, d.Questions.Length));
+
     /// <summary>The fewest correct answers that reach the pass mark.</summary>
     public static int ToPass(int questions, int percent) => (questions * percent + 99) / 100;
 
@@ -135,13 +144,17 @@ public static class CourseRules
         List<string> lines = [];
         if (course.Assessment is { } a)
         {
-            var n = a.Questions.Length;
+            // What one attempt is asked.
+            var n = Asked(a);
             var pass = ToPass(n, a.PassPercent);
             lines.Add($"Completion: {Count(others, "required activity", "required activities")} and one "
                 + "submission of the assessment.");
             lines.Add($"Score: one point for each of {Count(n, "graded question")}, only for the exact answer.");
             lines.Add($"Pass: at least {pass} of {n} correct (pass mark {a.PassPercent}%).");
             lines.Add($"Attempts: {Count(a.MaxSubmissions, "submission")}; the best score counts.");
+            foreach (var draw in a.Draws ?? [])
+                lines.Add($"Draw: {draw.Count} of {Count(draw.Questions.Length, "question")} on “{draw.Topic}”, "
+                    + "the same ones for every submission of an attempt.");
         }
         else
             lines.Add($"Completion: {Count(required.Length, "required activity", "required activities")}. "

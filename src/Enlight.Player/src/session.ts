@@ -17,6 +17,9 @@ export class Session {
     #answers = new Map<string, number[]>();
     #modules = new Map<string, ModuleData>();
     #stopped = false;
+    // The bank questions this attempt is asked, and the ones it is not.
+    #drawn = new Set<string>();
+    #left = new Set<string>();
     #listeners = new Set<() => void>();
 
     /** True while progress saved by another revision waits for the learner. Nothing is emitted until then. */
@@ -50,6 +53,7 @@ export class Session {
         this.#done.clear();
         this.#answers.clear();
         this.#modules.clear();
+        this.#draw([]);
         this.sink.state?.(this.snapshot());
         this.#notify();
     }
@@ -62,6 +66,7 @@ export class Session {
     snapshot(): SessionState {
         return structuredClone({
             ...this.#state,
+            ...this.course.source.assessment?.draws && { drawn: [...this.#drawn] },
             completedActivities: [...this.#done],
             responses: [...this.#answers].map(([activityId, selected]) => ({ activityId, selected })),
             moduleStates: [...this.#modules].map(([activityId, data]) => ({
@@ -78,10 +83,15 @@ export class Session {
     get success() { return this.#state.success; }
 
     isDone(activityId: string) { return this.#done.has(activityId); }
-    unlocked(nodeId: string) { return this.course.unlocked(nodeId, this.#done); }
-    satisfied(nodeId: string) { return this.course.satisfied(nodeId, this.#done); }
+    /** Whether this attempt is asked it: false only for a bank question it did not draw. */
+    isAsked(activityId: string) { return !this.#left.has(activityId); }
+    /** The graded questions of this attempt, in assessment order. */
+    get questions() { return this.course.questions.filter(q => this.isAsked(q.id)); }
+    unlocked(nodeId: string) { return this.course.unlocked(nodeId, this.#counted()); }
+    satisfied(nodeId: string) { return this.course.satisfied(nodeId, this.#counted()); }
     progress() {
-        return { done: this.course.required.filter(a => this.#done.has(a.id)).length, total: this.course.required.length };
+        const required = this.#required();
+        return { done: required.filter(a => this.#done.has(a.id)).length, total: required.length };
     }
     selected(activityId: string): readonly number[] { return this.#answers.get(activityId) ?? []; }
     data(activityId: string): Readonly<ModuleData> { return this.#modules.get(activityId) ?? {}; }
@@ -170,7 +180,7 @@ export class Session {
     }
 
     get assessment() {
-        const { questions, source } = this.course;
+        const { questions, course: { source } } = this;
         if (!source.assessment) return null;
         const submitted = questions.every(q => this.isSubmitted(q.id));
         const answered = questions.filter(q => this.#answers.has(q.id)).length;
@@ -190,7 +200,7 @@ export class Session {
         const assessment = this.assessment;
         if (!assessment?.canSubmit) return;
         this.#change(() => {
-            const { questions } = this.course;
+            const { questions } = this;
             for (const question of questions) this.#modules.set(question.id, { submitted: true });
             const answers = questions.map(q =>
                 ({ activityId: q.id, selected: [...this.selected(q.id)], correct: this.isCorrect(q.id) }));
@@ -208,7 +218,7 @@ export class Session {
     retry() {
         if (!this.assessment?.canRetry) return;
         this.#change(() => {
-            for (const question of this.course.questions) {
+            for (const question of this.questions) {
                 this.#answers.delete(question.id);
                 this.#modules.delete(question.id);
             }
@@ -235,7 +245,27 @@ export class Session {
         this.#notify();
     }
 
+    // A locked part does not wait for what this attempt is not asked.
+    #counted(): ReadonlySet<string> {
+        return this.#left.size ? new Set([...this.#done, ...this.#left]) : this.#done;
+    }
+
+    #required() { return this.course.required.filter(a => this.isAsked(a.id)); }
+
+    // Fills each bank's draw: first with what was preferred, such as what was drawn before, then by chance.
+    #draw(preferred: readonly string[]) {
+        this.#drawn.clear();
+        this.#left.clear();
+        for (const bank of this.course.source.assessment?.draws ?? []) {
+            const first = preferred.filter(id => bank.questions.includes(id));
+            const rest = shuffled(bank.questions.filter(id => !first.includes(id)));
+            const taken = new Set([...first, ...rest].slice(0, bank.count));
+            for (const id of bank.questions) (taken.has(id) ? this.#drawn : this.#left).add(id);
+        }
+    }
+
     #empty(): SessionState {
+        this.#draw([]);
         return {
             schemaVersion: contractVersion, courseId: this.course.source.courseId, revision: this.course.source.revision,
             attemptId: this.newId(), sequence: 0, bookmark: null, completion: 'incomplete', success: 'unknown',
@@ -246,6 +276,8 @@ export class Session {
     // Keeps only what still resolves in this revision, then works out the outcome again from what is left.
     #restore(saved: SessionState) {
         const { course } = this;
+        // An attempt keeps its questions. One saved before the banks keeps what it had answered.
+        this.#draw([...saved.drawn ?? [], ...saved.responses.map(r => r.activityId)]);
         for (const id of saved.completedActivities) if (course.activity(id)) this.#done.add(id);
         for (const { activityId, selected } of saved.responses) {
             const activity = course.activity(activityId);
@@ -272,11 +304,11 @@ export class Session {
             }
         }
         // A changed assessment cannot be shown half submitted.
-        if (!course.questions.every(q => this.#modules.get(q.id)?.submitted))
+        if (!this.questions.every(q => this.#modules.get(q.id)?.submitted))
             for (const question of course.questions) this.#modules.delete(question.id);
 
         const bookmark = saved.bookmark && course.pages.some(p => p.id === saved.bookmark!.pageId)
-            && course.unlocked(saved.bookmark.pageId, this.#done) ? saved.bookmark : null;
+            && this.unlocked(saved.bookmark.pageId) ? saved.bookmark : null;
         const node = bookmark?.nodeId ? course.activity(bookmark.nodeId) : undefined;
         this.#state = {
             ...this.#state,
@@ -291,7 +323,7 @@ export class Session {
     }
 
     #completionNow(): SessionState['completion'] {
-        const { required, questions } = this.course;
+        const required = this.#required(), { questions } = this.course;
         return required.length && required.every(a => this.#done.has(a.id))
             && (!questions.length || this.#state.submissions > 0) ? 'completed' : 'incomplete';
     }
@@ -304,7 +336,8 @@ export class Session {
 
     #open(activityId: string): Activity | undefined {
         const activity = this.course.activity(activityId);
-        return activity && !this.pending && !this.#stopped && this.unlocked(activityId) ? activity : undefined;
+        return activity && !this.pending && !this.#stopped && this.isAsked(activityId) && this.unlocked(activityId)
+            ? activity : undefined;
     }
 
     // Working with a component moves the bookmark to it.
@@ -355,6 +388,15 @@ export class Session {
     #notify() {
         for (const listener of this.#listeners) listener();
     }
+}
+
+function shuffled<T>(items: T[]): T[] {
+    const random = crypto.getRandomValues(new Uint32Array(items.length));
+    for (let i = items.length - 1; i > 0; i--) {
+        const j = random[i]! % (i + 1);
+        [items[i], items[j]] = [items[j]!, items[i]!];
+    }
+    return items;
 }
 
 // Not crypto.randomUUID, which a course served over plain http does not get.

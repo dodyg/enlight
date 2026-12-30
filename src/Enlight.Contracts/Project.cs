@@ -29,7 +29,18 @@ public sealed record CourseNode(Guid Id, Guid ParentId, NodeKind Kind, string Ti
 public sealed record Activity(string ModuleId, int SchemaVersion, bool Required, string Trigger,
     byte[] Payload);
 
-public sealed record Assessment(Guid[] Questions, int PassPercent, int MaxSubmissions);
+public sealed record Assessment(Guid[] Questions, int PassPercent, int MaxSubmissions)
+{
+    /// <summary>Graded questions of which an attempt takes only some, by topic. Written only when set.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public QuestionDraw[]? Draws { get; init; }
+    /// <summary>What authors note about graded questions. No learner receives it.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public QuestionTag[]? Tags { get; init; }
+}
+/// <param name="Count">How many of the questions one attempt is asked.</param>
+public sealed record QuestionDraw(string Topic, int Count, Guid[] Questions);
+public sealed record QuestionTag(Guid Question, string Difficulty, string Objective);
 public sealed record Asset(Guid Id, string RelativePath, string Sha256, string MediaType);
 public sealed record CourseContent(Course Header, CourseNode[] Nodes, Asset[] Assets,
     Assessment? Assessment);
