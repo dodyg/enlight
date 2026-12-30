@@ -13,7 +13,8 @@ internal sealed partial class Workspace
     private static readonly Color Mist = Color.Rgb(230, 239, 255);
     private static readonly Color White = Color.Rgb(255, 255, 255);
     private enum Icon { Help, Search, Undo, Redo, Close, NewDocument, Document, Folder, Book, Outline, Eye, Bullets, Pencil, Shelf, Picture, Plus, Blocks, Sliders, Send, Fetch,
-        TitleText, Bold, Italic, Strike, Link, Numbers, Quote, Code, Table, Callout }
+        TitleText, Bold, Italic, Strike, Link, Numbers, Quote, Code, Table, Callout,
+        Article, Frame, Paragraph, Pin, Speaker, Film, PlayCircle, Ticked, Question, Rows, Grip }
     private static readonly ConcurrentDictionary<(Icon Icon, Color Tint), SvgSource> Drawn = new();
     private static string Stroke(Icon icon) => icon switch
     {
@@ -47,6 +48,17 @@ internal sealed partial class Workspace
         Icon.Code => "M8 7 L3 12 L8 17 M16 7 L21 12 L16 17 M13.5 5 L10.5 19",
         Icon.Table => "M3 5 H21 V19 H3 Z M3 10 H21 M3 14.5 H21 M12 10 V19",
         Icon.Callout => "M4 4 H20 V17 H11 L6 21 V17 H4 Z M12 7.5 V11.5 M12 14 H12.01",
+        Icon.Article => "M4 3 H20 V21 H4 Z M8 8 H16 M8 12 H16 M8 16 H12",
+        Icon.Frame => "M3 5 H21 V19 H3 Z M3 10 H21",
+        Icon.Paragraph => "M4 6 H20 M4 10.5 H20 M4 15 H20 M4 19.5 H13",
+        Icon.Pin => "M12 21 C8 16 5 13 5 9.5 A7 7 0 0 1 19 9.5 C19 13 16 16 12 21 Z M12 7 A2.5 2.5 0 1 0 12 12 A2.5 2.5 0 1 0 12 7",
+        Icon.Speaker => "M4 9 H8 L13 5 V19 L8 15 H4 Z M16 9 A4 4 0 0 1 16 15 M18.5 6.5 A8 8 0 0 1 18.5 17.5",
+        Icon.Film => "M3 6 H15 V18 H3 Z M15 10 L21 7 V17 L15 14",
+        Icon.PlayCircle => "M22 12 A10 10 0 1 1 2 12 A10 10 0 1 1 22 12 M10 8 L16 12 L10 16 Z",
+        Icon.Ticked => "M4 4 H20 V20 H4 Z M8 12 L11 15 L16 9",
+        Icon.Question => "M22 12 A10 10 0 1 1 2 12 A10 10 0 1 1 22 12 M9 9 A3 3 0 1 1 13 12 L12 13 V14 M12 17 H12.01",
+        Icon.Rows => "M3 4 H21 V9 H3 Z M3 12 H21 M3 16 H21 M3 20 H21",
+        Icon.Grip => "M9 6 H9.01 M15 6 H15.01 M9 12 H9.01 M15 12 H15.01 M9 18 H9.01 M15 18 H15.01",
         _ => throw new ArgumentOutOfRangeException(nameof(icon))
     };
 

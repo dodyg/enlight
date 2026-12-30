@@ -345,7 +345,7 @@ internal sealed partial class Workspace
                         Padding = 5, BorderRadius = 5, BackgroundColor = Color.Transparent,
                         HoverStyle = new Style { BackgroundColor = Mist }
                     }
-                : Draw(Icon.Document))
+                : Draw(Icon.Grip, Color.Rgb(148, 158, 178)))
             {
                 Width = 22, FlexShrink = 0, AccessibilityName = $"Drag {node.Title}",
                 DragSource = new(_ => new DragData(new Dragged(node.Id), DragEffect.Move), _ => { }),
@@ -353,7 +353,7 @@ internal sealed partial class Workspace
             new ActionButton(node.Title, () => { Select(node.Id); CloseDrawer(); },
                 selected == node.Id ? ButtonVariant.Primary : ButtonVariant.Ghost)
             {
-                Leading = lesson >= 0 ? Draw(Icon.Book, selected == node.Id ? White : Slate) : null,
+                Leading = Draw(NodeIcon(node), selected == node.Id ? White : Slate),
                 Handle = handle, Pressed = selected == node.Id,
                 AccessibilityName = lesson >= 0 ? $"Lesson {lesson + 1}, {node.Title}" : $"{node.Kind}, {node.Title}"
             })
@@ -364,6 +364,28 @@ internal sealed partial class Workspace
             OnPointerDown = pointer => { if (pointer.Button == PointerButton.Secondary) OpenMenu(node.Id); },
         };
     }
+
+    // What a row is: its level in the outline, and for a component the kind of content.
+    private static Icon NodeIcon(CourseNode node) => node.Kind switch
+    {
+        NodeKind.Group => Icon.Folder,
+        NodeKind.Page => Icon.Book,
+        NodeKind.Article => Icon.Article,
+        NodeKind.Block => Icon.Frame,
+        _ => node.Activity?.ModuleId switch
+        {
+            Templates.TextModule => Icon.Paragraph,
+            LearnerContract.ImageModule => Icon.Picture,
+            LearnerContract.HotspotsModule => Icon.Pin,
+            LearnerContract.AudioModule => Icon.Speaker,
+            LearnerContract.VideoModule => Icon.Film,
+            LearnerContract.InteractiveVideoModule => Icon.PlayCircle,
+            LearnerContract.QuizModule => Icon.Question,
+            LearnerContract.MultipleResponseModule => Icon.Ticked,
+            LearnerContract.AccordionModule => Icon.Rows,
+            _ => Icon.Blocks,
+        },
+    };
 
     // The upper part of a row puts before it, the lower part after it and the middle into it.
     private DropTarget Target(CourseNode node, ElementHandle line) => new(
