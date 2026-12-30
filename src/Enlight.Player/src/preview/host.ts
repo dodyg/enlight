@@ -14,6 +14,11 @@ const status = element('status');
 let shown: Show | null = null;
 let state: SessionState | null = null;
 let frame: HTMLIFrameElement | null = null;
+// The editor's engine delivers no input into frames, so there the player is made in this page.
+const inline = new URLSearchParams(location.search).has('inline');
+let box: HTMLElement | null = null;
+let player: import('../player.js').Player | null = null;
+let launch = 0;
 let suspended = false;
 let theme = '';
 let testing = true;
@@ -27,7 +32,8 @@ function toolbar() {
 
 // The chosen width is kept as it is: a narrower pane scrolls and says so, and nothing is scaled.
 function measure() {
-    element('clipped').textContent = frame && frame.offsetWidth > stage.clientWidth
+    const shownIn = frame ?? box;
+    element('clipped').textContent = shownIn && shownIn.offsetWidth > stage.clientWidth
         ? 'Wider than the pane. Scroll sideways, or use Preview for full size.' : '';
 }
 addEventListener('resize', measure);
@@ -48,13 +54,13 @@ const preview = {
         if (asked === theme) return;
         theme = asked;
         if (frame && shown) frame.src = address();
+        if (player) void look().then(next => { if (next) player?.setTheme(next); });
     },
     /** The course cannot be shown, and why. */
     fail(why: string) {
         shown = null;
         preview.ready = false;
-        frame?.remove();
-        frame = null;
+        remove();
         status.textContent = why;
     },
     show(next: Show) {
@@ -76,7 +82,13 @@ function load() {
     suspend.textContent = 'Suspend';
     preview.ready = false;
     status.textContent = '';
-    frame?.remove();
+    // The same page again keeps its place.
+    const top = box?.scrollTop ?? 0;
+    remove();
+    if (inline) {
+        void mount(top);
+        return;
+    }
     frame = document.createElement('iframe');
     frame.title = 'Course preview';
     // Its own origin, apart from this page's.
@@ -86,6 +98,55 @@ function load() {
     stage.append(frame);
     toolbar();
     measure();
+}
+
+function remove() {
+    launch++;
+    frame?.remove();
+    box?.remove();
+    frame = box = player = null;
+}
+
+async function look() {
+    const { themeFrom } = await import('../theme.js');
+    return theme ? themeFrom(decodeURIComponent(theme.slice(1))) : null;
+}
+
+async function mount(top: number) {
+    const mine = launch;
+    const [{ createPlayer }, { loadComponents }] = await Promise.all(
+        [import('../player.js'), import('../components.js')]);
+    const [components, chosen] = await Promise.all([loadComponents(), look()]);
+    if (mine !== launch || !shown) return;
+    box = document.createElement('div');
+    box.className = 'enl-compact';
+    box.style.width = width.value;
+    // It scrolls by itself, as the frame does.
+    box.style.flex = 'none';
+    box.style.height = '100%';
+    box.style.overflow = 'hidden auto';
+    box.style.borderRadius = '10px';
+    box.style.background = 'white';
+    stage.append(box);
+    toolbar();
+    try {
+        player = createPlayer(box, {
+            course: shown.course, state: attempt(), theme: chosen ?? undefined, components, onState: took,
+        });
+        if (!player.session.pending) took(player.session.snapshot());
+    } catch (error) {
+        box.textContent = `This course cannot be shown. ${error instanceof Error ? error.message : ''}`;
+    }
+    box.scrollTop = top;
+    measure();
+}
+
+function took(next: SessionState) {
+    state = next;
+    preview.ready = true;
+    const progress = state.completion === 'completed' ? 'Completed' : 'In progress';
+    status.textContent = suspended ? 'Preview suspended.' :
+        state.success === 'unknown' ? progress : `${progress} · ${state.success}`;
 }
 
 function address() {
@@ -99,7 +160,7 @@ const send = (message: object) => frame!.contentWindow!.postMessage(JSON.stringi
     schemaVersion: contractVersion, courseId: shown!.course.courseId, revision: shown!.course.revision, ...message,
 }), shown!.player);
 
-function start() {
+function attempt(): SessionState {
     const { course, pageId } = shown!;
     const at: SessionState = state ?? {
         schemaVersion: contractVersion, courseId: course.courseId, revision: course.revision,
@@ -107,7 +168,7 @@ function start() {
         completedActivities: [], responses: [], submissions: 0, bestPercent: null, moduleStates: [],
     };
     // A later revision of the same course keeps the preview attempt.
-    send({ type: 'start', course, state: { ...at, revision: course.revision, bookmark: { pageId, nodeId: null } } });
+    return { ...at, revision: course.revision, bookmark: { pageId, nodeId: null } };
 }
 
 addEventListener('message', event => {
@@ -127,21 +188,25 @@ addEventListener('message', event => {
         preview.rejected++;
         return;
     }
-    if (message.type === 'ready') start();
-    else if (message.type === 'state') {
-        state = message.state;
-        preview.ready = true;
-        const progress = state.completion === 'completed' ? 'Completed' : 'In progress';
-        status.textContent = suspended ? 'Preview suspended.' :
-            state.success === 'unknown' ? progress : `${progress} · ${state.success}`;
-    }
+    if (message.type === 'ready') send({ type: 'start', course: shown.course, state: attempt() });
+    else if (message.type === 'state') took(message.state);
 });
 
-width.addEventListener('change', () => { if (frame) frame.style.width = width.value; });
+width.addEventListener('change', () => {
+    const shownIn = frame ?? box;
+    if (shownIn) shownIn.style.width = width.value;
+});
+if (inline) {
+    const styles = document.createElement('link');
+    styles.rel = 'stylesheet';
+    styles.href = 'player.css';
+    document.head.append(styles);
+}
 suspend.addEventListener('click', () => {
-    if (!shown || !frame) return;
+    if (!shown || !frame && !player) return;
     if (!suspended) {
-        send({ type: 'suspend' });
+        if (player) player.suspend();
+        else send({ type: 'suspend' });
         suspended = true;
         suspend.textContent = 'Resume';
         status.textContent = 'Preview suspended.';

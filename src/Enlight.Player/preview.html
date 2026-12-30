@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src https://player.enlight.invalid">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; media-src 'self'; connect-src 'self'; frame-src 'self' https://player.enlight.invalid">
 <title>Lesson preview</title>
 <style>
 html,body{margin:0;height:100%}
@@ -11,8 +11,8 @@ body{display:flex;flex-direction:column;font:14px/1.45 "Segoe UI",system-ui,sans
 header,footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px}
 header{background:#f4f7fc;border-bottom:1px solid #dae2ef}
 strong{margin-right:auto;font-weight:600}
-select,button{font:inherit;color:inherit;background:white;border:1px solid #9aaac2;padding:4px 10px;border-radius:6px;cursor:pointer}
-select:hover,button:hover{border-color:#2553c9;background:#e6efff}
+header select,header button{font:inherit;color:inherit;background:white;border:1px solid #9aaac2;padding:4px 10px;border-radius:6px;cursor:pointer}
+header select:hover,header button:hover{border-color:#2553c9;background:#e6efff}
 :focus-visible{outline:3px solid #2553c9;outline-offset:2px}
 footer{justify-content:space-between;color:#495b76;font-size:13px}
 #stage{flex:1;overflow:auto;display:flex;justify-content:safe center;margin:clamp(6px,2vw,24px) clamp(6px,2vw,24px) 0}

@@ -9,7 +9,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Enlight.Tests;
 
 // Drives the real workspace with no window, after https://github.com/obselate/goo/blob/main/docs/guides/testing.md.
-// The WebView preview is stood in for, so nothing here says what the learner sees.
+// The preview is mostly stood in for, so what the learner sees is checked where the real one is used.
 // Each test stays on one thread, as the headless host requires, so the bodies are not asynchronous.
 public abstract class HeadlessEditor : IDisposable
 {
@@ -26,14 +26,24 @@ public abstract class HeadlessEditor : IDisposable
         Directory.Delete(root, true);
     }
 
+    // Docked and on screen, or away in its own window.
+    protected bool PreviewShown => preview.Detached || Has(AccessibilityRole.Group, "Course preview");
+
     protected sealed class FakePreview : IPreview
     {
-        public bool Visible { get; private set; }
+        public event Action<Guid>? Picked;
+        public event Action<bool>? Left;
+        public void Click(Guid part) => Picked?.Invoke(part);
+        public void Leave(bool help) => Left?.Invoke(help);
         public bool Detached { get; private set; }
         public int Status() => 1;
         public void Show(string assets, string modules, string code) { }
-        public void SetVisible(bool visible) => Visible = visible;
-        public void SetPane(int left, int top, int width, int height) { }
+        public void Mark(string code) { }
+        public Goo.Blob Surface() => new Goo.Column
+        {
+            AccessibilityName = "Course preview", AccessibilityRole = AccessibilityRole.Group, FlexGrow = 1,
+        };
+        public void Fit(double scale) { }
         public bool Detach(bool away) => Detached = away;
         public int Focus() => 0;
     }
@@ -51,6 +61,8 @@ public abstract class HeadlessEditor : IDisposable
         public Task<string?> SaveFileAsync(string title, string suggestedName) => Task.FromResult<string?>(null);
     }
 
+    private protected virtual IPreview Stage => preview;
+
     private protected Desk Desk => launcher!.Desk!;
 
     protected void Open(int width = 1280, Action<string>? prepare = null)
@@ -61,7 +73,7 @@ public abstract class HeadlessEditor : IDisposable
         var clock = new FakeTimeProvider();
         launcher = new Launcher(Path.Combine(root, "device"), new NoChoices(),
             new Reactive.Timers(clock, new Immediate()), clock);
-        workspace = new Workspace(launcher, preview);
+        workspace = new Workspace(launcher, Stage);
         launcher.Open(folder);
         host = new HeadlessWindowHost(workspace, width, 800);
         Frame();

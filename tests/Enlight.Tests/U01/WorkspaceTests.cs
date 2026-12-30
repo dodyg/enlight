@@ -12,20 +12,20 @@ public sealed class WorkspaceTests : HeadlessEditor
         Open();
         SelectText();
         var title = Lesson.Title;
-        Must(preview.Visible, "Split shows the preview.");
+        Must(PreviewShown, "Split shows the preview.");
 
         Click(AccessibilityRole.Button, "Focus");
-        Must(!preview.Visible && !Has(AccessibilityRole.Button, $"Lesson 1, {title}"), "Focus shows the editor alone.");
+        Must(!PreviewShown && !Has(AccessibilityRole.Button, $"Lesson 1, {title}"), "Focus shows the editor alone.");
         Press(Key.Escape);
-        Must(preview.Visible && Has(AccessibilityRole.Button, $"Lesson 1, {title}"), "Escape returns from Focus.");
+        Must(PreviewShown && Has(AccessibilityRole.Button, $"Lesson 1, {title}"), "Escape returns from Focus.");
 
         Click(AccessibilityRole.Button, "Preview");
-        Must(preview.Visible && !Has(AccessibilityRole.TextEditor, "Text"), "Preview shows the learner view alone.");
+        Must(PreviewShown && !Has(AccessibilityRole.TextEditor, "Text"), "Preview shows the learner view alone.");
         Click(AccessibilityRole.Button, "Back to editing");
         Must(Has(AccessibilityRole.TextEditor, "Text"), "The same item is still being edited.");
 
         Click(AccessibilityRole.Button, "Edit");
-        Must(!preview.Visible && Has(AccessibilityRole.TextEditor, "Text"), "Edit hides the preview.");
+        Must(!PreviewShown && Has(AccessibilityRole.TextEditor, "Text"), "Edit hides the preview.");
     }
 
     [Test]
@@ -105,10 +105,10 @@ public sealed class WorkspaceTests : HeadlessEditor
     {
         Open(width: 860);
         var row = $"Lesson 1, {Lesson.Title}";
-        Must(preview.Visible && !Has(AccessibilityRole.Button, row), "The outline gives way first.");
+        Must(PreviewShown && !Has(AccessibilityRole.Button, row), "The outline gives way first.");
 
         Click(AccessibilityRole.Button, "Show outline");
-        Must(preview.Visible && Has(AccessibilityRole.Button, row), "The preview stays beside the outline.");
+        Must(PreviewShown && Has(AccessibilityRole.Button, row), "The preview stays beside the outline.");
         Click(AccessibilityRole.Button, row);
         Must(!Has(AccessibilityRole.Button, row) && Has(AccessibilityRole.TextInput, "Lesson title"),
             "Choosing a row returns to the editor.");
@@ -119,10 +119,10 @@ public sealed class WorkspaceTests : HeadlessEditor
     {
         Open();
         Click(AccessibilityRole.Button, "Detach preview");
-        Must(preview.Detached && preview.Visible, "The preview is away and still shown.");
+        Must(preview.Detached && PreviewShown, "The preview is away and still shown.");
 
         Click(AccessibilityRole.Button, "Dock preview");
-        Must(!preview.Detached && preview.Visible, "The preview is back.");
+        Must(!preview.Detached && PreviewShown, "The preview is back.");
 
         Click(AccessibilityRole.Button, "Detach preview");
         Click(AccessibilityRole.Button, "Preview");

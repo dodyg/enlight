@@ -25,33 +25,28 @@ internal sealed partial class Workspace : Cell
     {
         this.launcher = launcher;
         this.preview = preview;
+        preview.Picked += id =>
+        {
+            if (Previewing && !Testing) Pick(id);
+        };
+        preview.Left += help =>
+        {
+            if (guide is not null || !HelpFromEditor) return;
+            focusReturns++;
+            if (help) OpenHelp("preview");
+            else ReturnFromPreview();
+        };
         launcher.Changed += Sync;
         launcher.Modules.Tools.Requested += RunTool;
     }
 
-    [LibraryImport("Enlight.Preview", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial int OpenPreview(nint parent, string directory, string player, int probe);
-    [LibraryImport("Enlight.Preview", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial int TakePick(string code, [Out] char[] id, int length);
-    [LibraryImport("Enlight.Preview", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial int ProbeClick(string code);
-    [LibraryImport("Enlight.Preview")]
-    private static partial int ProbeTab();
-    [LibraryImport("Enlight.Preview")]
+    [LibraryImport("Enlight.Probe")]
+    private static partial int ProbeKey(int key, int modifiers = 0);
+    [LibraryImport("Enlight.Probe")]
     private static partial int ProbeAccessibility(nint window);
     [LibraryImport("user32.dll")]
     private static partial int SetWindowPos(nint hwnd, nint after, int x, int y, int w, int h, uint flags);
     private int previewTransfers;
-    [LibraryImport("Enlight.Preview")]
-    private static partial int TakeFocusReturn();
-    [LibraryImport("Enlight.Preview")]
-    private static partial int ProbeScale(int dpi);
-    [LibraryImport("Enlight.Preview")]
-    private static partial int ProbeKey(int key, int modifiers = 0);
-    [LibraryImport("Enlight.Preview")]
-    private static partial void ClosePreview();
-    [LibraryImport("Enlight.Preview")]
-    private static partial int ProbeCloseDetached();
 
     // Brings the window up to date after the launcher or the open course changed.
     private void Sync()
@@ -79,7 +74,11 @@ internal sealed partial class Workspace : Cell
         FollowDetached();
         Settle();
         GiveFocus();
-        Place(scale);
+        preview.Fit(scale);
+        // The preview cannot call the editor, so the editor keeps telling it what to mark and to report.
+        if (Previewing)
+            preview.Mark(PreviewScript.Mark(Testing ? null : selected)
+                + (reviewOrder ? PreviewScript.Review : PreviewScript.Normal));
         if (pendingPreviewFocus && canvas.IsMounted && PreviewVisible)
         {
             pendingPreviewFocus = false;
@@ -89,6 +88,10 @@ internal sealed partial class Workspace : Cell
         if (shown is { } desk && desk.Status != shownStatus) Rebuild();
         Follow();
     }
+
+    // Whether the editor is in front, so that what the preview reports belongs to what the author sees.
+    private bool Previewing => guide is null && shown is not null && !(palette || browsing || managing || settling
+        || publishing || searching || examining || dating || banking || importing is not null);
 
     private void Save()
     {
@@ -209,9 +212,9 @@ internal sealed partial class Workspace : Cell
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     internal static int Run(bool probe, string? deployment = null, bool missingWorker = false)
     {
-        if (!File.Exists(Path.Combine(AppContext.BaseDirectory, "Enlight.Preview.dll")))
+        if (probe && !File.Exists(Path.Combine(AppContext.BaseDirectory, "Enlight.Probe.dll")))
         {
-            Console.Error.WriteLine("Run tools/Publish-Native.ps1 from the Windows developer shell to build the preview host.");
+            Console.Error.WriteLine("Run tools/Publish-Native.ps1 from the Windows developer shell to build the probes.");
             return 2;
         }
         Goo.Application.Configure("Enlight", "0.1.0", "dev.enlight.prototype");
@@ -221,7 +224,8 @@ internal sealed partial class Workspace : Cell
         var picker = new WindowPicker();
         using var launcher = new Launcher(scratch is null ? local : Path.Combine(scratch, "device"), picker,
             new Timers(TimeProvider.System, new GooDispatcher()), TimeProvider.System);
-        var root = new Workspace(launcher, new NativePreview());
+        using var preview = new StarlingPreview();
+        var root = new Workspace(launcher, preview);
         var layoutFile = Path.Combine(scratch ?? local, "workspace.layout");
         if (probe) root.CheckLayoutPreferences(layoutFile);
         else root.LoadLayout(layoutFile);
@@ -237,10 +241,6 @@ internal sealed partial class Workspace : Cell
         window.Open();
         picker.Window = window;
         if (probe) window.UiScale = 1 / window.PixelScale;
-        var profile = deployment == null ? Path.Combine(local, "Preview") : Path.Combine(deployment, "Preview");
-        Directory.CreateDirectory(profile);
-        int started = OpenPreview(window.NativeHandle.Handle, profile,
-            Path.Combine(AppContext.BaseDirectory, "player"), probe ? 1 : 0);
         var course = scratch is null ? null : Path.Combine(scratch, "Warehouse induction.enlight");
         if (course != null)
         {
@@ -257,26 +257,11 @@ internal sealed partial class Workspace : Cell
             window.Show(false);
         }
         var deadline = Environment.TickCount64 + 60000;
-        var picked = new char[37];
         using var timer = new Timer(_ => Goo.Application.Post(() =>
         {
             if (!window.IsOpen) return;
             root.Tick(window.PixelScale);
-            var transfer = TakeFocusReturn();
-            if (transfer != 0 && root.guide is null && root.HelpFromEditor)
-            {
-                root.focusReturns++;
-                if (transfer == 2) root.OpenHelp("preview");
-                else root.ReturnFromPreview();
-            }
-            // The preview cannot call the editor, so the editor asks it what was clicked.
-            if (root.guide is null && checks?.ReadsPreview != true && root.shown is not null && !(root.palette || root.browsing || root.managing || root.settling || root.publishing || root.searching || root.examining || root.dating || root.banking || root.importing is not null)
-                && TakePick(PreviewScript.Mark(root.Testing ? null : root.selected)
-                    + (root.reviewOrder ? PreviewScript.Review : PreviewScript.Normal), picked, picked.Length) != 0
-                && !root.Testing && checks is null
-                && Guid.TryParse(new string(picked).TrimEnd('\0'), out var part))
-                root.Pick(part);
-            var state = started < 0 ? started : root.preview.Status();
+            var state = root.preview.Status();
             if (checks == null)
             {
                 if (root.previewState != Starting || state == 0) return;
@@ -307,7 +292,6 @@ internal sealed partial class Workspace : Cell
         {
             if ((!probe && !root.ValidDraft()) || !launcher.MayLeave()) return false;
             if (!probe) root.SaveLayout(layoutFile);
-            ClosePreview();
             return true;
         };
         Goo.Application.Run(window);

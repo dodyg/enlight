@@ -20,17 +20,17 @@ foreach ($line in $log) {
         throw "Unexpected native diagnostic: $line"
     }
 }
-$web = dotnet msbuild "$root/src/Enlight.Desktop/Enlight.Desktop.csproj" -getProperty:PkgMicrosoft_Web_WebView2
-if ($LASTEXITCODE -or !$web) { throw "WebView2 SDK unavailable" }
 $work = New-Item -ItemType Directory -Force "$root/artifacts/bridge/$Rid"
 Push-Location $work
 try {
-    cl.exe /nologo /EHsc /std:c++17 /MT /LD /O2 "/I$web/build/native/include" "$root/src/Enlight.Desktop/AccessibilityProbe.cpp" "$root/src/Enlight.Desktop/Preview.cpp" "$web/build/native/$arch/WebView2LoaderStatic.lib" user32.lib ole32.lib advapi32.lib version.lib shlwapi.lib /link "/OUT:$output/Enlight.Preview.dll" "/IMPLIB:Preview.lib"
+    cl.exe /nologo /EHsc /std:c++17 /MT /LD /O2 "$root/src/Enlight.Desktop/AccessibilityProbe.cpp" "$root/src/Enlight.Desktop/ProbeKeys.cpp" user32.lib ole32.lib /link "/OUT:$output/Enlight.Probe.dll" "/IMPLIB:Probe.lib"
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
     $access = dotnet msbuild "$root/src/Enlight.Desktop/Enlight.Desktop.csproj" -getProperty:PkgGoo_Accessibility
     if ($LASTEXITCODE -or !$access) { throw "Goo.Accessibility unavailable" }
     Copy-Item "$access/LICENSE-MIT" "$output/AccessKit-LICENSE.txt"
-    Copy-Item "$web/LICENSE.txt" "$output/WebView2-LICENSE.txt"
+    $starling = dotnet msbuild "$root/src/Enlight.Desktop/Enlight.Desktop.csproj" -getProperty:PkgStarling_Engine
+    if ($LASTEXITCODE -or !$starling) { throw "Starling.Engine unavailable" }
+    Copy-Item "$starling/THIRD_PARTY_NOTICES.md" "$output/Starling-NOTICES.md"
     $skia = dotnet msbuild "$root/src/Enlight.Assets/Enlight.Assets.csproj" -getProperty:NuGetPackageRoot
     if ($LASTEXITCODE -or !$skia) { throw "SkiaSharp package unavailable" }
     $packages = [xml](Get-Content "$root/Directory.Packages.props")
@@ -41,9 +41,7 @@ try {
     if (!(Test-Path "$root/src/Enlight.Player/node_modules")) { npm ci --prefix "$root/src/Enlight.Player"; if ($LASTEXITCODE) { exit $LASTEXITCODE } }
     npm run build --prefix "$root/src/Enlight.Player"
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
-    $player = New-Item -ItemType Directory -Force "$output/player"
-    Copy-Item "$root/src/Enlight.Player/*.html", "$root/src/Enlight.Player/player.css" $player
-    Copy-Item "$root/src/Enlight.Player/dist" $player -Recurse -Force
+    Copy-Item "$root/src/Enlight.Player/dist" "$output/player" -Recurse -Force
 } finally { Pop-Location }
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 $exe = Get-Item "$output/Enlight.exe"

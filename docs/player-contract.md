@@ -143,9 +143,20 @@ Hosts with a separate outline can request a collapsible learner menu with `menu=
 
 A theme reaches the player after the `#` of its address, as URL-encoded JSON: `preset` (`light` or `dark`), optional `background`, `text`, `accent` and `accentText` as `#rrggbb`, `progress` (`false` hides it), `font` (`system`, `serif`, `mono`), `spacing` (`compact`, `normal`, `roomy`) and `logo` (`url` of a course image under `assets/`, `alt`). Changing only that part loads nothing again. The player ignores any other value. It is not course data and not a contract message.
 
-The editor serves these files to its WebView2 from `player/` beside the executable, at `preview.enlight.invalid` and `player.enlight.invalid`. Every other request is refused, and web messages and host objects are turned off.
+The editor serves these files to Starling from `player/` beside the executable, at `preview.enlight.invalid`. Every other request is refused. It opens `preview.html?inline`, which makes the player in the preview page itself instead of in a frame.
 
-So that a click can select a part without the pages being able to call the editor, the editor asks the player's frame a few times a second which part was clicked. Parts carry `data-node` (components) or `data-part` (lesson heading, article, block).
+So that a click can select a part, the page fetches the editor's scripts from the same request handler a few times a second and reports a clicked part on its console. Parts carry `data-node` (components) or `data-part` (lesson heading, article, block).
+
+## Preview engine limits
+
+Starling 0.10.0 differs from the browsers that learners use, so check a course in its target before delivery.
+
+- It delivers no pointer or keyboard input into frames. A module component that runs in `component.html` cannot be used or selected by clicking inside it.
+- In a frame from another origin it loads no import past the first level.
+- The preview is a picture to assistive technology: a screen reader cannot read the course in it.
+- It plays no sound. Video needs H.264 and AAC.
+- Typed text reaches the page as key presses of US letters, digits and a little punctuation, so input methods do not work there.
+- Tab moves within the preview. F6 leaves it.
 
 A trusted, enabled and pinned package supplies the code, see [module SDK](module-sdk.md#learner-side). The editor writes the verified files to a folder of its own on the device and serves it as `modules/`.
 

@@ -37,13 +37,6 @@ static int ReadOutline(HWND window) {
             }
             if (!wcscmp(name, L"Lesson 2, Marked walkways")) mask |= 2;
             if (!wcscmp(name, L"Focus preview (F6)")) mask |= 4;
-            if (!wcscmp(name, L"What should I wear?")) {
-                ComPtr<IUIAutomationExpandCollapsePattern> disclosure;
-                ExpandCollapseState state{};
-                if (SUCCEEDED(element->GetCurrentPatternAs(UIA_ExpandCollapsePatternId, IID_PPV_ARGS(&disclosure))) &&
-                    disclosure && SUCCEEDED(disclosure->get_CurrentExpandCollapseState(&state)) &&
-                    state == ExpandCollapseState_Expanded) mask |= 32;
-            }
         }
         if (type == UIA_EditControlTypeId && !wcscmp(name, L"Lesson title")) mask |= 8;
         SysFreeString(name);

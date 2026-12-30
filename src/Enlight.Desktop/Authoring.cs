@@ -34,11 +34,9 @@ internal sealed partial class Workspace
         var width = editor.BorderBox.Width;
         if (Math.Abs(editorWidth - width) < 1) return;
         editorWidth = width;
-        RefreshPreviewVisibility();
         if (shown != null) Rebuild();
     }
     private long shownRevision;
-    private (int, int, int, int) pane;
 
     private CourseNode? Selected => shown?.Find(selected);
     private string draft => fields.Title;
@@ -122,19 +120,6 @@ internal sealed partial class Workspace
         if (shown is not { } desk || desk.Course.Header.Revision == shownRevision) return;
         Render();
         Rebuild();
-    }
-
-    // The preview is a native window laid over the canvas.
-    private void Place(double scale)
-    {
-        if (guide is not null || !canvas.IsMounted || !PreviewDocked || browsing || managing || settling || publishing || searching || examining || dating || banking || importing is not null) return;
-        var box = canvas.BorderBox;
-        if (box.Width < 1 || box.Height < 1) return;
-        var next = ((int)Math.Round(box.X * scale), (int)Math.Round(box.Y * scale),
-            (int)Math.Round(box.Width * scale), (int)Math.Round(box.Height * scale));
-        if (next == pane) return;
-        pane = next;
-        preview.SetPane(next.Item1, next.Item2, next.Item3, next.Item4);
     }
 
     private void Type(Fields changed)

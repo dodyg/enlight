@@ -8,10 +8,10 @@ if ($OfflineKit) {
     if (Test-Path -LiteralPath $OfflineKit) { throw "Choose a new ZIP file for the offline kit." }
 }
 $payload = @(
-    'Enlight.exe', 'Enlight.Preview.dll', 'SDL3.dll', 'e_sqlite3.dll',
+    'Enlight.exe', 'Enlight.Probe.dll', 'SDL3.dll', 'e_sqlite3.dll',
     'goo-accesskit-0.23.dll', 'AccessKit-LICENSE.txt', 'libSkiaSharp.dll', 'SkiaSharp-LICENSE.txt', 'SkiaSharp-NOTICES.txt',
     'goo-harfbuzz.dll', 'goo-harfbuzz-gpu.dll', 'Vulkan/Runtime/HarfBuzz-COPYING.txt',
-    'WebView2-LICENSE.txt', 'scripts/Enlight.Scripting.Worker.exe'
+    'Starling-NOTICES.md', 'wasmtime.dll', 'scripts/Enlight.Scripting.Worker.exe'
 )
 $payload += Get-ChildItem -LiteralPath (Join-Path $source 'player') -Recurse -File |
     ForEach-Object { [IO.Path]::GetRelativePath($source, $_.FullName).Replace('\', '/') }
@@ -72,7 +72,7 @@ try {
         (Get-Item -LiteralPath $resolved).Attributes.HasFlag([IO.FileAttributes]::ReparsePoint)) {
         throw "Unexpected probe directory. Cleanup stopped."
     }
-    # WebView2 can hold the fresh profile lock for several seconds after the shell exits.
+    # A process that is still closing can hold the fresh profile for several seconds after the shell exits.
     $deadline = [DateTime]::UtcNow.AddSeconds(20)
     while ($true) {
         try {

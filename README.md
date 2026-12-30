@@ -10,7 +10,7 @@ Choose **Help** or press **F1** for an offline guide to the current screen. Star
 
 ## Run the prototype
 
-On Windows with the pinned .NET SDK and Visual Studio C++ developer shell targeting x64, run the following commands in PowerShell. The preview requires the WebView2 runtime.
+On Windows with the pinned .NET SDK and Visual Studio C++ developer shell targeting x64, run the following commands in PowerShell.
 
 ```powershell
 ./tools/Publish-Native.ps1 -Rid win-x64

@@ -20,8 +20,15 @@
     <PackageReference Include="Goo" />
     <PackageReference Include="Goo.Accessibility" GeneratePathProperty="true" />
     <PackageReference Include="Goo.Widgets" />
-    <PackageReference Include="Microsoft.Web.WebView2" ExcludeAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="Starling.Engine" GeneratePathProperty="true" />
     <ProjectReference Include="../Enlight.Reactive/Enlight.Reactive.csproj" />
     <ProjectReference Include="../Enlight.Scripting.Hosting/Enlight.Scripting.Hosting.csproj" />
+  </ItemGroup>
+  <!-- The preview serves the built player from beside the executable. -->
+  <ItemGroup>
+    <Content Include="../Enlight.Player/*.html;../Enlight.Player/player.css" Link="player/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../Enlight.Player/dist/**/*" Link="player/dist/%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

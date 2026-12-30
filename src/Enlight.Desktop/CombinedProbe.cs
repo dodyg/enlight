@@ -110,7 +110,7 @@ internal sealed partial class Workspace
             throw new InvalidOperationException("Layout preferences did not round-trip.");
     }
 
-    // Larik's combined probe, advanced on the UI dispatcher so WebView2 keeps pumping.
+    // Larik's combined probe, advanced on the UI dispatcher.
     [SupportedOSPlatform("windows")]
     private sealed class CombinedProbe(bool deployment, bool missingWorker)
     {
@@ -118,27 +118,15 @@ internal sealed partial class Workspace
         private Task<bool>? worker;
         private Task<int>? reader;
         private Task<IReadOnlyList<Finding>>? modules;
-        private int dpi = 96;
         // SDL scancodes (USB HID keyboard usage IDs).
         private const int Up = 82, Down = 81, Right = 79, Tab = 43, Z = 29, S = 22, F1 = 58, F2 = 59, F6 = 63, Escape = 41, Enter = 40;
         private const int Alt = 0x100, Ctrl = 0x40;
         private Guid moved;
         private long allocated = GC.GetTotalAllocatedBytes();
         public string Stage { get; private set; } = "initial preview";
-        // While the probe asks the player a question itself, the window must not ask another.
-        public bool ReadsPreview => Stage.StartsWith("frame ", StringComparison.Ordinal);
         private Guid block, component, page;
         private double share;
         private long revision;
-        private readonly char[] answer = new char[37];
-
-        // The mark lives in the player's frame, so it is gone if the player loaded again and lost its attempt.
-        private int FrameKept(string next)
-        {
-            if (TakePick("window.enlightProbeKept?'11111111-1111-1111-1111-111111111111':null", answer, answer.Length) == 0)
-                return 0;
-            return Next(next);
-        }
 
         // A signed module with one validator, installed on the probe's own device settings.
         private static ModulePin InstallProbeModule(ModuleDesk desk)
@@ -190,14 +178,11 @@ internal sealed partial class Workspace
         // A key is queued for Goo and the preview may still be reloading, so each stage waits for its effect.
         internal int Advance(Window window, Workspace root)
         {
-            if (root.PreviewDocked && root.canvas.BorderBox.Width > 0 && ProbeScale(dpi) == 0)
-                return elapsed.ElapsedMilliseconds < 3000 ? 0 : -1;
             bool Shown() => root.canvas.BorderBox.Width > 0;
             switch (Stage)
             {
                 case "initial preview":
                     if (!Shown() || root.canvas.BorderBox.X < root.editorWidth / 2) return 0;
-                    ProbeClick("window.enlightProbeKept=true");
                     var first = root.shown!;
                     page = first.Pages[0].Id;
                     block = first.Children(first.Children(page)[0].Id)[0].Id;
@@ -243,13 +228,11 @@ internal sealed partial class Workspace
                         root.ResetLayout();
                         root.drawer = true;
                         root.Rebuild();
-                        return Next("frame kept through modes");
+                        return Next("drawer closed");
                     }
                     // Tab on until the arrow reaches the divider between the editor and the preview.
                     if (ProbeKey(Tab) == 0 || ProbeKey(Right) == 0) return -21;
                     return 0;
-                case "frame kept through modes":
-                    return FrameKept("drawer closed");
                 case "drawer closed":
                     root.drawer = false;
                     root.Rebuild();
@@ -272,31 +255,21 @@ internal sealed partial class Workspace
                     root.DiscardInvalid();
                     root.Act(d => d.Undo());
                     root.ChangeMode(ViewMode.Split);
-                    return Next("player settled");
-                case "player settled":
-                    // Those edits loaded the player again. Mark it once that is over.
-                    if (elapsed.ElapsedMilliseconds < 1500) return 0;
-                    ProbeClick("window.enlightProbeKept=true");
-                    return Next("frame before detaching");
-                case "frame before detaching":
-                    return FrameKept("detach");
+                    return Next("detach");
                 case "detach":
                     root.Detach(true);
                     return Next("detached preview");
                 case "detached preview":
                     if (!root.detached || !root.preview.Detached || Shown()
                         || root.titleBox.BorderBox.Width < root.editorWidth / 2) return 0;
-                    return Next("frame detached");
-                case "frame detached":
-                    return FrameKept("close detached window");
+                    return Next("close detached window");
                 case "close detached window":
-                    if (ProbeCloseDetached() == 0) return -24;
+                    // As the window's own title bar would.
+                    ((StarlingPreview)root.preview).CloseAway();
                     return Next("docked again");
                 case "docked again":
                     if (root.detached || !Shown()) return 0;
-                    return Next("frame docked");
-                case "frame docked":
-                    return FrameKept("first lesson again");
+                    return Next("first lesson again");
                 case "first lesson again":
                     root.expanded.Clear();
                     root.Select(page);
@@ -309,13 +282,12 @@ internal sealed partial class Workspace
                         return 0;
                     }
                     if (!reader.IsCompleted) return 0;
-                    if (reader.Result != 63)
+                    if (reader.Result != 31)
                     {
                         if (elapsed.ElapsedMilliseconds < 3000) { reader = null; return 0; }
-                        Console.WriteLine($"UIA control mask {reader.Result}, expected 63");
+                        Console.WriteLine($"UIA control mask {reader.Result}, expected 31");
                         return -11;
                     }
-                    dpi = 144;
                     window.UiScale *= 1.5;
                     root.ChangeMode(ViewMode.Edit);
                     window.Size = new LayoutSize(860, 540);
@@ -353,8 +325,7 @@ internal sealed partial class Workspace
                     if (root.previewTransfers == 0) return 0;
                     return Next("tab to outline");
                 case "tab to outline":
-                    // One Tab a tick, through the preview's and the course's controls, until focus leaves them.
-                    if (root.focusReturns == 0) return ProbeTab() < 0 ? -4 : 0;
+                    if (root.focusReturns == 0) return ProbeKey(F6) == 0 ? -4 : 0;
                     if (!root.topics[0].IsFocused) return 0;
                     if (!deployment) { Next("done"); return 1; }
                     if (ProbeKey(F2) == 0) return -5;

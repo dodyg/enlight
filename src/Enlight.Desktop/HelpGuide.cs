@@ -238,7 +238,7 @@ internal sealed class HelpGuide
             "Start with the message in the bottom bar or Course checks. Save a copy before changing a course you need to recover.",
             [
                 ("My change won’t save", "Check the editor for invalid entries, including missing titles and incomplete choices. The bottom bar names the problem. Correct it and save again. If the folder is unavailable, use Save as on a writable drive."),
-                ("The preview is blank", "Check the bottom preview status. Save and reopen. Verify that the WebView2 runtime is installed. If a module fails, reopen in safe mode and check its version and permissions."),
+                ("The preview is blank", "Check the bottom preview status. Save and reopen. If a module fails, reopen in safe mode and check its version and permissions."),
                 ("A learner cannot finish", "Reset the attempt in Preview mode. Check required activities and prerequisite loops. Try every answer path and confirm the pass mark and submission limit in Course."),
                 ("The LMS rejects the ZIP", "Confirm the SCORM edition, file size and upload target. Use the ZIP produced by Publish without nesting it in another folder. Review the build report and try a staging launch.")
             ], "When asking for help, include the action, error message, app version and target edition. Remove learner details and private paths.", "error failure support crash repair problem stuck hidden unavailable")

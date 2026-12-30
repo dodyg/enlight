@@ -25,7 +25,7 @@ The modes are also in Ctrl+K, as are **Reset layout**, **Toggle outline** and **
 
 A narrow window hides the outline first, then the preview, without changing the saved layout. The outline button then shows the outline for a moment in place of the editor. Pane widths, the outline and the mode are remembered on this device and are not part of the course.
 
-**Detach preview** moves the preview to its own window, on a second monitor if there is one, and gives its space to the editor. It is the same player, so the attempt continues. Closing that window, choosing **Dock preview** or choosing Preview mode brings it back.
+**Detach preview** moves the preview to its own window and gives its space to the editor. It is the same player, so the attempt continues. Closing that window, choosing **Dock preview** or choosing Preview mode brings it back.
 
 The **Width** list offers Fit, Mobile (360 px), Tablet (768 px) and Desktop (1280 px). A width larger than the pane is kept: the preview scrolls and says so.
 
@@ -82,7 +82,7 @@ Each choice has its own field with a **Correct** tick. A single-answer question 
 
 ## Selecting from the preview
 
-Clicking a component, block, article or lesson heading in the preview selects it in the outline and editor. Focus stays in the preview, and the click still does what it does for a learner. Links between parts only navigate. A component that runs in its own frame is selected by clicking its surround.
+Clicking a component, block, article or lesson heading in the preview selects it in the outline and editor. Focus stays in the preview, and the click still does what it does for a learner. Links between parts only navigate. A component that runs in its own frame is selected by clicking its surround, and cannot be operated in the preview. See the [preview limits](player-contract.md#preview-engine-limits).
 
 ## Media library
 

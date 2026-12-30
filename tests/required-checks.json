@@ -99,6 +99,8 @@
     "Enlight.Tests.U01.WorkspaceTests.Properties_and_completion_rules_start_closed",
     "Enlight.Tests.U01.WorkspaceTests.A_narrow_window_shows_the_outline_for_a_moment",
     "Enlight.Tests.U01.WorkspaceTests.The_preview_detaches_and_docks",
+    "Enlight.Tests.L03.BrowserTests.The_preview_engine_shows_the_player_and_reports_a_click",
+    "Enlight.Tests.L03.StarlingTests.The_workspace_shows_the_course_and_takes_keys_back",
     "Enlight.Tests.Y02.BankTests.A_bank_too_small_is_refused_and_an_attempt_counts_only_what_it_is_asked",
     "Enlight.Tests.Y02.BankTests.A_learner_keeps_the_questions_across_resume_and_retry",
     "Enlight.Tests.Y02.BankTests.The_page_puts_a_question_in_a_bank_and_removing_it_takes_it_out",

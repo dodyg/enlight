@@ -29,10 +29,7 @@ internal sealed partial class Workspace
     private void ShowPreview(int visible)
     {
         previewRequested = visible != 0;
-        RefreshPreviewVisibility();
     }
-
-    private void RefreshPreviewVisibility() => preview.SetVisible(PreviewVisible);
 
     private void ChangeMode(ViewMode next)
     {
@@ -41,7 +38,6 @@ internal sealed partial class Workspace
         if (next == ViewMode.Preview && detached) Detach(false);
         mode = next;
         drawer = false;
-        RefreshPreviewVisibility();
         // Also brings the preview back to the author's lesson after the learner moved elsewhere.
         Render();
         Rebuild();
@@ -52,7 +48,6 @@ internal sealed partial class Workspace
         if (away && mode == ViewMode.Preview) mode = ViewMode.Split;
         detached = preview.Detach(away);
         drawer = false;
-        RefreshPreviewVisibility();
         Render();
         Rebuild();
     }
@@ -62,7 +57,6 @@ internal sealed partial class Workspace
     {
         if (detached == preview.Detached) return;
         detached = !detached;
-        RefreshPreviewVisibility();
         Render();
         Rebuild();
     }
@@ -122,7 +116,7 @@ internal sealed partial class Workspace
         var inner = new SplitPane
         {
             First = Pane(EditorVisible, Inspector(desk)),
-            Second = new Column
+            Second = new Column(preview.Surface())
             {
                 Handle = canvas, FlexGrow = 1, Margin = new Edges(0, 1),
                 Display = PreviewDocked ? Display.Flex : Display.None
