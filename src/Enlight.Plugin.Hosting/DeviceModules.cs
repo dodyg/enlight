@@ -13,6 +13,9 @@ public sealed record DeviceRules(
 {
     public static DeviceRules None { get; } = new([], [], false, []);
 
+    /// <summary>Creation preferences only. Unlike device denials these never override a course.</summary>
+    public string[] OffForNewCourses { get; init => field = value ?? []; } = [];
+
     /// <summary>What modules may ask the host for. Each belongs to one project and one package content.</summary>
     public PermissionGrant[] Grants { get; init => field = value ?? []; } = [];
 }
@@ -56,6 +59,14 @@ public sealed class DeviceModules(string file)
     public void Deny(string moduleId) => Change(r => r with { Denied = [.. r.Denied.Append(moduleId).Distinct()] });
 
     public void Allow(string moduleId) => Change(r => r with { Denied = [.. r.Denied.Where(id => id != moduleId)] });
+
+    public void SetNewCourseDefault(string moduleId, bool enabled) => Change(r => r with
+    {
+        OffForNewCourses = enabled ? [.. r.OffForNewCourses.Where(id => id != moduleId)]
+            : [.. r.OffForNewCourses.Append(moduleId).Distinct()]
+    });
+
+    public void ResetNewCourseDefaults() => Change(r => r with { OffForNewCourses = [] });
 
     public void TrustPublisher(TrustedPublisher key) =>
         Change(r => r with { Publishers = [.. r.Publishers.Append(key).Distinct()] });

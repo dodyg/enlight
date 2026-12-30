@@ -24,6 +24,14 @@ internal sealed class ModuleDesk(
     private IReadOnlyList<BundledPlugin> Registry => bundled ?? Tools.Registry;
     public bool BuiltIn(string id) => bundled is null && Tools.Owns(id);
 
+    // The editor already treats absent built-in pins as on. Store only explicit opt-outs.
+    public ModulePin[] NewCoursePins()
+    {
+        var off = Device.Rules.OffForNewCourses;
+        return [.. Tools.Effective([]).Where(p => BuiltIn(p.ModuleId) && off.Contains(p.ModuleId))
+            .Select(p => p with { Enabled = false })];
+    }
+
     // Only course code participates in package trust. Changing an editor preference never grants it.
     public ModulePin[] CoursePins(Desk desk) => [.. desk.Pins.Where(p => !BuiltIn(p.ModuleId))];
     public bool UsesPackages(Desk desk) => CoursePins(desk).Any(p => p.Enabled);

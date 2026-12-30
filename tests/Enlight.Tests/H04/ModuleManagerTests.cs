@@ -120,6 +120,56 @@ public sealed class ModuleManagerTests : IDisposable
         $"{p.ModuleId[(p.ModuleId.LastIndexOf('.') + 1)..]}:{p.Version}:{(p.Enabled ? "on" : "off")}"));
 
     [Test]
+    public async Task New_course_defaults_survive_restart_and_do_not_change_existing_or_imported_courses()
+    {
+        using var first = Device();
+        picker.Answers.Enqueue(root);
+        await first.CreateAsync(Templates.Blank);
+        var original = first.Desk!.Folder;
+        first.Modules.Device.SetNewCourseDefault(DesktopModules.Media, false);
+        await Assert.That(first.Modules.Tools.Active(DesktopModules.Media)).IsTrue();
+        first.Close();
+
+        using var launcher = Device();
+        var modules = launcher.Modules;
+        await Assert.That(modules.NewCoursePins().Single().ModuleId).IsEqualTo(DesktopModules.Media);
+        var publisher = modules.Tools.Registry.First(p => p.Manifest.Targets.Length > 0).Manifest.Id;
+        modules.Device.SetNewCourseDefault(publisher, false);
+        modules.Device.SetNewCourseDefault(DesktopModules.Media, true);
+        modules.Device.Deny(DesktopModules.Appearance);
+        foreach (var starter in new[] { false, true })
+        {
+            launcher.Name = starter ? "Starter" : "Blank";
+            picker.Answers.Enqueue(root);
+            await launcher.CreateAsync(starter ? Templates.Starter : Templates.Blank);
+            var desk = launcher.Desk!;
+            var pin = desk.Pins.Single();
+            await Assert.That(pin.ModuleId).IsEqualTo(publisher);
+            await Assert.That(pin.Enabled).IsFalse();
+            await Assert.That(modules.Tools.Active(DesktopModules.Media)).IsTrue();
+            await Assert.That(modules.Tools.Active(DesktopModules.Appearance)).IsFalse();
+            await Assert.That(launcher.Publishing.Editions.Count).IsEqualTo(1);
+            if (starter) desk.Export(At("copy.enlight.zip"));
+            launcher.Close();
+        }
+
+        modules.Device.ResetNewCourseDefaults();
+        await Assert.That(modules.NewCoursePins()).IsEmpty();
+        await Assert.That(modules.Device.Rules.Denied).Contains(DesktopModules.Appearance);
+        modules.SetBlocked(null, DesktopModules.Appearance, false);
+        picker.Answers.Enqueue(At("copy.enlight.zip"));
+        picker.Answers.Enqueue(root);
+        await launcher.ImportAsync();
+        await Assert.That(modules.Tools.Active(publisher)).IsFalse();
+        await Assert.That(modules.Tools.Active(DesktopModules.Appearance)).IsTrue();
+        launcher.Close();
+        modules.Device.SetNewCourseDefault(DesktopModules.Media, false);
+        launcher.Open(original);
+        await Assert.That(launcher.Desk!.Pins).IsEmpty();
+        await Assert.That(modules.Tools.Active(DesktopModules.Media)).IsTrue();
+    }
+
+    [Test]
     public async Task Built_in_tools_can_all_be_disabled_and_restored_without_changing_content()
     {
         using var launcher = Device();

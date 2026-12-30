@@ -38,6 +38,9 @@ public sealed partial class Project : IProjectStore, IDisposable
 
     public static Project Create(string folder, CourseContent initial) => CreateCopy(folder, initial, null, [], null);
 
+    public static Project Create(string folder, CourseContent initial, ModulePin[] pins) =>
+        CreateCopy(folder, initial, null, pins, null);
+
     // A source folder and its pins are given when the new project is a copy that keeps media.
     private static Project CreateCopy(string folder, CourseContent initial, string? source, ModulePin[] pins,
         CourseTheme? theme)

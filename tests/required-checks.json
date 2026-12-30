@@ -48,6 +48,7 @@
     "Enlight.Tests.H03.PackagedModuleTests.Oversized_messages_hangs_and_failed_containment_end_the_run",
     "Enlight.Tests.H03.PackagedModuleTests.Release_builds_run_no_unsigned_or_changed_code",
     "Enlight.Tests.H03.PackagedModuleTests.A_failing_listener_is_turned_off_without_stopping_another",
+    "Enlight.Tests.H04.ModuleManagerTests.New_course_defaults_survive_restart_and_do_not_change_existing_or_imported_courses",
     "Enlight.Tests.H04.ModuleManagerTests.Built_in_tools_can_all_be_disabled_and_restored_without_changing_content",
     "Enlight.Tests.H04.ModuleManagerTests.Device_denial_overrides_course_tools_and_never_grants_package_trust",
     "Enlight.Tests.H04.ModuleManagerTests.Install_disable_cascade_upgrade_cancel_rollback_and_uninstall",

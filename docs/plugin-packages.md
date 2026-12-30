@@ -30,7 +30,13 @@ Open **Modules** in a writable course and choose **Turn off** or **Turn on**. Re
 
 The Library entry disappears when both library modules are off. Publish disappears when both publishers are off. The outline, content editors, course checks, saving, recovery, local preview, archive export and module manager stay available.
 
-All five tools default to on for compatibility. Opening a course does not write pins. An explicit course change stores the built-in version, manifest digest and enabled state in the existing lock. Built-in IDs are reserved. These compiled tools run independently of trust in course packages. Enabling a tool cannot grant permission to an installed package.
+### New course defaults
+
+In **Modules → New course defaults**, check the tools to enable when creating a blank or starter course. Changes save immediately on this device. **Restore defaults** checks all five tools again. A blocked tool can still be checked here. It stays unavailable on this device until you allow it.
+
+New courses record disabled tools in the course lock at creation. Unpinned built-ins remain enabled for compatibility. Changing the defaults never changes an open or saved course. Save As and archive import keep the source course's choices. To change one course, open it and use **Turn on** or **Turn off** under **Available modules**.
+
+Opening a course does not write pins. An explicit course change stores the built-in version, manifest digest and enabled state in the existing lock. Built-in IDs are reserved. These compiled tools run independently of trust in course packages. Enabling a tool cannot grant permission to an installed package.
 
 ## Opening a course
 

@@ -77,8 +77,10 @@ internal sealed partial class Workspace
         };
         var setup = new List<Blob> { Section(Icon.Fetch, "Install a module"),
             Hint("Choose an .enlplugin package. Enable it separately in each course that needs it.") };
+        var settings = new List<Blob>();
         try
         {
+            settings.Add(NewCourseDefaults(launcher.Modules));
             Fill(installed, setup, launcher.Modules);
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
@@ -86,8 +88,31 @@ internal sealed partial class Workspace
             rows.Add(new Banner(error.Message, Tone.Warning));
         }
 
-        rows.Add(Pair(Panel(installed), Panel(setup)));
+        settings.Add(Panel(setup));
+        rows.Add(Pair(Panel(installed), new Column([.. settings]) { Gap = 20 }));
         return Page("Modules", () => ShowModules(false), rows);
+    }
+
+    private Blob NewCourseDefaults(ModuleDesk modules)
+    {
+        var rules = modules.Device.Rules;
+        var items = new List<Blob>
+        {
+            Section(Icon.Sliders, "New course defaults"),
+            Hint("Choose which built-in modules start enabled in blank and starter courses. Changes save immediately and leave existing courses alone.")
+        };
+        foreach (var plugin in modules.Tools.Registry)
+        {
+            var id = plugin.Manifest.Id;
+            var label = plugin.Manifest.Name + (rules.Denied.Contains(id) ? " (blocked on this device)" : "");
+            items.Add(new Checkbox(!rules.OffForNewCourses.Contains(id),
+                value => Do(() => modules.Device.SetNewCourseDefault(id, value)), label)
+                { Key = $"default-{id}", AccessibilityName = $"{label} for new courses" });
+        }
+        items.Add(Buttons("reset-defaults", new ActionButton("Restore defaults",
+            () => Do(modules.Device.ResetNewCourseDefaults), ButtonVariant.Outline)
+            { Disabled = rules.OffForNewCourses.Length == 0 }));
+        return Panel(items);
     }
 
     private void Fill(List<Blob> rows, List<Blob> setup, ModuleDesk modules)

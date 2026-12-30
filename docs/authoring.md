@@ -2,6 +2,8 @@
 
 On **Courses**, name a new blank or starter course, open a course folder, import a ZIP archive or select a recent course. The × beside a recent course removes only the shortcut.
 
+To choose the built-in tools for future blank and starter courses, open [Modules → New course defaults](plugin-packages.md#new-course-defaults).
+
 The top bar opens **Course**, **Library** and **Modules**. Escape returns to the previous workspace. The toolbar below it contains undo, redo, commands, export and save actions. The bottom bar shows save and preview status.
 
 The open course has three panes. Both dividers move by pointer and keyboard.

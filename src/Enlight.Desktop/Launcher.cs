@@ -58,7 +58,7 @@ internal sealed class Launcher(string preferences, IPicker picker, ITimers timer
 
         Try("The course could not be created", () =>
         {
-            Project.Create(folder, template(name)).Dispose();
+            Project.Create(folder, template(name), Modules.NewCoursePins()).Dispose();
             Open(folder);
         });
     }
