@@ -1,5 +1,6 @@
 {
   "tests": [
+    "Enlight.Tests.AUTH04.StatisticsTests.Words_are_counted_without_Markdown_and_practice_by_its_parts",
     "Enlight.Tests.I02.FlashcardTests.An_author_adds_a_card",
     "Enlight.Tests.I02.FlashcardTests.A_learner_turns_every_card_marks_them_and_returns_to_them",
     "Enlight.Tests.I01.TabTests.An_author_adds_tabs_and_names_them",

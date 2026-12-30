@@ -176,6 +176,12 @@ internal sealed class HelpGuide
                 ("Add stops", "Choose Add a question, Add a note or Add a link. Type the time, a heading and, for a question, one choice a line with * before each correct one."),
                 ("Require", "Under Completion rules choose completed to require the questions, or ended to require the whole video.")
             ], "Questions are never scored. A learner cannot seek past an unanswered one, and every stop is also listed under the video. The editor's preview plays no video.", "video question cue pause timed stop"),
+        new("statistics", "Build lessons", "Course statistics",
+            "Words, reading time, sound and video length and practice time.",
+            [
+                ("Open", "Press Ctrl+K and choose Course statistics."),
+                ("Read", "See the whole course first and then each lesson. The page states what it assumes.")
+            ], "Transcripts and descriptions are not counted, and MP3 lengths cannot be read.", "statistics word count duration reading time"),
         new("accessibility", "Build lessons", "Accessibility review",
             "Automatic findings, what needs your judgment and checks to make by hand.",
             [

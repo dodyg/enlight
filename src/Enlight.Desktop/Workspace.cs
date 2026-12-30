@@ -67,8 +67,8 @@ internal sealed partial class Workspace : Cell
             shown = launcher.Desk;
             reviewOrder = false;
             Forget();
-            (managing, browsing, settling, publishing, searching, examining, dating, banking, reviewing) =
-            (false, false, false, false, false, false, false, false, false);
+            (managing, browsing, settling, publishing, searching, examining, dating, banking, reviewing, counting) =
+            (false, false, false, false, false, false, false, false, false, false);
         (importing, asked) = (null, null);
             if (detached && shown is null) detached = preview.Detach(false);
             ShowPreview(shown is null ? 0 : 1);
@@ -101,7 +101,7 @@ internal sealed partial class Workspace : Cell
 
     // Whether the editor is in front, so that what the preview reports belongs to what the author sees.
     private bool Previewing => guide is null && shown is not null && !(palette || browsing || managing || settling
-        || publishing || searching || examining || dating || banking || reviewing || importing is not null);
+        || publishing || searching || examining || dating || banking || reviewing || counting || importing is not null);
 
     private void Save()
     {
@@ -167,7 +167,7 @@ internal sealed partial class Workspace : Cell
     protected override Blob Build() => Theme.Scope(StudioTheme, Screen, null!, "studio");
 
     private Blob Screen() => guide is { } book ? HelpPage(book) : managing ? ModulesPage()
-        : shown is { } desk ? searching ? SearchPage(desk) : examining ? HealthPage(desk) : reviewing ? ReviewPage(desk) : dating ? VersionsPage(desk) : banking ? BanksPage(desk) : importing is { } plan ? ImportPage(plan) : publishing ? PublishPage(desk) : settling ? CoursePage(desk) : browsing ? LibraryPage(desk) : Editor(desk) : Start();
+        : shown is { } desk ? searching ? SearchPage(desk) : examining ? HealthPage(desk) : reviewing ? ReviewPage(desk) : counting ? StatisticsPage(desk) : dating ? VersionsPage(desk) : banking ? BanksPage(desk) : importing is { } plan ? ImportPage(plan) : publishing ? PublishPage(desk) : settling ? CoursePage(desk) : browsing ? LibraryPage(desk) : Editor(desk) : Start();
 
     private Blob Start()
     {
