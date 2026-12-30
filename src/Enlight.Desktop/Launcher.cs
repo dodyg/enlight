@@ -11,7 +11,7 @@ internal sealed class Launcher(string preferences, IPicker picker, ITimers timer
 {
     private const string Extension = ".enlight";
     private const string Archive = ".enlight.zip";
-    private bool leaving;
+    private long? discardOfferedFor;
 
     public string Name { get; set; } = "Untitled";
     public string Message { get; private set; } = "";
@@ -196,8 +196,8 @@ internal sealed class Launcher(string preferences, IPicker picker, ITimers timer
     /// </summary>
     public bool MayLeave()
     {
-        if (Desk is not { } desk || desk.Flush() || leaving) return true;
-        leaving = true;
+        if (Desk is not { } desk || desk.Flush() || discardOfferedFor == desk.DraftVersion) return true;
+        discardOfferedFor = desk.DraftVersion;
         Say("The last edit is not saved. Use Save As to keep it, or close again to discard it.");
         return false;
     }
@@ -208,7 +208,7 @@ internal sealed class Launcher(string preferences, IPicker picker, ITimers timer
         Desk?.Dispose();
         Modules.Tools.Dispose();
         Desk = null;
-        leaving = false;
+        discardOfferedFor = null;
         Say("");
     }
 
@@ -217,7 +217,7 @@ internal sealed class Launcher(string preferences, IPicker picker, ITimers timer
         // The new course is already open, so a failure to open it never closes the current one.
         Desk?.Dispose();
         Desk = next;
-        leaving = false;
+        discardOfferedFor = null;
         Recent.Add(next.Folder);
         try { Modules.Refresh(next); }
         catch (Exception error) when (Expected(error))

@@ -45,12 +45,16 @@ internal sealed partial class Desk
     private IEnumerable<CourseNode> InOrder(Guid parent) =>
         Children(parent).SelectMany(n => InOrder(n.Id).Prepend(n));
 
+    /// <summary>A discard warning applies only to the draft the author saw.</summary>
+    internal long DraftVersion { get; private set; }
+
     /// <summary>Holds a changed node as the pending edit. The committed node discards it.</summary>
     public void Type(CourseNode changed)
     {
         if (ReadOnly) return;
         var node = Find(changed.Id);
         if (node is null) return;
+        DraftVersion++;
         var same = node.Title == changed.Title && (node.Activity is null
             || node.Activity.Payload.AsSpan().SequenceEqual(changed.Activity!.Payload));
         if (same) saves!.Discard();

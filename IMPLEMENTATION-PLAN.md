@@ -1,6 +1,6 @@
 # Enlight implementation plan
 
-**Status · F01–F06 and C01–C05 complete.** Next up is C06 offline qualification. Release is blocked until **R04** passes.
+**Status · F01–F06 and C01–C05 complete.** C06 awaits a disconnected two-machine handoff. Release is blocked until **R04** passes.
 
 Read the [product requirements](docs/requirements.md), [architecture](docs/architecture.md) and [Larik reuse inventory](docs/larik-reuse.md). This plan follows [Larik's implementation plan](https://github.com/dodyg/larik/blob/3682178c654e6845ea37c9014ed1756a4a1102b4/IMPLEMENTATION-PLAN.md) with explicit dependencies, failing examples, independent checks and a handoff. Enlight requirements control scope. Task IDs here are distinct from requirement IDs.
 
@@ -165,7 +165,7 @@ Each owner supplies fixtures or observations for its scenarios. These rows defin
 
 ## Handoff
 
-**Current state.** [F04](evidence/F04/result.md) passed on 2026-12-29. [F06](evidence/F06/result.md) passed on 2026-12-30. C06 remains open. Physical x64 qualification, LMS access and signing remain pending.
+**Current state.** [F04](evidence/F04/result.md) passed on 2026-12-29. [F06](evidence/F06/result.md) passed on 2026-12-30. C06 remains open for the [offline handoff](evidence/C06/offline.md). Physical x64 qualification, LMS access and signing remain pending.
 
 - **New course defaults · H04 / P03** · Added per-device preferences for all five built-ins in [Modules](docs/plugin-packages.md#new-course-defaults). Blank and starter creation record opt-outs before the project manifest is written. H04 passed 6/6 focused checks, covering restart, reset, device blocks, reopening and archive import. Both win-x64 Native AOT deployment checks passed on ARM64 under emulation. Named profiles remain separate under M01.
 
@@ -200,7 +200,7 @@ Each owner supplies fixtures or observations for its scenarios. These rows defin
 
 - **L01 built, open** · 3/3 L01 tests, the TypeScript build and 18 valid and 30 invalid [shared fixtures](tests/fixtures/player) passed. The [player contract](docs/player-contract.md) and learner projection are defined. L01 was started ahead of its F04 dependency, so its box stays unchecked until F04 passes. Deferred: cross-revision resume (L02, B05), sender and revision checks on the bridge (L03), projections for other modules (H01, B01).
 
-- **C06 built, open** · 5/5 C06 checks passed, C02–C05 rechecked, and both native x64 deployment probes reopened and restored their course. The shell now provides New, Recent, Open, Save, Save As, archive export and import, recovery and read-only opening. C06 was started ahead of its F06 dependency. Still open: two physical offline installations, the real file choosers, Ctrl+S, and quiz editing from the window, which arrives with U03. See [C06 evidence](evidence/C06/result.md).
+- **C06 built, open** · Focused C06 6/6, C04 4/4 and C05 3/3 passed. Added draft guards on close and transfer, a fresh warning when typing after a failed close, and recovery after process termination at autosave commit. The native probes edited lesson and quiz fields, saved with Ctrl+S and transferred an archive between separate app copies. The receiver matched content, module pins, theme and media bytes in writable and read-only modes. [Evidence](evidence/C06/result.md) records the one-host limit. The final build stalled once at “open lesson” and passed both deployment modes on rerun. The intermittent keyboard issue, two-machine offline run and native picker checks remain open.
 
 - **F04 passed** · Five scheduling tests passed. The hidden win-x64 probe verified offline browser navigation, accessible names and headings, Enter on disclosures, outline selection and preview bounds at two UI scales. A hands-on round on 2026-12-29 passed keyboard selection, focus return, two monitor scales and launch with Wi-Fi off, on the ARM64 host under emulation. A second round with NVDA 2026.3 passed lesson selection, headings, the expandable control and focus return. Physical x64 hardware has not been used; that stays with the pending x64 qualification. See [F04 evidence](evidence/F04/result.md). C06 joins the storage and desktop work.
 

@@ -13,6 +13,7 @@ internal sealed partial class Workspace : Cell
     private string previewState = Starting;
     private string shownStatus = "";
     private readonly ElementHandle titleBox = new();
+    private readonly ElementHandle questionBox = new();
     private int focusReturns;
     private bool busy;
 
@@ -88,7 +89,15 @@ internal sealed partial class Workspace : Cell
 
     private void Close()
     {
-        if (Apply()) launcher.Close();
+        // Launcher owns the flush and the second-close decision after a failed write.
+        if (ValidDraft()) launcher.Close();
+    }
+
+    private bool ValidDraft()
+    {
+        if (fieldError is null) return true;
+        titleBox.Focus();
+        return false;
     }
 
     // One chooser at a time. A failed action says so and leaves the window open.
@@ -252,7 +261,7 @@ internal sealed partial class Workspace : Cell
         }), null, 100, 200);
         window.OnClosing = () =>
         {
-            if (!launcher.MayLeave()) return false;
+            if ((!probe && !root.ValidDraft()) || !launcher.MayLeave()) return false;
             ClosePreview();
             return true;
         };

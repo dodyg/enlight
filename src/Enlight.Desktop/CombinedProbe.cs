@@ -13,6 +13,7 @@ using Goo;
 internal sealed partial class Workspace
 {
     private const string Edited = "Safety & equipment";
+    private const string EditedQuestion = "Which route should you follow across the warehouse?";
 
     // After the window: the published build reads back what it wrote, then moves it through an archive.
     private static int CheckCourse(string folder, string scratch, bool edited)
@@ -22,7 +23,10 @@ internal sealed partial class Workspace
         static byte[] Bytes(Project project) => JsonSerializer.SerializeToUtf8Bytes(
             project.Session.Snapshot(), ProjectJson.Default.CourseContent);
         using var original = Project.Open(folder);
-        if (edited && original.Session.Snapshot().Nodes.Count(n => n.Title == Edited) != 1) return 1;
+        var saved = original.Session.Snapshot();
+        if (edited && (original.HasRecovery || saved.Nodes.Count(n => n.Title == Edited) != 1
+            || Desk.FieldsOf(saved.Nodes.Single(n => n.Id == saved.Assessment!.Questions[0])).Question != EditedQuestion))
+            return 1;
         original.Archive(archive);
         Project.Restore(archive, restored);
         using var copy = Project.Open(restored);
@@ -37,9 +41,16 @@ internal sealed partial class Workspace
         var folder = Path.Combine(scratch, "library.enlight");
         Project.Restore(archive, folder);
         var picture = Path.Combine(scratch, "picture.png");
-        using (var bitmap = new SkiaSharp.SKBitmap(4, 4))
-        using (var data = bitmap.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100))
+        using (var bitmap = new SkiaSharp.SKBitmap(240, 80))
+        {
+            bitmap.Erase(SkiaSharp.SKColors.DarkSlateGray);
+            using var canvas = new SkiaSharp.SKCanvas(bitmap);
+            using var stripe = new SkiaSharp.SKPaint { Color = SkiaSharp.SKColors.Gold };
+            canvas.DrawRect(0, 6, bitmap.Width, 6, stripe);
+            canvas.DrawRect(0, 68, bitmap.Width, 6, stripe);
+            using var data = bitmap.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
             File.WriteAllBytes(picture, data.ToArray());
+        }
         using var desk = Desk.Open(folder, new Enlight.Reactive.Timers(TimeProvider.System, new GooDispatcher()));
         var page = desk.Pages[0].Id;
         var block = desk.Children(desk.Children(page)[0].Id)[0].Id;
@@ -53,6 +64,38 @@ internal sealed partial class Workspace
             || desk.SetGraded(quiz, true).Problem is not null || desk.Findings.Length != 0
             || desk.SetTheme(new("dark")).Problem is not null || desk.Theme.Preset != "dark") return 1;
         Console.WriteLine("passed course rules and theme");
+        if (!desk.Save()) return 1;
+        desk.Export(Path.Combine(scratch, "handoff.enlight.zip"));
+        File.WriteAllText(Path.Combine(scratch, "handoff.sha256"), Fingerprint(desk));
+        return 0;
+    }
+
+    // Compare canonical data and the actual bytes of each asset across separately deployed binaries.
+    private static string Fingerprint(Desk desk)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        hash.AppendData(JsonSerializer.SerializeToUtf8Bytes(desk.Course, ProjectJson.Default.CourseContent));
+        hash.AppendData(JsonSerializer.SerializeToUtf8Bytes(desk.Pins, ProjectJson.Default.ModulePinArray));
+        hash.AppendData(JsonSerializer.SerializeToUtf8Bytes(desk.Theme, ProjectJson.Default.CourseTheme));
+        foreach (var asset in desk.Course.Assets.OrderBy(a => a.Id))
+        {
+            using var stream = File.OpenRead(Path.Combine(desk.Folder, asset.RelativePath));
+            var digest = SHA256.HashData(stream);
+            if (Convert.ToHexStringLower(digest) != asset.Sha256)
+                throw new InvalidDataException("The restored media differs from its recorded digest.");
+            hash.AppendData(digest);
+        }
+        return Convert.ToHexStringLower(hash.GetHashAndReset());
+    }
+
+    internal static int VerifyTransfer(string archive, string destination, string expected)
+    {
+        Project.Restore(archive, destination);
+        using var desk = Desk.Open(destination, new Enlight.Reactive.Timers(TimeProvider.System, new GooDispatcher()));
+        if (desk.Recovered != null || desk.Media.Length == 0 || Fingerprint(desk) != expected) return 1;
+        using var reader = Desk.OpenReadOnly(destination, "Another instance owns the writer.");
+        if (!reader.ReadOnly || Fingerprint(reader) != expected) return 1;
+        Console.WriteLine($"C06 passed transfer and read-only reopen, including {desk.Media.Length} media file(s).");
         return 0;
     }
 
@@ -66,7 +109,7 @@ internal sealed partial class Workspace
         private Task<IReadOnlyList<Finding>>? modules;
         private int dpi = 96;
         // SDL scancodes (USB HID keyboard usage IDs).
-        private const int Up = 82, Down = 81, Right = 79, Z = 29, F2 = 59, F6 = 63, Enter = 40;
+        private const int Up = 82, Down = 81, Right = 79, Z = 29, S = 22, F2 = 59, F6 = 63, Enter = 40;
         private const int Alt = 0x100, Ctrl = 0x40;
         private Guid moved;
         private long allocated = GC.GetTotalAllocatedBytes();
@@ -277,6 +320,23 @@ internal sealed partial class Workspace
                         || !manager.Apply(current, manager.Use(current, id, version))
                         || manager.Tools.Editions.Length != 2) return -18;
                     root.ShowModules(false);
+                    root.Select(current.Course.Assessment!.Questions[0]);
+                    return Next("quiz inspector");
+                case "quiz inspector":
+                    if (!root.questionBox.IsMounted) return 0;
+                    root.questionBox.Focus();
+                    return Next("quiz focus");
+                case "quiz focus":
+                    if (!root.questionBox.IsFocused || !window.Input.EditsText) return 0;
+                    window.Input.SetSelection(0, root.fields.Question.Length);
+                    window.Input.Execute(TextCommand.Insert(EditedQuestion));
+                    return Next("quiz input");
+                case "quiz input":
+                    if (root.fields.Question != EditedQuestion) return 0;
+                    if (ProbeKey(S, Ctrl) == 0) return -19;
+                    return Next("Ctrl+S");
+                case "Ctrl+S":
+                    if (root.shown!.Status != "Saved" || Desk.FieldsOf(root.Selected!).Question != EditedQuestion) return 0;
                     Next("done");
                     return 1;
                 default: return -10;

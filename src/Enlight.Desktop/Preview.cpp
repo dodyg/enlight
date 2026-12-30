@@ -364,8 +364,8 @@ API int ProbeKey(int scan, int modifiers) {
         e.type = type;
         e.window = target;
         e.scancode = scan;
-        // Enter and Z are named by their characters, the arrows and function keys by position.
-        e.key = scan == 40 ? 13 : scan == 29 ? 'z' : 0x40000000u | scan;
+        // Enter and letters are named by character, the arrows and function keys by position.
+        e.key = scan == 40 ? 13 : scan == 29 ? 'z' : scan == 22 ? 's' : 0x40000000u | scan;
         e.modifiers = static_cast<USHORT>(modifiers);
         e.down = type == 0x300;
         if (!push(&e)) return 0;

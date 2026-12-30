@@ -60,25 +60,17 @@ public sealed class ShellTests : IDisposable
             desk.TypeTitle(desk.Pages[0].Id, "  Protective equipment ");
             await Assert.That(desk.Flush()).IsTrue();
             await Assert.That(desk.Save()).IsTrue();
+
+            var quiz = Quiz(desk.Course);
+            var fields = Desk.FieldsOf(quiz) with { Question = "Which route?" };
+            desk.Type(Desk.Compose(quiz, fields).Node!);
+            await Assert.That(desk.Shift(quiz.Id, -1).Problem).IsNull();
+            File.WriteAllText(FileAt("transcript.txt"), "Walk inside the lines.");
+            await Assert.That(desk.Import(FileAt("transcript.txt")).Problem).IsNull();
+            await Assert.That(desk.Save()).IsTrue();
+            expected = Canonical(desk.Course);
+            digest = desk.Course.Assets.Single().Sha256;
             first.Close();
-
-            // The quiz and media edits have no window controls yet, so they go through the session.
-            using (var project = Project.Open(folder))
-            {
-                var course = project.Session.Snapshot();
-                var quiz = Quiz(course);
-                var question = new QuizQuestion("Which route?", ["Marked", "Any"], [0]);
-                await Assert.That(project.Session.Execute(new(course.Header.Id, course.Header.Revision, [
-                    new EditNode(quiz with { Activity = quiz.Activity! with { Payload =
-                        JsonSerializer.SerializeToUtf8Bytes(question, LessonJson.Default.QuizQuestion) } }),
-                    new MoveNode(quiz.Id, quiz.ParentId, 0)]))).IsEqualTo(Rejection.None);
-                File.WriteAllText(FileAt("transcript.txt"), "Walk inside the lines.");
-                Library.Import(project, FileAt("transcript.txt"));
-                project.Save();
-                expected = Canonical(project.Session.Snapshot());
-                digest = project.Session.Snapshot().Assets.Single().Sha256;
-            }
-
             first.Open(folder);
             picker.Answers.Enqueue(archive);
             await first.ExportAsync();
@@ -94,6 +86,7 @@ public sealed class ShellTests : IDisposable
         await Assert.That(second.Desk!.Recovered).IsNull();
         await Assert.That(second.Desk.Pages[0].Title).IsEqualTo("Protective equipment");
         await Assert.That(Canonical(second.Desk.Course).SequenceEqual(expected)).IsTrue();
+        await Assert.That(Desk.FieldsOf(Quiz(second.Desk.Course)).Question).IsEqualTo("Which route?");
         await Assert.That(Quiz(second.Desk.Course).ReadingOrder).IsEqualTo(0);
         var media = File.ReadAllBytes(Path.Combine(second.Desk.Folder, second.Desk.Course.Assets.Single().RelativePath));
         await Assert.That(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(media)))
@@ -217,6 +210,10 @@ public sealed class ShellTests : IDisposable
         launcher.Open(folder);
         launcher.Desk!.TypeTitle(launcher.Desk.Pages[0].Id, "Given up");
         launcher.Close();
+        // Continuing to type invalidates the previous offer to discard this draft.
+        launcher.Desk!.TypeTitle(launcher.Desk.Pages[0].Id, "A different edit");
+        launcher.Close();
+        await Assert.That(launcher.Desk).IsNotNull();
         launcher.Close();
         await Assert.That(launcher.Desk).IsNull();
         await Assert.That(Read(folder).Header.Revision).IsEqualTo(0L);
@@ -230,31 +227,56 @@ public sealed class ShellTests : IDisposable
             var folder = FileAt(phase + ".enlight");
             Project.Create(folder, Templates.Starter("course")).Dispose();
             var before = Read(folder);
-            var target = new DirectoryInfo(AppContext.BaseDirectory);
-            var host = Path.GetFullPath(Path.Combine(target.FullName, "../../../../Enlight.FaultHost/bin",
-                target.Parent!.Name, target.Name, "Enlight.FaultHost.dll"));
-            using var child = Process.Start(new ProcessStartInfo("dotnet")
-            {
-                ArgumentList = { host, folder, phase, "move" },
-                CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true
-            })!;
-            try
-            {
-                var signal = await child.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(15));
-                await Assert.That(signal).IsEqualTo(phase);
-            }
-            finally
-            {
-                if (!child.HasExited) child.Kill();
-                await child.WaitForExitAsync();
-            }
-
+            await Interrupt(folder, phase, "move");
             var reopened = Read(folder);
             var moved = phase == "after-commit";
             await Assert.That(reopened.Header.Revision).IsEqualTo(moved ? 1L : 0L);
             await Assert.That(Quiz(reopened).ReadingOrder).IsEqualTo(moved ? 0 : 1);
             await Assert.That(reopened.Nodes.Select(n => n.Id).Order().SequenceEqual(before.Nodes.Select(n => n.Id).Order()))
                 .IsTrue();
+        }
+    }
+
+    [Test]
+    public async Task Killed_autosave_offers_recovery_and_preserves_the_manual_checkpoint()
+    {
+        var folder = FileAt("interrupted.enlight");
+        using (var created = Project.Create(folder, Templates.Starter("Induction")))
+            created.Save();
+        var before = Read(folder);
+        await Interrupt(folder, "after-commit", "autosave");
+        using var launcher = Install("recovery", new Picker());
+        launcher.Open(folder);
+        var desk = launcher.Desk!;
+        await Assert.That(desk.Recovered).IsNotNull();
+        await Assert.That(desk.Pages[0].Title).IsEqualTo("Recovered lesson");
+        await Assert.That(desk.ReturnToLastSave()).IsTrue();
+        launcher.Close();
+        launcher.Open(folder);
+        await Assert.That(launcher.Desk!.Recovered).IsNull();
+        var restored = launcher.Desk.Course;
+        await Assert.That(Canonical(restored with { Header = before.Header }).SequenceEqual(Canonical(before))).IsTrue();
+    }
+
+    private static async Task Interrupt(string folder, string phase, string operation)
+    {
+        var target = new DirectoryInfo(AppContext.BaseDirectory);
+        var host = Path.GetFullPath(Path.Combine(target.FullName, "../../../../Enlight.FaultHost/bin",
+            target.Parent!.Name, target.Name, "Enlight.FaultHost.dll"));
+        using var child = Process.Start(new ProcessStartInfo("dotnet")
+        {
+            ArgumentList = { host, folder, phase, operation },
+            CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true
+        })!;
+        try
+        {
+            var signal = await child.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(15));
+            await Assert.That(signal).IsEqualTo(phase);
+        }
+        finally
+        {
+            if (!child.HasExited) child.Kill();
+            await child.WaitForExitAsync();
         }
     }
 }

@@ -12,6 +12,12 @@ The open course has three panes. Both dividers move by pointer and keyboard.
 - **Canvas** (middle): the selected lesson in the [shared player](player-contract.md#editor-preview). Use **Menu** inside the preview to try learner navigation. Escape closes that menu.
 - **Inspector** (right): the selected node's title, the text or question it holds, and move, duplicate and delete.
 
+## Saving and recovering a draft
+
+Use **Ctrl+S** to update the manual save. If the inspector reports an invalid edit, correct it or choose **Discard invalid edit** before saving a copy, exporting or closing. This keeps an older version from being mistaken for the draft.
+
+If writing fails, choose **Save as** to keep the pending edit in a new folder. Closing again after a warning discards the unsaved edit. If you type more, Enlight asks again before discarding the new draft. When opening a second copy of a course that is in use, choose **Save a copy** to edit independently.
+
 ## Keyboard
 
 | Keys | Action |

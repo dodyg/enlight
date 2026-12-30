@@ -1,8 +1,10 @@
 [CmdletBinding(DefaultParameterSetName='Default')]
 param([Parameter(Mandatory)][ValidateSet('win-x64','win-arm64')][string]$Rid,
       [Parameter(ParameterSetName='Preview')][switch]$PreviewOnly,
-      [Parameter(ParameterSetName='Deployment')][switch]$DeploymentOnly)
+      [Parameter(ParameterSetName='Deployment')][switch]$DeploymentOnly,
+      [Parameter(ParameterSetName='Deployment')][string]$OfflineKit)
 $ErrorActionPreference = 'Stop'
+if ($OfflineKit -and !$DeploymentOnly) { throw "Use -OfflineKit with -DeploymentOnly." }
 $root = Split-Path $PSScriptRoot
 $output = Join-Path $root "artifacts/$Rid"
 $arch = $Rid.Substring(4)
@@ -57,7 +59,7 @@ if (!$DeploymentOnly) {
 dotnet publish "$root/src/Enlight.Scripting.Worker" -r $Rid -c Release --self-contained true -p:PublishSingleFile=true -p:DebugType=none -o "$output/scripts"
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 if ($DeploymentOnly) {
-    & "$PSScriptRoot/Test-Deployment.ps1" -Rid $Rid
+    & "$PSScriptRoot/Test-Deployment.ps1" -Rid $Rid -OfflineKit $OfflineKit
     exit $LASTEXITCODE
 }
 & $exe.FullName probe-preview

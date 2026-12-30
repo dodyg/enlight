@@ -322,9 +322,10 @@ internal sealed partial class Workspace
         }
         tools.Add(new ActionButton("Commands  Ctrl+K", () => Palette(true), ButtonVariant.Ghost) { Leading = Draw(Icon.Bullets) });
         tools.Add(Space());
-        tools.Add(new ActionButton("Export", () => Run(launcher.ExportAsync), ButtonVariant.Ghost) { Leading = Draw(Icon.Send) });
+        tools.Add(new ActionButton("Export", () => { if (ValidDraft()) Run(launcher.ExportAsync); }, ButtonVariant.Ghost)
+            { Leading = Draw(Icon.Send), Disabled = desk.ReadOnly });
         if (!desk.ReadOnly)
-            tools.Add(new ActionButton("Save as…", () => Run(launcher.SaveAsAsync), ButtonVariant.Ghost));
+            tools.Add(new ActionButton("Save as…", () => { if (ValidDraft()) Run(launcher.SaveAsAsync); }, ButtonVariant.Ghost));
         tools.Add(desk.ReadOnly
             ? new ActionButton("Save a copy", () => Run(launcher.SaveAsAsync), ButtonVariant.Primary)
             : new ActionButton("Save", Save, ButtonVariant.Primary));
@@ -364,6 +365,9 @@ internal sealed partial class Workspace
                 Key = $"title-{node.Id}", Handle = titleBox, Label = $"{name} (F2)", AccessibilityName = name,
                 MaxLength = 80, OnSubmit = _ => Submit(), Invalid = fieldError != null, Error = fieldError
             });
+            if (fieldError is not null)
+                column.Add(new ActionButton("Discard invalid edit", () => { Reload(); Rebuild(); FocusSelected(); },
+                    ButtonVariant.Outline));
             Blob Area(string label, string value, Func<string, Fields> with) =>
                 new TextArea(value, text => Type(with(text)), label)
                     { Key = $"{label}-{node.Id}", Label = label, AccessibilityName = label };
@@ -380,7 +384,8 @@ internal sealed partial class Workspace
                     column.Add(Area("Disclosure text", fields.Detail, text => fields with { Detail = text }));
                     break;
                 case Templates.QuizModule or LearnerContract.MultipleResponseModule:
-                    column.Add(Area("Question", fields.Question, text => fields with { Question = text }));
+                    column.Add(new TextArea(fields.Question, text => Type(fields with { Question = text }), "Question")
+                        { Key = $"Question-{node.Id}", Label = "Question", AccessibilityName = "Question", Handle = questionBox });
                     ChoiceFields(column, node);
                     column.Add(Area("Feedback when correct (optional)", fields.FeedbackCorrect,
                         text => fields with { FeedbackCorrect = text }));

@@ -8,6 +8,8 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        if (OperatingSystem.IsWindows() && args is ["probe-transfer", var archive, var destination, var expected])
+            return Workspace.VerifyTransfer(archive, destination, expected);
         if (OperatingSystem.IsWindows() && args is ["probe-deployment", var directory, "timeout" or "missing"])
         {
             if (Directory.Exists(directory) && Directory.EnumerateFileSystemEntries(directory).Any())
