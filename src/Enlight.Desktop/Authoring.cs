@@ -127,7 +127,7 @@ internal sealed partial class Workspace
     // The preview is a native window laid over the canvas.
     private void Place(double scale)
     {
-        if (guide is not null || !canvas.IsMounted || !PreviewDocked || browsing || managing || settling || publishing) return;
+        if (guide is not null || !canvas.IsMounted || !PreviewDocked || browsing || managing || settling || publishing || searching) return;
         var box = canvas.BorderBox;
         if (box.Width < 1 || box.Height < 1) return;
         var next = ((int)Math.Round(box.X * scale), (int)Math.Round(box.Y * scale),
@@ -275,6 +275,12 @@ internal sealed partial class Workspace
                 Goo.Key.K when key.Modifiers.HasShift => FormatKind.Link, _ => null,
             };
             if (mark is { } kind) { Format(kind); return true; }
+        }
+        if (key.Modifiers.HasPrimary && key.Modifiers.HasShift && key.Key == Goo.Key.F
+            && Tools.Active(DesktopModules.Search))
+        {
+            ShowSearch(true);
+            return true;
         }
         if (key.Modifiers.HasPrimary)
         {
@@ -824,6 +830,7 @@ internal sealed partial class Workspace
             case DesktopModules.Image: InsertFile("an image", "png;jpg;jpeg;webp"); break;
             case DesktopModules.Audio: InsertFile("audio", "mp3;wav"); break;
             case DesktopModules.Video: InsertFile("a video", "mp4"); break;
+            case DesktopModules.Search: ShowSearch(true); break;
             default:
                 if (FormatCommands.FirstOrDefault(c => command == $"{DesktopModules.Markdown}.{c.Id}") is { Id: not null } format)
                     Format(format.Kind);
@@ -863,7 +870,7 @@ internal sealed partial class Workspace
         {
             var id = command.Declaration.Id;
             if (id.StartsWith(DesktopModules.Markdown + ".", StringComparison.Ordinal) && !MarkdownSelected) continue;
-            if (desk.ReadOnly && id is not (DesktopModules.Media or DesktopModules.Templates)) continue;
+            if (desk.ReadOnly && id is not (DesktopModules.Media or DesktopModules.Templates or DesktopModules.Search)) continue;
             if (id == DesktopModules.SaveTemplate && Selected is not { Kind: NodeKind.Block or NodeKind.Article }) continue;
             commands[id] = (command.Declaration.Title, "", command.Contribution.Execute);
         }

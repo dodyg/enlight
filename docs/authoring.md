@@ -100,6 +100,10 @@ Turning off **Markdown editing** under **Modules** hides the toolbar and command
 
 Text made before Markdown keeps its old rules (`**bold**`, `*italic*`, simple lists) until you choose **Convert to Markdown…**, review the converted source and choose **Convert**. Undo returns the old text.
 
+## Search and replace
+
+Ctrl+Shift+F, or **Search and replace** in Ctrl+K, finds words in titles, text, disclosures, questions, choices, feedback, accordion sections, media descriptions and module text. Narrow it to the current lesson or to one kind of content. IDs, answer keys, settings, code and link addresses are never searched. Each match shows its context, can be left out of the replacement and has **Go to**. **Replace** changes all chosen matches in one step that one undo takes back, and is refused if the course changed since the search. It is the **Search and replace** module.
+
 ## Block templates
 
 Select a block, or an article to take all its blocks, and save it from the library page. Templates live in this device's preferences folder, with their own copy of every file, and are searched by name and contents.

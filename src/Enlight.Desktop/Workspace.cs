@@ -62,7 +62,7 @@ internal sealed partial class Workspace : Cell
             shown = launcher.Desk;
             reviewOrder = false;
             Forget();
-            (managing, browsing, settling, publishing, asked) = (false, false, false, false, null);
+            (managing, browsing, settling, publishing, searching, asked) = (false, false, false, false, false, null);
             if (detached && shown is null) detached = preview.Detach(false);
             ShowPreview(shown is null ? 0 : 1);
             Render();
@@ -152,7 +152,7 @@ internal sealed partial class Workspace : Cell
     protected override Blob Build() => Theme.Scope(StudioTheme, Screen, null!, "studio");
 
     private Blob Screen() => guide is { } book ? HelpPage(book) : managing ? ModulesPage()
-        : shown is { } desk ? publishing ? PublishPage(desk) : settling ? CoursePage(desk) : browsing ? LibraryPage(desk) : Editor(desk) : Start();
+        : shown is { } desk ? searching ? SearchPage(desk) : publishing ? PublishPage(desk) : settling ? CoursePage(desk) : browsing ? LibraryPage(desk) : Editor(desk) : Start();
 
     private Blob Start()
     {
@@ -267,7 +267,7 @@ internal sealed partial class Workspace : Cell
                 else root.ReturnFromPreview();
             }
             // The preview cannot call the editor, so the editor asks it what was clicked.
-            if (root.guide is null && checks?.ReadsPreview != true && root.shown is not null && !(root.palette || root.browsing || root.managing || root.settling || root.publishing)
+            if (root.guide is null && checks?.ReadsPreview != true && root.shown is not null && !(root.palette || root.browsing || root.managing || root.settling || root.publishing || root.searching)
                 && TakePick(PreviewScript.Mark(root.Testing ? null : root.selected)
                     + (root.reviewOrder ? PreviewScript.Review : PreviewScript.Normal), picked, picked.Length) != 0
                 && !root.Testing && checks is null

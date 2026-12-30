@@ -74,6 +74,25 @@ public static class EnlightMarkdown
 
     private static MarkdownNode Leaf(string type, string text) => new(type) { Text = text };
 
+    /// <summary>Where the source holds code or the destination of a link: not words to search or check.</summary>
+    public static IReadOnlyList<(int Start, int End)> Protected(string source)
+    {
+        if (source.Length > MostCharacters) return [];
+        var found = new List<(int, int)>();
+        try
+        {
+            foreach (var item in Markdig.Markdown.Parse(source, Pipeline).Descendants())
+            {
+                if (item is CodeBlock or CodeInline or AutolinkInline) found.Add((item.Span.Start, item.Span.End + 1));
+                else if (item is LinkInline { UrlSpan: { Length: > 0 } url }) found.Add((url.Start, url.End + 1));
+                else if (item is LinkReferenceDefinition definition)
+                    found.Add((definition.UrlSpan.Start, definition.UrlSpan.End + 1));
+            }
+        }
+        catch (ArgumentException) { return [(0, source.Length)]; }
+        return found;
+    }
+
     /// <summary>Every course link in the nodes, as the text after the scheme.</summary>
     public static IEnumerable<string> CourseLinks(IEnumerable<MarkdownNode> nodes) =>
         nodes.SelectMany(n => n.Type == "courseLink" ? [n.Href!] : CourseLinks(n.Children ?? []));

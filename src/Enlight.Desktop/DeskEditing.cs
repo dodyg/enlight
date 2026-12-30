@@ -275,6 +275,19 @@ internal sealed partial class Desk
         return Apply(id, new EditNode(converted));
     }
 
+    /// <summary>Replaces the chosen occurrences in one change, so one undo returns all of them.</summary>
+    /// <param name="revision">Of the course that was searched.</param>
+    public Edited ReplaceText(long revision, IReadOnlyList<TextHit> chosen, string replacement)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        if (revision != course.Header.Revision)
+            return Edited.Refused("The course changed since the search. Search again.");
+        var (changed, why) = CourseSearch.Replace(course, chosen, replacement);
+        if (why is not null) return Edited.Refused(why);
+        return changed.Length == 0 ? Edited.Refused("Choose what to replace.")
+            : Apply(changed[0].Id, [.. changed.Select(n => new EditNode(n))]);
+    }
+
     public Edited Duplicate(Guid id)
     {
         if (!Ready(out var problem)) return Edited.Refused(problem);

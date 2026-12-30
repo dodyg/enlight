@@ -90,6 +90,13 @@ internal sealed class HelpGuide
                 ("Create an accordion", "Select a block and choose Insert accordion from Ctrl+K. Give each section a heading and text. Use Add a section, Move up and Remove to refine the order."),
                 ("Compare two items", "Select the block and enable two columns. Check left-to-right reading order on a wide screen and the single-column layout at 360 px.")
             ], "Enlight displays text formatting without executing HTML. Check the preview after pasting content.", "markdown rich text formatting layout lists"),
+        new("search", "Build lessons", "Search and replace",
+            "Find a term across lessons, inspect each match and replace the ones you choose.",
+            [
+                ("Find", "Press Ctrl+Shift+F, or choose Search and replace from Ctrl+K. Type the words. Narrow by kind of content or to this lesson."),
+                ("Review", "Each match shows the words around it. Clear its box to leave it alone, or choose Go to."),
+                ("Replace", "Type the replacement and choose Replace. Use Undo once to return every match.")
+            ], "IDs, answer keys, settings, code and link addresses are never changed.", "find replace bulk edit term"),
         new("media", "Build lessons", "Images, video and captions",
             "Library shows the files in this course, their uses and the lessons where they appear.",
             [
