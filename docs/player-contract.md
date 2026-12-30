@@ -78,6 +78,14 @@ The player checks a course before it starts and refuses it whole when a module i
 - Feedback text is shown as plain text after "Correct." or "Not correct.".
 - A `paired` block is two columns in reading order, and one column in a narrow container.
 
+## Hotspots, references and interactive video
+
+`org.enlight.hotspots` carries `alt`, `caption` and `sections`, each with `title`, `body`, `x` and `y` (0 to 100), and one image asset. Which places are open and seen is kept as an accordion's sections are.
+
+Formatted text may hold `image` nodes, whose `href` is the ID of an image among the component's assets and whose `text` describes it, and `componentRef` nodes, whose `href` is an activity's ID.
+
+`org.enlight.interactive-video` carries `caption`, `transcript` and `cues`, each with `at` (seconds), `kind` (`question`, `note` or `link`), `title`, `text`, `choices`, `correct` and `page`. It has a video asset and may have captions. Its state is `{"component":{"at":<seconds>,"done":[<cue positions>]}}`. Its questions are practice and never change the score.
+
 ## Events
 
 Every event has `type`, `schemaVersion`, `courseId`, `revision`, `attemptId` and `sequence`. `sequence` starts at 1 in a course attempt and increases by one. No event carries a learner identity.

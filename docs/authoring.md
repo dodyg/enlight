@@ -141,6 +141,22 @@ Choose the **Web server, no LMS** target under **Publish** to build a static sit
 
 **Question banks** in Ctrl+K lists the graded questions. Give a question a **Topic** and it is drawn: each attempt is asked **Questions to draw** of that topic, chosen at random, and keeps them for every submission and after suspend and resume. Questions without a topic are always asked, and questions keep their authored order. Difficulty and objective are notes for authors; learners never receive them. A bank that holds fewer than it draws blocks publishing. The score, pass mark and saved progress count only what an attempt is asked. It is the **Question banks** module; turning it off leaves the draws in force.
 
+## Image hotspots
+
+The Image hotspots module inserts an image with up to 30 marked places. Click the picture to move the chosen place, or type its position in hundredths across and down. Learners open a place from its numbered marker or from the list under the picture, so describe the whole picture in the description and say everything in the list. Completion can wait for every place to be opened.
+
+## Pictures and references in text
+
+With References in text on, a Markdown text component takes a picture kept with the course, written `![description](asset://<id>)`, and a reference to an activity, written as `:::component id="<id>"` with `:::` on the next line. The learner sees the picture in the text and a button that goes to the activity. The component holds the files it names, a missing target stops publishing, and copies of a lesson, block template or course name the copies.
+
+## Narration and captions
+
+The Audio and captions module records narration with the default microphone and lists an audio or video file's captions with their times. Move through the file with the arrow keys in Position in the file (Shift for tenths) and play it with Space. Captions import and export as WebVTT. WAV sound can be trimmed, which moves its captions, and normalized. Each change makes a new file and keeps the old one. The length of an MP3 is not read, so its caption times are not checked against it.
+
+## Interactive video
+
+The Interactive video module inserts a video with up to 30 stops: a practice question, a note or a link to a lesson. In a question's choices, write one a line and `*` before each correct one. Learners cannot seek past an unanswered question, return to where they left and are not asked again. The stops are also listed under the video. Questions here are never scored.
+
 ## Block templates
 
 Select a block, or an article to take all its blocks, and save it from the library page. Templates live in this device's preferences folder, with their own copy of every file, and are searched by name and contents.
