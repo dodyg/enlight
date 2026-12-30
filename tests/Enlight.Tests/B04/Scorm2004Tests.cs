@@ -57,6 +57,17 @@ public sealed class Scorm2004Tests : IDisposable
     }
 
     [Test]
+    public async Task Built_packages_inspect_clean()
+    {
+        foreach (var report in await Publish([Target(Scorm12Publisher.Create()), Target(Scorm2004Publisher.Create())]))
+        {
+            var found = PackageInspection.Inspect(Path.Combine(root, "out", report.Package!.Name));
+            await Assert.That(found.Where(i => i.Severity != FindingSeverity.Information).Select(i => i.Message)).IsEmpty();
+            await Assert.That(found.Any(i => i.Message.StartsWith("Runtime calls found", StringComparison.Ordinal))).IsTrue();
+        }
+    }
+
+    [Test]
     public async Task An_installed_activity_completes_and_resumes_in_2004()
     {
         var sample = Checklist.Install(root);

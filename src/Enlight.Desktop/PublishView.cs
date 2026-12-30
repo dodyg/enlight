@@ -140,6 +140,7 @@ internal sealed partial class Workspace
 
         if (review is { } result) Reviewed(column, result);
         foreach (var report in reports) Built(column, report);
+        Inspection(column, preset);
 
         var side = new List<Blob> { Section(Icon.Shelf, "Releases of this course") };
         Releases(side, desk);
@@ -224,6 +225,10 @@ internal sealed partial class Workspace
         column.Add(Line($"{Path.Combine(outputFolder, package.Name)}, {Megabytes(package.Size)}. "
             + (report.SizeLimitBytes is null ? "Size limit not checked." : "Within the size limit.")));
         column.Add(Line($"SHA-256 {package.Sha256}"));
+        if (Tools.Active(DesktopModules.Inspection))
+            column.Add(Buttons($"inspect-{report.PublisherId}", new ActionButton("Inspect this package",
+                () => InspectPackage(Path.Combine(outputFolder, package.Name), report.SizeLimitBytes), ButtonVariant.Outline)
+                { AccessibilityName = $"Inspect the {label} package" }));
         column.Add(Heading("Check in a staging course", 14));
         for (var i = 0; i < report.StagingChecklist.Length; i++)
             column.Add(Line($"{i + 1}. {report.StagingChecklist[i]}"));

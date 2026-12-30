@@ -176,6 +176,13 @@ internal sealed class HelpGuide
                 ("Add stops", "Choose Add a question, Add a note or Add a link. Type the time, a heading and, for a question, one choice a line with * before each correct one."),
                 ("Require", "Under Completion rules choose completed to require the questions, or ended to require the whole video.")
             ], "Questions are never scored. A learner cannot seek past an unanswered one, and every stop is also listed under the video. The editor's preview plays no video.", "video question cue pause timed stop"),
+        new("inspection", "Build lessons", "Inspect a package",
+            "Read a built ZIP back before uploading it.",
+            [
+                ("Open", "On the Publish page choose Inspect this package beside a build, or Choose a ZIP."),
+                ("Read", "Check the manifest, launch page, missing or unlisted files, network addresses, runtime calls and how much progress can need."),
+                ("Test", "Upload to a staging course and follow the checklist. Inspection runs nothing and proves nothing about your LMS.")
+            ], "Fix a warning in the course or the target, then build again.", "package zip manifest scorm inspect upload"),
         new("statistics", "Build lessons", "Course statistics",
             "Words, reading time, sound and video length and practice time.",
             [

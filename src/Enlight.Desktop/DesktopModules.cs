@@ -23,6 +23,7 @@ internal sealed class DesktopModules : IDisposable
     public const string History = "org.enlight.editor.history";
     public const string Banks = "org.enlight.editor.banks";
     public const string Review = "org.enlight.editor.accessibility";
+    public const string Inspection = "org.enlight.editor.inspection";
     public const string Statistics = "org.enlight.editor.statistics";
     public const string Flashcards = "org.enlight.editor.flashcards";
     public const string Tabs = "org.enlight.editor.tabs";
@@ -72,6 +73,7 @@ internal sealed class DesktopModules : IDisposable
             Tool(Exchange, "Markdown import and export", (Exchange + ".file", "Import a Markdown document"),
                 (Exchange + ".folder", "Import a folder of Markdown"), (Exchange + ".export", "Export as Markdown")),
             Tool(Health, "Course Health", (Health, "Course Health")),
+            Tool(Inspection, "Package inspection", (Inspection, "Inspect a package")),
             Tool(Statistics, "Course statistics", (Statistics, "Course statistics")),
             Tool(Review, "Accessibility review", (Review, "Accessibility review")),
             Tool(CourseTemplates, "Course templates", (CourseTemplates, "Save course as template")),

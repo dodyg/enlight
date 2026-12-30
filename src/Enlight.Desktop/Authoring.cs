@@ -898,6 +898,7 @@ internal sealed partial class Workspace
             case DesktopModules.Health: ShowHealth(true); break;
             case DesktopModules.Review: ShowReview(true); break;
             case DesktopModules.Statistics: ShowStatistics(true); break;
+            case DesktopModules.Inspection: ShowPublish(true); break;
             case DesktopModules.CourseTemplates: SaveCourseTemplate(); break;
             case DesktopModules.History: ShowVersions(true); break;
             case DesktopModules.Banks: ShowBanks(true); break;

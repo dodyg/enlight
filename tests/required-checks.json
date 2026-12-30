@@ -1,5 +1,7 @@
 {
   "tests": [
+    "Enlight.Tests.QA04.InspectionTests.Missing_files_network_addresses_and_oversize_are_named",
+    "Enlight.Tests.QA04.InspectionTests.A_file_that_is_no_ZIP_is_reported_not_thrown",
     "Enlight.Tests.AUTH04.StatisticsTests.Words_are_counted_without_Markdown_and_practice_by_its_parts",
     "Enlight.Tests.I02.FlashcardTests.An_author_adds_a_card",
     "Enlight.Tests.I02.FlashcardTests.A_learner_turns_every_card_marks_them_and_returns_to_them",
