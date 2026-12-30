@@ -77,7 +77,7 @@ internal sealed partial class Workspace
     private void GoToHealth(HealthItem item)
     {
         if (item.Node is not { } node) return;
-        examining = false;
+        (examining, reviewing) = (false, false);
         ShowPreview(1);
         if (mode == ViewMode.Preview) ChangeMode(ViewMode.Edit);
         Select(node, focus: false);

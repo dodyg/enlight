@@ -176,6 +176,13 @@ internal sealed class HelpGuide
                 ("Add stops", "Choose Add a question, Add a note or Add a link. Type the time, a heading and, for a question, one choice a line with * before each correct one."),
                 ("Require", "Under Completion rules choose completed to require the questions, or ended to require the whole video.")
             ], "Questions are never scored. A learner cannot seek past an unanswered one, and every stop is also listed under the video. The editor's preview plays no video.", "video question cue pause timed stop"),
+        new("accessibility", "Build lessons", "Accessibility review",
+            "Automatic findings, what needs your judgment and checks to make by hand.",
+            [
+                ("Open", "Press Ctrl+K and choose Accessibility review."),
+                ("Fix", "Choose Go to item beside a finding. Enlight checks descriptions, captions, transcripts, heading levels, link text and theme contrast."),
+                ("Check by hand", "Read each description and caption against what it describes, then tick each check you have made in the built course.")
+            ], "A review with nothing to report does not show that the course meets WCAG.", "accessibility wcag screen reader contrast keyboard zoom motion alt"),
         new("templates", "Build lessons", "Reuse block templates",
             "Save an independent copy of a block or an article’s blocks on this device.",
             [

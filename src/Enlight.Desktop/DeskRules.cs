@@ -3,7 +3,7 @@ using Enlight.Application;
 using Enlight.Contracts;
 using Microsoft.Data.Sqlite;
 
-internal enum ReviewField { Heading, Description, Captions, Transcript }
+internal enum ReviewField { Heading, Description, Captions, Transcript, Text, Detail }
 
 internal sealed record ReviewIssue(Guid Node, ReviewField Field, string Message);
 
@@ -20,6 +20,14 @@ internal sealed partial class Desk
             if (node.Kind is NodeKind.Page or NodeKind.Article && string.IsNullOrWhiteSpace(node.Title))
                 yield return new(node.Id, ReviewField.Heading, "Give this heading a descriptive title.");
             var kind = node.Activity?.ModuleId;
+            if (kind == Templates.TextModule)
+            {
+                var text = FieldsOf(node);
+                foreach (var (words, field) in new[] { (text.Text, ReviewField.Text), (text.Detail, ReviewField.Detail) })
+                    foreach (var problem in Prose(node, words))
+                        yield return new(node.Id, field, problem);
+                continue;
+            }
             if (kind == LearnerContract.HotspotsModule)
             {
                 var alt = FieldsOf(node).Alt;
@@ -43,6 +51,34 @@ internal sealed partial class Desk
                 yield return new(node.Id, ReviewField.Transcript, $"Add a transcript for “{node.Title}”.");
         }
     }
+
+    private static readonly HashSet<string> Vague = new(StringComparer.OrdinalIgnoreCase)
+        { "click here", "here", "link", "this link", "more", "read more", "this", "this page" };
+
+    // Headings that skip a level, and link text that says nothing on its own. Both are read from the parsed
+    // text, so code and literal characters are not mistaken for either.
+    private static IEnumerable<string> Prose(CourseNode node, string source)
+    {
+        if (string.IsNullOrWhiteSpace(source)) yield break;
+        var parsed = EnlightMarkdown.Parse(source).Nodes;
+        var last = 0;
+        foreach (var heading in EnlightMarkdown.OfType(parsed, "heading"))
+        {
+            var level = heading.Level ?? 1;
+            if (last > 0 && level > last + 1)
+                yield return $"In “{node.Title}”, the heading “{Words(heading)}” skips a level. Use one # more than the heading before it.";
+            last = level;
+        }
+        foreach (var link in EnlightMarkdown.OfType(parsed, "link").Concat(EnlightMarkdown.OfType(parsed, "courseLink")))
+        {
+            var label = Words(link).Trim().TrimEnd('.', ':');
+            if (label.Length == 0 || Vague.Contains(label)
+                || label.StartsWith("http", StringComparison.OrdinalIgnoreCase) || label.StartsWith("www.", StringComparison.OrdinalIgnoreCase))
+                yield return $"In “{node.Title}”, the link “{label}” does not say where it goes.";
+        }
+    }
+
+    private static string Words(MarkdownNode node) => node.Text ?? string.Concat((node.Children ?? []).Select(Words));
 
     public CourseTheme Theme => view?.Theme ?? project!.Theme;
 
