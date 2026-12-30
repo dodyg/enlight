@@ -277,6 +277,9 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
                     return Array.isArray(open) && open.includes(index);
                 })));
                 break;
+            case 'tabs':
+                box.append(tabs(activity));
+                break;
             case 'hotspots':
                 box.append(hotspots(activity));
                 break;
@@ -361,6 +364,45 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             panel.hidden = !open;
         });
         return element('div', {}, header, panel);
+    }
+
+    // One panel shows at a time. Arrow keys, Home and End move between the tabs.
+    function tabs(activity: Activity): HTMLElement {
+        const { module, id, node } = activity;
+        if (module.kind !== 'tabs') throw new Error('Not tabs.');
+        const count = module.sections.length;
+        const current = () => {
+            const open = session.data(id).open;
+            return Array.isArray(open) ? open[0] ?? 0 : 0;
+        };
+        const headers = module.sections.map((section, index) => element('button', {
+            type: 'button', role: 'tab', class: 'enl-tab', dir: 'auto', id: domId(`${id}-tab-${index}`),
+            'aria-controls': domId(`${id}-${index}`), click: () => session.tab(id, index),
+        }, section.title));
+        const list = element('div', { role: 'tablist', class: 'enl-tabs', 'aria-label': node.title }, ...headers);
+        list.addEventListener('keydown', event => {
+            const back = getComputedStyle(list).direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+            const on = back === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
+            const next = event.key === on ? (current() + 1) % count : event.key === back ? (current() + count - 1) % count
+                : event.key === 'Home' ? 0 : event.key === 'End' ? count - 1 : -1;
+            if (next < 0) return;
+            event.preventDefault();
+            session.tab(id, next);
+            headers[next]!.focus();
+        });
+        const panels = module.sections.map((section, index) => element('div', {
+            id: domId(`${id}-${index}`), role: 'tabpanel', class: 'enl-panel', tabindex: '0',
+            'aria-labelledby': domId(`${id}-tab-${index}`),
+        }, ...prose(section.body)));
+        updates.push(() => {
+            const at = current();
+            headers.forEach((header, index) => {
+                header.setAttribute('aria-selected', String(index === at));
+                header.tabIndex = index === at ? 0 : -1;
+                panels[index]!.hidden = index !== at;
+            });
+        });
+        return element('div', {}, list, ...panels);
     }
 
     // Numbered buttons on the picture open the same places that the list under it names.

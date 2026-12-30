@@ -15,6 +15,7 @@ public static class LearnerContract
     public const string ImageModule = "org.enlight.image";
     public const string AudioModule = "org.enlight.audio";
     public const string VideoModule = "org.enlight.video";
+    public const string TabsModule = "org.enlight.tabs";
     public const string HotspotsModule = "org.enlight.hotspots";
     public const string InteractiveVideoModule = "org.enlight.interactive-video";
 
@@ -27,7 +28,8 @@ public static class LearnerContract
     /// <summary>Whether the player draws this activity itself.</summary>
     public static bool IsBuiltIn(string module) => module is TextModule or QuizModule or MultipleResponseModule
         or AccordionModule or ImageModule or AudioModule or VideoModule or HotspotsModule
-        or InteractiveVideoModule;
+        or InteractiveVideoModule
+        or TabsModule;
 }
 
 public sealed record LearnerCourse(int SchemaVersion, Guid CourseId, long Revision, string Title,

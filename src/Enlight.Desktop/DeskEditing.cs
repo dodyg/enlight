@@ -103,7 +103,7 @@ internal sealed partial class Desk
                         Answers = [.. quiz.Choices.Select((choice, at) => new Answer(choice, quiz.Correct.Contains(at)))],
                         FeedbackCorrect = quiz.FeedbackCorrect ?? "", FeedbackIncorrect = quiz.FeedbackIncorrect ?? "",
                     };
-                case LearnerContract.AccordionModule
+                case LearnerContract.AccordionModule or LearnerContract.TabsModule
                     when JsonSerializer.Deserialize(node.Activity.Payload, LessonJson.Default.AccordionData) is { } accordion:
                     return fields with { Sections = accordion.Sections };
                 case LearnerContract.InteractiveVideoModule
@@ -158,9 +158,9 @@ internal sealed partial class Desk
                     { FeedbackCorrect = Said(fields.FeedbackCorrect), FeedbackIncorrect = Said(fields.FeedbackIncorrect) };
                 return (node with { Activity = node.Activity with
                     { Payload = JsonSerializer.SerializeToUtf8Bytes(quiz, LessonJson.Default.QuizQuestion) } }, null);
-            case LearnerContract.AccordionModule:
+            case LearnerContract.AccordionModule or LearnerContract.TabsModule:
                 if (fields.Sections is not { Length: > 0 } sections || sections.Any(s => string.IsNullOrWhiteSpace(s.Title)))
-                    return (null, "Give every section a heading.");
+                    return (null, "Give every part a heading.");
                 return (node with { Activity = node.Activity with { Payload = JsonSerializer.SerializeToUtf8Bytes(
                     new AccordionData(sections), LessonJson.Default.AccordionData) } }, null);
             case LearnerContract.InteractiveVideoModule:
@@ -198,6 +198,11 @@ internal sealed partial class Desk
     }
 
     /// <summary>Adds beside or inside the selected node, with the article, block and text a new container needs.</summary>
+    /// <summary>An activity of named parts, after the selection: tabs or flashcards.</summary>
+    public Edited InsertParts(Guid selected, string module, string title, params AccordionSection[] parts) =>
+        InsertComponent(selected, title, new(module, 1, false, "view",
+            JsonSerializer.SerializeToUtf8Bytes(new AccordionData(parts), LessonJson.Default.AccordionData)), []);
+
     public Edited Insert(Insertable what, Guid selected)
     {
         if (!Ready(out var problem)) return Edited.Refused(problem);

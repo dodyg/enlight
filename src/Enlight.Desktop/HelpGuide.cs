@@ -183,6 +183,13 @@ internal sealed class HelpGuide
                 ("Fix", "Choose Go to item beside a finding. Enlight checks descriptions, captions, transcripts, heading levels, link text and theme contrast."),
                 ("Check by hand", "Read each description and caption against what it describes, then tick each check you have made in the built course.")
             ], "A review with nothing to report does not show that the course meets WCAG.", "accessibility wcag screen reader contrast keyboard zoom motion alt"),
+        new("tabs", "Build lessons", "Tabs",
+            "Labelled panels, one showing at a time.",
+            [
+                ("Insert", "Press Ctrl+K and choose Insert tabs."),
+                ("Fill", "Give each tab a heading and its text. Add a tab, move one up or remove it below the fields."),
+                ("Require", "Under Completion rules choose open to require every tab.")
+            ], "Learners move between tabs with the arrow keys, Home and End, and return to the one they left.", "tab panel"),
         new("templates", "Build lessons", "Reuse block templates",
             "Save an independent copy of a block or an article’s blocks on this device.",
             [

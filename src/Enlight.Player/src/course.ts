@@ -21,6 +21,7 @@ export type Module =
     /** Text written in Markdown, as content to draw. */
     | { kind: 'formatted'; summary: string; body: MarkdownNode[]; detail: MarkdownNode[] }
     | { kind: 'accordion'; sections: Section[] }
+    | { kind: 'tabs'; sections: Section[] }
     /** Places on an image. Also a list of sections, so that nothing depends on seeing the picture. */
     | { kind: 'hotspots'; alt: string; caption: string; asset: CourseAsset; sections: (Section & { x: number; y: number })[] }
     | { kind: 'image'; alt: string; decorative: boolean; caption: string; asset: CourseAsset }
@@ -57,6 +58,7 @@ const triggers: Record<Module['kind'], readonly Trigger[]> = {
     text: ['view', 'acknowledge', 'open'],
     formatted: ['view', 'acknowledge', 'open'],
     accordion: ['view', 'acknowledge', 'open'],
+    tabs: ['view', 'acknowledge', 'open'],
     hotspots: ['view', 'acknowledge', 'open'],
     image: ['view', 'acknowledge'],
     audio: ['view', 'acknowledge', 'ended'],
@@ -86,6 +88,14 @@ function readModule(node: CourseNode, assets: Map<string, CourseAsset>, componen
             const content = (name: string) =>
                 readMarkdown(data[name]) ?? refuse(`"${node.title}" has content that this player cannot draw.`);
             return { kind: 'formatted', summary: string(data, 'summary'), body: content('body'), detail: content('detail') };
+        }
+        case 'org.enlight.tabs': {
+            const sections = data['sections'];
+            if (!Array.isArray(sections) || !sections.length) refuse(`"${node.title}" has no tabs.`);
+            return {
+                kind: 'tabs',
+                sections: sections.map(s => ({ title: string(s ?? {}, 'title'), body: string(s ?? {}, 'body') })),
+            };
         }
         case 'org.enlight.accordion': {
             const sections = data['sections'];

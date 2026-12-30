@@ -1,5 +1,7 @@
 {
   "tests": [
+    "Enlight.Tests.I01.TabTests.An_author_adds_tabs_and_names_them",
+    "Enlight.Tests.I01.TabTests.A_learner_moves_by_keyboard_completes_and_returns_to_the_same_tab",
     "Enlight.Tests.MD04.HighlightTests.Code_in_a_named_language_is_coloured_and_keeps_its_text",
     "Enlight.Tests.QA02.ReviewTests.Skipped_headings_and_vague_links_are_found_and_a_manual_check_is_kept",
     "Enlight.Tests.I10.VideoTests.An_author_adds_stops_and_a_copy_links_to_the_copy",

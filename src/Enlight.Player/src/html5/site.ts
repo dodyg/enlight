@@ -10,7 +10,7 @@ const footer = document.getElementById('progress')!;
 const status = document.getElementById('saved')!;
 const problem = document.getElementById('problem')!;
 
-const builtIn = new Set(['text', 'formatted', 'quiz', 'multiple-response', 'accordion', 'image', 'audio', 'video', 'hotspots', 'interactive-video']
+const builtIn = new Set(['text', 'formatted', 'quiz', 'multiple-response', 'accordion', 'tabs', 'image', 'audio', 'video', 'hotspots', 'interactive-video']
     .map(name => `org.enlight.${name}`));
 
 async function file(name: string): Promise<string> {

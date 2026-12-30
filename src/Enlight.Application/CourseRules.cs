@@ -18,7 +18,8 @@ public static class CourseRules
     /// <summary>The triggers that fit a module, the usual one first. Another module's code also reports its own.</summary>
     public static string[] Triggers(string module) => module switch
     {
-        LearnerContract.TextModule or LearnerContract.AccordionModule or LearnerContract.HotspotsModule =>
+        LearnerContract.TextModule or LearnerContract.AccordionModule or LearnerContract.HotspotsModule
+            or LearnerContract.TabsModule =>
             ["view", "acknowledge", "open"],
         LearnerContract.ImageModule => ["view", "acknowledge"],
         LearnerContract.AudioModule or LearnerContract.VideoModule => ["view", "acknowledge", "ended"],

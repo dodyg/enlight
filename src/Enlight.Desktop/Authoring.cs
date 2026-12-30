@@ -383,6 +383,7 @@ internal sealed partial class Workspace
             LearnerContract.QuizModule => Icon.Question,
             LearnerContract.MultipleResponseModule => Icon.Ticked,
             LearnerContract.AccordionModule => Icon.Rows,
+            LearnerContract.TabsModule => Icon.Folder,
             _ => Icon.Blocks,
         },
     };
@@ -492,6 +493,7 @@ internal sealed partial class Workspace
                 LearnerContract.AudioModule => "Audio",
                 LearnerContract.VideoModule => "Video",
                 LearnerContract.AccordionModule => "Accordion",
+                LearnerContract.TabsModule => "Tabs",
                 LearnerContract.HotspotsModule => "Image hotspots",
                 LearnerContract.InteractiveVideoModule => "Interactive video",
                 { } module => ModuleOf(node)?.Name ?? module,
@@ -553,6 +555,9 @@ internal sealed partial class Workspace
                     break;
                 case LearnerContract.AccordionModule:
                     SectionFields(column, node);
+                    break;
+                case LearnerContract.TabsModule:
+                    SectionFields(column, node, "Tab");
                     break;
                 case LearnerContract.InteractiveVideoModule:
                     VideoFields(column, properties, desk, node);
@@ -682,7 +687,8 @@ internal sealed partial class Workspace
             .Select(c => (c.Declaration.Id, c.Declaration.Title, c.Contribution.Execute));
         bool inside(string id) => desk.PageOf(selected) is not null
             && id is DesktopModules.Image or DesktopModules.Audio or DesktopModules.Video or DesktopModules.Hotspots
-            or DesktopModules.InteractiveVideo;
+            or DesktopModules.InteractiveVideo
+            or DesktopModules.Tabs;
         return new MenuButton("Add content",
             [.. insertions.Select(i => (i.Id, i.Label, i.Run)).Concat(media.Select(m => (m.Id, m.Title, (Action)m.Execute)))
                 .Select(i => new Goo.Widgets.MenuItem(i.Item1, i.Item2, i.Item3, ""))],
@@ -734,8 +740,11 @@ internal sealed partial class Workspace
     }
 
     // Each section has its own heading and text. Adding, removing and reordering apply at once.
-    private void SectionFields(List<Blob> column, CourseNode node)
+    // The parts of an accordion, tabs or flashcards, under the names that fit.
+    private void SectionFields(List<Blob> column, CourseNode node, string noun = "Section", string head = "heading",
+        string body = "text")
     {
+        var lower = noun.ToLowerInvariant();
         var sections = fields.Sections ?? [];
         void Restructure(IEnumerable<AccordionSection> next)
         {
@@ -753,27 +762,27 @@ internal sealed partial class Workspace
             var at = i;
             var number = at + 1;
             column.Add(new TextField(sections[at].Title,
-                    text => Set(at, fields.Sections![at] with { Title = text }), "Heading")
+                    text => Set(at, fields.Sections![at] with { Title = text }), head)
                 {
-                    Key = $"section-{node.Id}-{at}", Label = $"Section {number} heading",
-                    AccessibilityName = $"Section {number} heading", OnSubmit = _ => Submit()
+                    Key = $"section-{node.Id}-{at}", Label = $"{noun} {number} {head}",
+                    AccessibilityName = $"{noun} {number} {head}", OnSubmit = _ => Submit()
                 });
-            column.Add(new TextArea(sections[at].Body, text => Set(at, fields.Sections![at] with { Body = text }), "Text")
+            column.Add(new TextArea(sections[at].Body, text => Set(at, fields.Sections![at] with { Body = text }), body)
             {
-                Key = $"body-{node.Id}-{at}", Label = $"Section {number} text", AccessibilityName = $"Section {number} text"
+                Key = $"body-{node.Id}-{at}", Label = $"{noun} {number} {body}", AccessibilityName = $"{noun} {number} {body}"
             });
             var actions = new List<Blob>();
             if (at > 0)
                 actions.Add(new ActionButton("Move up", () => Restructure(
                     fields.Sections!.Select((s, j) => j == at - 1 ? fields.Sections![at] : j == at ? fields.Sections![at - 1] : s)
-                        .ToArray()), ButtonVariant.Ghost) { AccessibilityName = $"Move section {number} up" });
+                        .ToArray()), ButtonVariant.Ghost) { AccessibilityName = $"Move {lower} {number} up" });
             if (sections.Length > 1)
                 actions.Add(new ActionButton("Remove", () => Restructure(fields.Sections!.Where((_, j) => j != at).ToArray()),
-                    ButtonVariant.Ghost) { AccessibilityName = $"Remove section {number}" });
+                    ButtonVariant.Ghost) { AccessibilityName = $"Remove {lower} {number}" });
             if (actions.Count > 0) column.Add(Buttons($"section-actions-{at}", [.. actions]));
         }
-        column.Add(new ActionButton("Add a section",
-            () => Restructure([.. fields.Sections ?? [], new("New section", "")]), ButtonVariant.Outline));
+        column.Add(new ActionButton($"Add a {lower}",
+            () => Restructure([.. fields.Sections ?? [], new($"New {lower}", "")]), ButtonVariant.Outline));
     }
 
     // One field for each property the module declares, named as it names it.
@@ -870,6 +879,9 @@ internal sealed partial class Workspace
             case DesktopModules.References: AddPictureToText(); break;
             case DesktopModules.Timing: Narrate(); break;
             case DesktopModules.InteractiveVideo: InsertInteractiveVideo(); break;
+            case DesktopModules.Tabs:
+                Act(d => d.InsertParts(selected, LearnerContract.TabsModule, "Tabs", new("First tab", ""), new("Second tab", "")));
+                break;
             case DesktopModules.Image: InsertFile("an image", "png;jpg;jpeg;webp"); break;
             case DesktopModules.Audio: InsertFile("audio", "mp3;wav"); break;
             case DesktopModules.Video: InsertFile("a video", "mp4"); break;
