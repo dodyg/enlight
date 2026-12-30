@@ -18,9 +18,10 @@ public static class CourseRules
     public static string[] Triggers(string module) => module switch
     {
         LearnerContract.TextModule or LearnerContract.AccordionModule or LearnerContract.HotspotsModule
-            or LearnerContract.TabsModule =>
+            or LearnerContract.TabsModule or LearnerContract.ProcessModule =>
             ["view", "acknowledge", "open"],
-        LearnerContract.ImageModule => ["view", "acknowledge"],
+        LearnerContract.ImageModule or LearnerContract.TimelineModule or LearnerContract.GlossaryModule =>
+            ["view", "acknowledge"],
         LearnerContract.AudioModule or LearnerContract.VideoModule => ["view", "acknowledge", "ended"],
         LearnerContract.QuizModule or LearnerContract.MultipleResponseModule or LearnerContract.SurveyModule =>
             ["submit"],

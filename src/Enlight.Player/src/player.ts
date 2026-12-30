@@ -6,6 +6,7 @@ import { drawMarkdown, type MarkdownNode } from './markdown.js';
 import { loadCourse, type Activity, type CourseAsset, type CourseNode, type Cue } from './course.js';
 import { Session } from './session.js';
 import { drawExercise } from './exercise.js';
+import { drawParts, markTerms } from './parts.js';
 
 export type Theme = {
     background?: string; surface?: string; text?: string; muted?: string; accent?: string; accentText?: string;
@@ -261,6 +262,7 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             pager.append(move);
         }
         cover.hidden = !cover.hasAttribute('data-set') || page !== course.pages[0];
+        markTerms(content, course, domId);
         main.replaceChildren(cover, element('h2', { tabindex: '-1', dir: 'auto', 'data-part': page.id }, page.title), gate(page, content), certificate, pager);
         refresh();
     }
@@ -339,6 +341,11 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             }
             case 'interactive':
                 box.append(...interactive(activity));
+                break;
+            case 'timeline':
+            case 'process':
+            case 'glossary':
+                updates.push(drawParts(activity, box, session, { domId, prose }));
                 break;
             case 'question':
                 if (module.form === 'choice') question(activity, box);

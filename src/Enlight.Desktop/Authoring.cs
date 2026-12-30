@@ -385,6 +385,9 @@ internal sealed partial class Workspace
             LearnerContract.AccordionModule => Icon.Rows,
             LearnerContract.TabsModule => Icon.Folder,
             LearnerContract.FlashcardsModule => Icon.Shelf,
+            LearnerContract.TimelineModule => Icon.Pin,
+            LearnerContract.ProcessModule => Icon.Bullets,
+            LearnerContract.GlossaryModule => Icon.Article,
             var exercise when ExerciseTypes.Is(exercise) => Icon.Question,
             _ => Icon.Blocks,
         },
@@ -497,6 +500,9 @@ internal sealed partial class Workspace
                 LearnerContract.AccordionModule => "Accordion",
                 LearnerContract.TabsModule => "Tabs",
                 LearnerContract.FlashcardsModule => "Flashcards",
+                LearnerContract.TimelineModule => "Timeline",
+                LearnerContract.ProcessModule => "Process",
+                LearnerContract.GlossaryModule => "Glossary",
                 var exercise when ExerciseTypes.Is(exercise) => ExerciseTypes.Name(exercise!),
                 LearnerContract.HotspotsModule => "Image hotspots",
                 LearnerContract.InteractiveVideoModule => "Interactive video",
@@ -569,6 +575,17 @@ internal sealed partial class Workspace
                     break;
                 case LearnerContract.FlashcardsModule:
                     SectionFields(column, node, "Card", "front", "back");
+                    break;
+                case LearnerContract.TimelineModule:
+                    column.Add(Hint("Write a date and a name as “1969 | Moon landing”. Events show in this order."));
+                    SectionFields(column, node, "Event", "date and name", "description");
+                    break;
+                case LearnerContract.ProcessModule:
+                    SectionFields(column, node, "Step", "name", "instructions");
+                    break;
+                case LearnerContract.GlossaryModule:
+                    column.Add(Hint("Each term is marked where it first appears in a lesson’s text, and opens its definition."));
+                    SectionFields(column, node, "Term", "word", "definition");
                     break;
                 case LearnerContract.InteractiveVideoModule:
                     VideoFields(column, properties, desk, node);
@@ -702,7 +719,7 @@ internal sealed partial class Workspace
             && id is DesktopModules.Image or DesktopModules.Audio or DesktopModules.Video or DesktopModules.Hotspots
             or DesktopModules.InteractiveVideo
             or DesktopModules.Tabs
-            or DesktopModules.Flashcards || id.StartsWith(DesktopModules.Questions, StringComparison.Ordinal);
+            or DesktopModules.Flashcards or DesktopModules.Timeline or DesktopModules.Process or DesktopModules.Glossary || id.StartsWith(DesktopModules.Questions, StringComparison.Ordinal);
         return new MenuButton("Add content",
             [.. insertions.Select(i => (i.Id, i.Label, i.Run)).Concat(media.Select(m => (m.Id, m.Title, (Action)m.Execute)))
                 .Select(i => new Goo.Widgets.MenuItem(i.Item1, i.Item2, i.Item3, ""))],
@@ -906,6 +923,15 @@ internal sealed partial class Workspace
                 var type = question[(DesktopModules.Questions.Length + 1)..];
                 if (type == LearnerContract.PinModule) InsertImageQuestion();
                 else Act(d => d.InsertExercise(selected, type));
+                break;
+            case DesktopModules.Timeline:
+                Act(d => d.InsertParts(selected, LearnerContract.TimelineModule, "Timeline", new("2025 | First event", ""), new("2026 | Second event", "")));
+                break;
+            case DesktopModules.Process:
+                Act(d => d.InsertParts(selected, LearnerContract.ProcessModule, "Process", new("First step", ""), new("Second step", "")));
+                break;
+            case DesktopModules.Glossary:
+                Act(d => d.InsertParts(selected, LearnerContract.GlossaryModule, "Glossary", new AccordionSection("Term", "Definition")));
                 break;
             case DesktopModules.Flashcards:
                 Act(d => d.InsertParts(selected, LearnerContract.FlashcardsModule, "Flashcards", new AccordionSection("Front", "Back")));

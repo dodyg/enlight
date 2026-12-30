@@ -42,8 +42,7 @@ internal static class CourseStatistics
                 var seconds = activity.ModuleId switch
                 {
                     var question when LearnerContract.IsGradable(question) => QuestionSeconds,
-                    LearnerContract.AccordionModule or LearnerContract.TabsModule or LearnerContract.FlashcardsModule
-                        or LearnerContract.HotspotsModule => PartSeconds * Count(activity.Data, "sections"),
+                    var parts when LearnerContract.IsParts(parts) || parts == LearnerContract.HotspotsModule => PartSeconds * Count(activity.Data, "sections"),
                     LearnerContract.InteractiveVideoModule => StopSeconds * Count(activity.Data, "cues"),
                     _ => 0,
                 };

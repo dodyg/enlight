@@ -82,7 +82,7 @@ public static class LearnerProjection
         (LearnerContract.TextModule, MarkdownTextData.Schema) => Formatted(node, activity.Payload),
         (LearnerContract.QuizModule or LearnerContract.MultipleResponseModule, 1) =>
             Keep(activity.Payload, LessonData.Default.QuestionData),
-        (LearnerContract.AccordionModule or LearnerContract.TabsModule or LearnerContract.FlashcardsModule, 1) => Keep(activity.Payload, LessonData.Default.AccordionData),
+        (var parts, 1) when LearnerContract.IsParts(parts) => Keep(activity.Payload, LessonData.Default.AccordionData),
         (var exercise, 1) when LearnerContract.IsExercise(exercise) || exercise == LearnerContract.SurveyModule =>
             Exercise(node, exercise, activity.Payload),
         (LearnerContract.HotspotsModule, 1) => Keep(activity.Payload, LessonData.Default.HotspotData),

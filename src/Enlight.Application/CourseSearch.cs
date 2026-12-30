@@ -132,7 +132,8 @@ public static class CourseSearch
             LearnerContract.TextModule => SearchKind.Text,
             var q when LearnerContract.IsGradable(q) => SearchKind.Questions,
             LearnerContract.AccordionModule or LearnerContract.HotspotsModule
-                or LearnerContract.TabsModule or LearnerContract.FlashcardsModule => SearchKind.Sections,
+                or LearnerContract.TabsModule or LearnerContract.FlashcardsModule or LearnerContract.TimelineModule
+                or LearnerContract.ProcessModule or LearnerContract.GlossaryModule => SearchKind.Sections,
             LearnerContract.ImageModule or LearnerContract.AudioModule or LearnerContract.VideoModule
                 or LearnerContract.InteractiveVideoModule => SearchKind.Media,
             _ => SearchKind.Modules,

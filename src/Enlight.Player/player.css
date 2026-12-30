@@ -166,3 +166,13 @@
     .enl-player:has(.enl-certificate:not([hidden])) .enl-main > :not(.enl-certificate) { display: none !important; }
     .enl-player .enl-certificate .enl-no-print { display: none; }
 }
+
+.enl-player .enl-timeline { list-style: none; padding-inline-start: 1rem; border-inline-start: 3px solid var(--enl-accent); }
+.enl-player .enl-timeline li { margin-block-end: 1rem; }
+.enl-player .enl-when { margin: 0; color: var(--enl-muted); font-size: .875rem; }
+.enl-player .enl-glossary dt { font-weight: 700; margin-block-start: .5rem; }
+.enl-player button.enl-term {
+    font: inherit; color: inherit; background: none; border: 0; border-bottom: 2px dotted var(--enl-accent);
+    border-radius: 0; padding: 0; min-height: 0; cursor: help;
+}
+.enl-player dialog.enl-definition { max-width: 30rem; color: var(--enl-text); background: var(--enl-background); border: 1px solid var(--enl-accent); }

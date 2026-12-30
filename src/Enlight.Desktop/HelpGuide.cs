@@ -220,6 +220,21 @@ internal sealed class HelpGuide
                 ("Certificate", "Turn on the printable certificate. It appears when the learner completes, and passes if the course is graded.")
             ], "Kits are kept on this device. A certificate is made by the learner's browser and verifies nothing.",
             "brand kit theme palette cover certificate print"),
+        new("sequences", "Build lessons", "Timelines and processes",
+            "Show events in date order, or walk a learner through steps.",
+            [
+                ("Insert", "Choose Insert timeline or Insert process steps from Add content."),
+                ("Write", "Add events or steps in order. For a timeline write the date, a | and the name."),
+                ("Complete", "A process can require that every step is visited.")
+            ], "A timeline is read as an ordered list. Neither takes pictures per step yet.", "timeline process steps procedure history"),
+        new("glossary", "Build lessons", "Glossary",
+            "Define terms once and let learners open them from the text.",
+            [
+                ("Insert", "Choose Insert glossary and add each term with its definition."),
+                ("Linking", "Each term is marked where it first appears in a lesson’s text. Nothing has to be linked by hand."),
+                ("Read", "A learner opens a definition and closes it again without losing their place.")
+            ], "A term is matched as a whole word, ignoring capitals. Other forms of the word are not matched.",
+            "glossary term definition vocabulary"),
         new("flashcards", "Build lessons", "Flashcards",
             "Cards to turn over, mark as known and go through again.",
             [

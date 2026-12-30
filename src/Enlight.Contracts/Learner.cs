@@ -16,6 +16,14 @@ public static class LearnerContract
     public const string AudioModule = "org.enlight.audio";
     public const string VideoModule = "org.enlight.video";
     public const string FlashcardsModule = "org.enlight.flashcards";
+    public const string TimelineModule = "org.enlight.timeline";
+    public const string ProcessModule = "org.enlight.process";
+    public const string GlossaryModule = "org.enlight.glossary";
+
+    /// <summary>An activity of named parts, each a heading and a text.</summary>
+    public static bool IsParts(string module) => module is AccordionModule or TabsModule or FlashcardsModule
+        or TimelineModule or ProcessModule or GlossaryModule;
+
     public const string ShortAnswerModule = "org.enlight.short-answer";
     public const string NumericModule = "org.enlight.numeric";
     public const string BlanksModule = "org.enlight.blanks";
@@ -45,7 +53,7 @@ public static class LearnerContract
     public static bool IsBuiltIn(string module) => module is TextModule or QuizModule or MultipleResponseModule
         or AccordionModule or ImageModule or AudioModule or VideoModule or HotspotsModule
         or InteractiveVideoModule
-        or TabsModule or FlashcardsModule or SurveyModule || IsExercise(module);
+        or SurveyModule || IsParts(module) || IsExercise(module);
 }
 
 public sealed record LearnerCourse(int SchemaVersion, Guid CourseId, long Revision, string Title,

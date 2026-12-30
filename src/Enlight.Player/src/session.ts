@@ -203,7 +203,7 @@ export class Session {
     /** Shows one tab. The one that was showing counts as visited too. */
     tab(activityId: string, index: number) {
         this.#interact(activityId, a => {
-            if (a.module.kind !== 'tabs' || index < 0 || index >= a.module.sections.length) return;
+            if (a.module.kind !== 'tabs' && a.module.kind !== 'process' || index < 0 || index >= a.module.sections.length) return;
             const data = this.#modules.get(activityId) ?? {};
             const shown = Array.isArray(data.open) ? data.open[0] ?? 0 : 0;
             const seen = [...new Set([...data.seen ?? [], shown, index])];
@@ -377,7 +377,7 @@ export class Session {
                 if (kept.component) this.#modules.set(activityId, { component: kept.component });
             } else if (activity.module.kind === 'text' || activity.module.kind === 'formatted') {
                 this.#modules.set(activityId, { open: kept.open === true });
-            } else if (activity.module.kind === 'accordion' || activity.module.kind === 'hotspots' || activity.module.kind === 'tabs') {
+            } else if (activity.module.kind === 'accordion' || activity.module.kind === 'hotspots' || activity.module.kind === 'tabs' || activity.module.kind === 'process') {
                 const count = activity.module.sections.length;
                 const sections = (list: unknown) => Array.isArray(list)
                     ? list.filter((i): i is number => Number.isInteger(i) && i >= 0 && i < count) : [];

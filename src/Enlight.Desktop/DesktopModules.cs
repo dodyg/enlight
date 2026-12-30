@@ -26,6 +26,9 @@ internal sealed class DesktopModules : IDisposable
     public const string Questions = "org.enlight.editor.questions";
     public const string Brands = "org.enlight.editor.brands";
     public const string Certificates = "org.enlight.editor.certificates";
+    public const string Timeline = "org.enlight.editor.timeline";
+    public const string Process = "org.enlight.editor.process";
+    public const string Glossary = "org.enlight.editor.glossary";
     public const string Images = "org.enlight.editor.images";
     public const string Inspection = "org.enlight.editor.inspection";
     public const string Statistics = "org.enlight.editor.statistics";
@@ -89,6 +92,9 @@ internal sealed class DesktopModules : IDisposable
                     .. ExerciseTypes.All.Select(t => ($"{Questions}.{t.Module}", $"Insert {t.Name.ToLowerInvariant()}"))]),
             Tool(Brands, "Brand kits", (Brands, "Brand kits")),
             Tool(Certificates, "Certificates", (Certificates, "Certificate settings")),
+            Tool(Timeline, "Timeline", (Timeline, "Insert timeline")),
+            Tool(Process, "Process steps", (Process, "Insert process steps")),
+            Tool(Glossary, "Glossary", (Glossary, "Insert glossary")),
             Tool(Flashcards, "Flashcards", (Flashcards, "Insert flashcards")),
             Tool(Tabs, "Tabs", (Tabs, "Insert tabs")),
             Tool(Hotspots, "Image hotspots", (Hotspots, "Insert image hotspots…")),

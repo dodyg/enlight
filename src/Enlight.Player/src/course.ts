@@ -22,6 +22,7 @@ export type Module =
     | { kind: 'formatted'; summary: string; body: MarkdownNode[]; detail: MarkdownNode[] }
     | { kind: 'accordion'; sections: Section[] }
     | { kind: 'tabs'; sections: Section[] }
+    | { kind: 'timeline' | 'process' | 'glossary'; sections: Section[] }
     | { kind: 'flashcards'; sections: Section[] }
     /** Places on an image. Also a list of sections, so that nothing depends on seeing the picture. */
     | { kind: 'hotspots'; alt: string; caption: string; asset: CourseAsset; sections: (Section & { x: number; y: number })[] }
@@ -77,6 +78,9 @@ const triggers: Record<Module['kind'], readonly Trigger[]> = {
     formatted: ['view', 'acknowledge', 'open'],
     accordion: ['view', 'acknowledge', 'open'],
     tabs: ['view', 'acknowledge', 'open'],
+    timeline: ['view', 'acknowledge'],
+    process: ['view', 'acknowledge', 'open'],
+    glossary: ['view', 'acknowledge'],
     flashcards: ['view', 'acknowledge', 'completed'],
     hotspots: ['view', 'acknowledge', 'open'],
     image: ['view', 'acknowledge'],
@@ -122,6 +126,16 @@ function readModule(node: CourseNode, assets: Map<string, CourseAsset>, componen
             if (!Array.isArray(sections) || !sections.length) refuse(`"${node.title}" has no tabs.`);
             return {
                 kind: 'tabs',
+                sections: sections.map(s => ({ title: string(s ?? {}, 'title'), body: string(s ?? {}, 'body') })),
+            };
+        }
+        case 'org.enlight.timeline':
+        case 'org.enlight.process':
+        case 'org.enlight.glossary': {
+            const sections = data['sections'];
+            if (!Array.isArray(sections) || !sections.length || sections.length > 30) refuse(`"${node.title}" has no parts.`);
+            return {
+                kind: moduleId.slice('org.enlight.'.length) as 'timeline' | 'process' | 'glossary',
                 sections: sections.map(s => ({ title: string(s ?? {}, 'title'), body: string(s ?? {}, 'body') })),
             };
         }
