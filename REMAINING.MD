@@ -1,6 +1,6 @@
 # Enlight remaining work
 
-Handoff based on the working tree on top of `604e0b5` (uncommitted when written). **13 first-release tasks** and **10 later tasks** are unchecked. F01–F06, C01–C05, H01–H03, L01–L03 and B01–B04 are complete. The [implementation plan](IMPLEMENTATION-PLAN.md) owns dependencies and completion status. [Requirements](docs/requirements.md) define acceptance. This file explains where to resume. Older handoff entries describe earlier builds and can be stale.
+Handoff as of `0fcec90`. **13 first-release tasks** and **10 later tasks** are unchecked. F01–F06, C01–C05, H01–H03, L01–L03 and B01–B04 are complete. The [implementation plan](IMPLEMENTATION-PLAN.md) owns dependencies and completion status. [Requirements](docs/requirements.md) define acceptance. This file explains where to resume. Older handoff entries describe earlier builds and can be stale.
 
 ## Start here
 
@@ -35,7 +35,7 @@ Left for the tasks named:
 
 - **H04.** The palette inserts installed activities and the inspector edits their declared fields ([module SDK](docs/module-sdk.md#in-the-editor)). Both were driven through UI Automation, not by hand. Fields are labelled with the property names, because a manifest gives no other label.
 - **H04.** The module test host does not check the learner side, and a module has one player file with no learner assets.
-- **L03 follow-up, any session with the window.** Open a course holding the sample activity in the compiled app and check the module files are served to the preview. Browser tests cover the player side only.
+- **H04.** The compiled preview has shown the sample activity ([evidence](evidence/L03/result.md)). Ticking a box there has not been tried. Undo, Redo, Open commands and the palette rows offered UI Automation no Invoke pattern; check them with a screen reader in U04.
 - **R02.** Load a package with a module activity on a real LMS first: its frame has no origin, so cookie-protected package files may be refused.
 
 ## Offline handoff and module manager
