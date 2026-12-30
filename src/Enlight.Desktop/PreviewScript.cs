@@ -21,6 +21,28 @@ internal static class PreviewScript
         const id=window.enlightPick.id;window.enlightPick.id=null;return id})()
         """;
 
+    /// <summary>
+    /// Outlines the selected part without moving focus, and scrolls to it only when the selection changes. The
+    /// scroll position is kept when the player loads again after an edit. Null removes the outline.
+    /// </summary>
+    public static string Mark(Guid? node) =>
+        "(()=>{const id=" + (node is { } n ? $"'{n}'" : "null") + ";" + """
+        const s=sessionStorage;
+        if(window.enlightTop===undefined){window.enlightTop=Number(s.getItem('enl-top'))||0;
+        addEventListener('scroll',()=>s.setItem('enl-top',String(scrollY)),{passive:true})}
+        if(!document.querySelector('[data-node]'))return;
+        if(window.enlightTop){scrollTo(0,window.enlightTop);window.enlightTop=0}
+        const want=id&&document.querySelector(`[data-node="${id}"],[data-part="${id}"]`);
+        for(const el of document.querySelectorAll('[data-enl-mark]'))if(el!==want){
+        el.removeAttribute('data-enl-mark');el.style.outline=el.style.outlineOffset=''}
+        if(!want)return;
+        want.setAttribute('data-enl-mark','');want.style.outline='2px dashed #2553c9';want.style.outlineOffset='3px';
+        if(s.getItem('enl-mark')!==id){s.setItem('enl-mark',id);want.scrollIntoView({block:'nearest'})}})();
+        """;
+
+    /// <summary>Shows the learner testing controls, or hides them while authoring.</summary>
+    public static string Testing(bool on) => $"window.enlightPreview.testing({(on ? "true" : "false")})";
+
     // This code is injected by the native editor only. Keep controls and the tab sequence untouched.
     public const string Review = """
         (() => {

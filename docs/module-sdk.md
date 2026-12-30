@@ -42,9 +42,9 @@ The code is delivered and previewed only for a course that is trusted here, with
 
 ## In the editor
 
-Once a course uses the module, is trusted and may run it, the command palette (Ctrl+K) offers **Insert** with the module's name, and the inspector shows one field for each declared property, under the property's name. A new activity starts with "New text", one "New item", 0 or off, and with the module's first player trigger. It is required when that trigger is `completed`.
+Once a course uses the module, is trusted and may run it, the command palette (Ctrl+K) offers **Insert** with the module's name, and the editor shows one field for each declared property, under the property's name. A new activity starts with "New text", one "New item", 0 or off, and with the module's first player trigger. It is required when that trigger is `completed`.
 
-Only a property the author changes is written. Properties the module does not declare stay, and an activity that is only looked at keeps its payload byte for byte. Without the module the inspector keeps the title, completion rules and placement editable and leaves the content alone.
+Only a property the author changes is written. Properties the module does not declare stay, and an activity that is only looked at keeps its payload byte for byte. Without the module the editor keeps the title, completion rules and placement editable and leaves the content alone.
 
 Ctrl+K also lists installed commands for trusted courses. Each item shows the module name and command title. Selection checks the current lock and grants again before invoking the worker. The editor reports elapsed time and the command’s notices or failure. A changed version requires fresh approval.
 

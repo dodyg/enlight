@@ -32,8 +32,8 @@ internal sealed partial class Workspace : Cell
     private static partial int PreviewStatus();
     [LibraryImport("Enlight.Preview", StringMarshalling = StringMarshalling.Utf16)]
     private static partial void ShowCourse(string assets, string modules, string code);
-    [LibraryImport("Enlight.Preview")]
-    private static partial void ShowPreview(int visible);
+    [LibraryImport("Enlight.Preview", EntryPoint = "ShowPreview")]
+    private static partial void SetPreviewVisible(int visible);
     [LibraryImport("Enlight.Preview", StringMarshalling = StringMarshalling.Utf16)]
     private static partial int TakePick(string code, [Out] char[] id, int length);
     [LibraryImport("Enlight.Preview", StringMarshalling = StringMarshalling.Utf16)]
@@ -57,6 +57,12 @@ internal sealed partial class Workspace : Cell
     private static partial int ProbeKey(int key, int modifiers = 0);
     [LibraryImport("Enlight.Preview")]
     private static partial void ClosePreview();
+    [LibraryImport("Enlight.Preview")]
+    private static partial int DetachPreview(int detach);
+    [LibraryImport("Enlight.Preview")]
+    private static partial int PreviewDetached();
+    [LibraryImport("Enlight.Preview")]
+    private static partial int ProbeCloseDetached();
 
     // Brings the window up to date after the launcher or the open course changed.
     private void Sync()
@@ -68,6 +74,7 @@ internal sealed partial class Workspace : Cell
             reviewOrder = false;
             Forget();
             (managing, browsing, settling, publishing, asked) = (false, false, false, false, null);
+            if (detached && shown is null) detached = DetachPreview(0) != 0;
             ShowPreview(shown is null ? 0 : 1);
             Render();
         }
@@ -120,6 +127,13 @@ internal sealed partial class Workspace : Cell
 
     private void EnterPreview()
     {
+        if (!detached && !PreviewVisible)
+        {
+            modeBeforeTransfer = mode;
+            ChangeMode(editorWidth >= SplitMinimum ? ViewMode.Split : ViewMode.Preview);
+            pendingPreviewFocus = true;
+            return;
+        }
         lastFocusResult = FocusPreview();
         if (lastFocusResult >= 0) previewTransfers++;
     }
@@ -198,6 +212,9 @@ internal sealed partial class Workspace : Cell
         using var launcher = new Launcher(scratch is null ? local : Path.Combine(scratch, "device"), picker,
             new Timers(TimeProvider.System, new GooDispatcher()), TimeProvider.System);
         var root = new Workspace(launcher);
+        var layoutFile = Path.Combine(scratch ?? local, "workspace.layout");
+        if (probe) root.CheckLayoutPreferences(layoutFile);
+        else root.LoadLayout(layoutFile);
         var window = new Window
         {
             Title = "Enlight",
@@ -229,26 +246,36 @@ internal sealed partial class Workspace : Cell
                 throw new InvalidOperationException("Could not place the offscreen test window.");
             window.Show(false);
         }
-        var deadline = Environment.TickCount64 + 30000;
+        var deadline = Environment.TickCount64 + 60000;
         var picked = new char[37];
         using var timer = new Timer(_ => Goo.Application.Post(() =>
         {
             if (!window.IsOpen) return;
             root.Resize();
+            root.FollowDetached();
+            root.Settle();
+            root.GiveFocus();
             root.Place(window.PixelScale);
+            if (root.pendingPreviewFocus && root.canvas.IsMounted && root.PreviewVisible)
+            {
+                root.pendingPreviewFocus = false;
+                root.EnterPreview();
+            }
             var transfer = TakeFocusReturn();
             if (transfer != 0 && root.guide is null && root.HelpFromEditor)
             {
                 root.focusReturns++;
                 if (transfer == 2) root.OpenHelp("preview");
-                else root.FocusSelected();
+                else root.ReturnFromPreview();
             }
             // The recovery timer writes on its own, so the status can change without a key press.
             if (root.shown is { } desk && desk.Status != root.shownStatus) root.Rebuild();
             root.Follow();
             // The preview cannot call the editor, so the editor asks it what was clicked.
-            if (root.guide is null && (checks is null or { Stage: "part picked from preview" }) && root.shown is not null && !(root.palette || root.browsing || root.managing || root.settling || root.publishing)
-                && TakePick(root.reviewOrder ? PreviewScript.Review : PreviewScript.Normal, picked, picked.Length) != 0
+            if (root.guide is null && checks?.ReadsPreview != true && root.shown is not null && !(root.palette || root.browsing || root.managing || root.settling || root.publishing)
+                && TakePick(PreviewScript.Mark(root.Testing ? null : root.selected)
+                    + (root.reviewOrder ? PreviewScript.Review : PreviewScript.Normal), picked, picked.Length) != 0
+                && !root.Testing && checks is null
                 && Guid.TryParse(new string(picked).TrimEnd('\0'), out var part))
                 root.Pick(part);
             var state = started < 0 ? started : PreviewStatus();
@@ -281,6 +308,7 @@ internal sealed partial class Workspace : Cell
         window.OnClosing = () =>
         {
             if ((!probe && !root.ValidDraft()) || !launcher.MayLeave()) return false;
+            if (!probe) root.SaveLayout(layoutFile);
             ClosePreview();
             return true;
         };

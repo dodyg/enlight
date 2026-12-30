@@ -22,13 +22,13 @@ iframe{border:0;border-radius:10px;background:white;height:100%;flex:none}
 </head>
 <body>
 <header>
-<strong>Live preview</strong>
-<label>Width <select id="width"><option value="100%">Fit</option><option value="360px">360 px</option><option value="768px">768 px</option><option value="1280px">1280 px</option></select></label>
+<strong id="heading">Live preview</strong>
+<label>Width <select id="width"><option value="100%">Fit</option><option value="360px">Mobile (360 px)</option><option value="768px">Tablet (768 px)</option><option value="1280px">Desktop (1280 px)</option></select></label>
 <button type="button" id="suspend">Suspend</button>
 <button type="button" id="reset">Reset attempt</button>
 </header>
 <div id="stage"></div>
-<footer><span id="status" role="status"></span><span>F6 · Return to outline</span></footer>
+<footer><span id="status" role="status"></span><span id="clipped"></span><span>F6 · Return to outline</span></footer>
 <script type="module" src="dist/preview/host.js"></script>
 </body>
 </html>

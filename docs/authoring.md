@@ -4,13 +4,30 @@ On **Courses**, name a new blank or starter course, open a course folder, import
 
 To choose the built-in tools for future blank and starter courses, open [Modules → New course defaults](plugin-packages.md#new-course-defaults).
 
-The top bar opens **Course**, **Library** and **Modules**. Escape returns to the previous workspace. The toolbar below it contains undo, redo, commands, export and save actions. The bottom bar shows save and preview status.
+The top bar opens **Course**, **Library** and **Modules**. Escape returns to the previous workspace. The toolbar below it contains undo, redo, the outline button, commands, the workspace modes, **Detach preview**, export and save actions. The bottom bar shows save status, any invalid entry and preview status.
 
 The open course has three panes. Both dividers move by pointer and keyboard.
 
-- **Outline** (left): lessons, and under each its articles, blocks and components. Click the arrow beside a row to expand or collapse it. The plus button opens the command palette for inserting content.
-- **Canvas** (middle): the selected lesson in the [shared player](player-contract.md#editor-preview). Use **Menu** inside the preview to try learner navigation. Escape closes that menu.
-- **Inspector** (right): the selected node's title, the text or question it holds, and move, duplicate and delete.
+- **Outline** (left): lessons, and under each its articles, blocks and components. Click the arrow beside a row to expand or collapse it. **Add content** inserts at the selection. Right-click a row, or press Shift+F10, for Move up, Move down, Duplicate and Delete.
+- **Editor** (middle): the selected item under its path and title. The main content comes first; **Properties** and **Completion rules** open below it. A lesson, group, article or block lists what it holds.
+- **Live preview** (right): the selected lesson in the [shared player](player-contract.md#editor-preview), with the selection outlined. Use **Menu** inside the preview to try learner navigation. Escape closes that menu.
+
+## Workspace modes
+
+| Mode | Shows |
+| --- | --- |
+| Edit | Outline and editor |
+| Split | Outline, editor and preview. This is the default. |
+| Preview | The learner view at full width, with **Suspend** and **Reset attempt**. Clicks belong to the learner and select nothing. **Back to editing** returns. |
+| Focus | The editor alone. Escape returns to the previous mode. |
+
+The modes are also in Ctrl+K, as are **Reset layout**, **Toggle outline** and **Toggle reading and focus order**. Changing mode keeps the selection, the caret and selected text, scroll positions, undo history and the learner attempt.
+
+A narrow window hides the outline first, then the preview, without changing the saved layout. The outline button then shows the outline for a moment in place of the editor. Pane widths, the outline and the mode are remembered on this device and are not part of the course.
+
+**Detach preview** moves the preview to its own window, on a second monitor if there is one, and gives its space to the editor. It is the same player, so the attempt continues. Closing that window, choosing **Dock preview** or choosing Preview mode brings it back.
+
+The **Width** list offers Fit, Mobile (360 px), Tablet (768 px) and Desktop (1280 px). A width larger than the pane is kept: the preview scrolls and says so.
 
 ## Using Help
 
@@ -22,7 +39,7 @@ Help works without a network. Trusted, enabled packages with help entries contri
 
 ## Saving and recovering a draft
 
-Use **Ctrl+S** to update the manual save. If the inspector reports an invalid edit, correct it or choose **Discard invalid edit** before saving a copy, exporting or closing. This keeps an older version from being mistaken for the draft.
+Use **Ctrl+S** to update the manual save. If the editor reports an invalid edit, correct it or choose **Discard invalid edit** before saving a copy, exporting or closing. This keeps an older version from being mistaken for the draft.
 
 If writing fails, choose **Save as** to keep the pending edit in a new folder. Closing again after a warning discards the unsaved edit. If you type more, Enlight asks again before discarding the new draft. When opening a second copy of a course that is in use, choose **Save a copy** to edit independently.
 
@@ -36,6 +53,8 @@ If writing fails, choose **Save as** to keep the pending edit in a new folder. C
 | Ctrl+D, Delete | Duplicate, delete |
 | Ctrl+Z, Ctrl+Y | Undo and redo a structural change. Inside a text field, Ctrl+Z is the field's own typing undo |
 | Ctrl+K | Command palette: insert, move to a named lesson and every action above |
+| Shift+F10 | Outline actions for the selected row |
+| Escape | Close a menu or the temporary outline, then leave Focus mode |
 | F2, F6 | Title field, preview |
 | Ctrl+S | Save |
 
@@ -43,7 +62,7 @@ Dragging a row's mark drops it before, after or into another row. Every such mov
 
 ## Editing rules
 
-A field edit is pending until you leave the node, press Enter or Apply, make a structural change, or 15 seconds pass. Undo then takes back that edit and the structural change one at a time. A value that cannot be written, such as a question with one choice, is reported and not applied.
+Typing is kept as you go. It is written after a short pause, when you leave the item, press Enter or make a structural change, and at least every 15 seconds. Each burst of typing is one undo step. A value that cannot be written, such as a question with one choice, is reported beside the editor and stays in the fields; the preview keeps showing the last valid version, and you cannot leave the item, save or publish until it is corrected or discarded.
 
 Moving keeps a node's ID, so links and prerequisites still point to it. Undo selects what it brought back. Delete is refused for the last lesson and for anything another node links to or waits for. Deleting a graded question also takes it out of the assessment. Redo lasts until the next edit or until the course is closed.
 
@@ -51,19 +70,19 @@ Moving keeps a node's ID, so links and prerequisites still point to it. Undo sel
 
 - **Insert lesson group** (Ctrl+K) adds a menu group with one lesson in it. With a lesson or group selected, Ctrl+K also offers **Move into group** and **Move out to the top level**. A lesson inserted while a group is selected goes into it. Dragging in the outline still works.
 - An installed module's activity is inserted and edited as the [module SDK](module-sdk.md#in-the-editor) describes.
-- **Insert accordion** adds a component with expandable sections. Each section has a heading and text; sections are added, moved up and removed in the inspector.
-- A block's inspector can show its components in **two columns**. They read left to right, then down, and become one column where the preview is narrow.
+- **Insert accordion** adds a component with expandable sections. Each section has a heading and text; sections are added, moved up and removed in the editor.
+- A block's editor can show its components in **two columns**. They read left to right, then down, and become one column where the preview is narrow.
 - Under **Offers a button that goes to**, a lesson, article, block or component links to other lessons. A linked lesson cannot be deleted until the link is cleared.
 
-A question's inspector also takes optional feedback for a correct and for a wrong answer, shown after "Correct." or "Not correct.". **Course → Appearance** can hide the learner's progress bar.
+A question's **Properties** also take optional feedback for a correct and for a wrong answer, shown after "Correct." or "Not correct.". **Course → Appearance** can hide the learner's progress bar.
 
 ## Questions
 
-Each choice has its own field with a **Correct** tick. A single-answer question keeps one tick; with **Several answers are correct** any number can be ticked. Choices are added, moved up and removed in the inspector, and one left empty is not kept unless it is ticked.
+Each choice has its own field with a **Correct** tick. A single-answer question keeps one tick; with **Several answers are correct** any number can be ticked. Choices are added, moved up and removed in the editor, and one left empty is not kept unless it is ticked.
 
 ## Selecting from the preview
 
-Clicking a component, block, article or lesson heading in the preview selects it in the outline and inspector. Focus stays in the preview, and the click still does what it does for a learner. Links between parts only navigate. A component that runs in its own frame is selected by clicking its surround.
+Clicking a component, block, article or lesson heading in the preview selects it in the outline and editor. Focus stays in the preview, and the click still does what it does for a learner. Links between parts only navigate. A component that runs in its own frame is selected by clicking its surround.
 
 ## Media library
 
@@ -85,15 +104,15 @@ Inserting makes an independent copy after the selected block: new IDs, links amo
 
 ## Completion, scoring and locks
 
-The inspector of an activity sets whether it is required and what completes it. A question is practice until it is marked **Graded**, which puts it in the assessment, and it takes one correct answer or several. A question's inspector and the **Course** page state what completes the course, how it is scored, the fewest correct answers that pass and the submissions allowed. With no graded question the course has no assessment.
+**Completion rules** of an activity set whether it is required and what completes it. A question is practice until it is marked **Graded**, which puts it in the assessment, and it takes one correct answer or several. A question's **Completion rules** and the **Course** page state what completes the course, how it is scored, the fewest correct answers that pass and the submissions allowed. With no graded question the course has no assessment.
 
-A lesson, article, block or activity can stay locked until another lesson is completed. A lock that would go in a circle or could never open is refused. Moving content afterwards can still make something unreachable; the **Course** page and the node's inspector report it.
+A lesson, article, block or activity can stay locked until another lesson is completed. A lock that would go in a circle or could never open is refused. Moving content afterwards can still make something unreachable; the **Course** page and the node's editor report it.
 
 The **Course** page lists such problems, with a button to go to each: invalid answer keys, fewer than two choices, triggers that do not fit, nothing required, and work that can never be unlocked.
 
 ## Accessibility review
 
-Open **Course → Accessibility review** to check descriptions, captions, transcripts, headings and theme contrast. **Review in editor** selects the source and requests focus on the matching inspector field. An image description copied from its title is a prompt for review. Descriptions still need a human judgment of what the image communicates.
+Open **Course → Accessibility review** to check descriptions, captions, transcripts, headings and theme contrast. **Review in editor** selects the source and requests focus on the matching editor field. An image description copied from its title is a prompt for review. Descriptions still need a human judgment of what the image communicates.
 
 In the outline, turn on **Show reading and focus order**. The preview adds teal R markers to headings and activities in document order and purple T markers to visible keyboard candidates. These editor annotations leave the course and delivery files unchanged. An embedded activity counts as one frame. Tab into it to review its controls individually.
 

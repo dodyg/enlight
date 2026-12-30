@@ -42,7 +42,7 @@ internal sealed partial class Workspace
             o.Value == current ? ButtonVariant.Primary : ButtonVariant.Outline)
             { Pressed = o.Value == current, AccessibilityName = $"{name}: {o.Label}" })]);
 
-    private void Rules(List<Blob> column, Desk desk, CourseNode node)
+    private void Rules(List<Blob> column, List<Blob> properties, List<Blob> completion, Desk desk, CourseNode node)
     {
         foreach (var finding in desk.Findings.Where(f => f.Node == node.Id))
             column.Add(new Banner(finding.Message, Tone.Warning));
@@ -56,21 +56,17 @@ internal sealed partial class Workspace
             var question = CourseRules.IsQuestion(activity.ModuleId);
             var graded = desk.IsGraded(node.Id);
             if (question)
-            {
-                column.Add(new Checkbox(activity.ModuleId == LearnerContract.MultipleResponseModule,
-                    value => Rule(d => d.SetMultiple(node.Id, value)), "Several answers are correct"));
-                column.Add(new Checkbox(graded, value => Rule(d => d.SetGraded(node.Id, value)),
+                completion.Add(new Checkbox(graded, value => Rule(d => d.SetGraded(node.Id, value)),
                     "Graded: counts toward the score"));
-            }
             if (!graded)
-                column.Add(new Checkbox(activity.Required,
+                completion.Add(new Checkbox(activity.Required,
                     value => Rule(d => d.SetCompletion(node.Id, value, activity.Trigger)), "Required to complete"));
             var triggers = CourseRules.Triggers(activity.ModuleId)
                 .Where(t => ModuleOf(node) is not { } module || module.Triggers.Contains(t)).ToArray();
             if (activity.Required && triggers.Length > 1)
             {
-                column.Add(new Text("Completes when the learner") { FontSize = 13 });
-                column.Add(Choice("trigger", activity.Trigger,
+                completion.Add(new Text("Completes when the learner") { FontSize = 13 });
+                completion.Add(Choice("trigger", activity.Trigger,
                     trigger => Rule(d => d.SetCompletion(node.Id, activity.Required, trigger)),
                     [.. triggers.Select(t => (t, t switch
                     {
@@ -78,7 +74,7 @@ internal sealed partial class Workspace
                         "ended" => "plays it through", _ => "finishes it",
                     }))]));
             }
-            if (question) Expected(column, desk);
+            if (question) Expected(completion, desk);
         }
 
         if (node.Kind == NodeKind.Group) return;
@@ -88,9 +84,9 @@ internal sealed partial class Workspace
             .Concat(node.Links).Distinct().Select(desk.Find).OfType<CourseNode>().ToArray();
         if (destinations.Length > 0)
         {
-            column.Add(new Text("Offers a button that goes to") { FontSize = 13 });
+            properties.Add(new Text("Offers a button that goes to") { FontSize = 13 });
             foreach (var target in destinations)
-                column.Add(new Checkbox(node.Links.Contains(target.Id),
+                properties.Add(new Checkbox(node.Links.Contains(target.Id),
                     value => Rule(d => d.SetLink(node.Id, target.Id, value)), target.Title)
                     { Key = $"link-{node.Id}-{target.Id}" });
         }
@@ -99,9 +95,9 @@ internal sealed partial class Workspace
         var pages = desk.Pages.Where(p => desk.PageOf(node.Id) != p.Id).Select(p => p.Id);
         var targets = pages.Concat(node.Prerequisites).Distinct().Select(desk.Find).OfType<CourseNode>().ToArray();
         if (targets.Length == 0) return;
-        column.Add(new Text("Stays locked until the learner completes") { FontSize = 13 });
+        completion.Add(new Text("Stays locked until the learner completes") { FontSize = 13 });
         foreach (var target in targets)
-            column.Add(new Checkbox(node.Prerequisites.Contains(target.Id),
+            completion.Add(new Checkbox(node.Prerequisites.Contains(target.Id),
                 value => Rule(d => d.SetLock(node.Id, target.Id, value)), target.Title)
                 { Key = $"lock-{node.Id}-{target.Id}" });
     }
@@ -136,7 +132,8 @@ internal sealed partial class Workspace
             column.Add(new Banner(finding.Message, Tone.Warning));
             if (finding.Node is { } node)
                 column.Add(Buttons($"finding-{i}", new ActionButton("Go to it",
-                    () => { ShowCourseSettings(false); Select(node); }, ButtonVariant.Outline)
+                    () => { ShowCourseSettings(false); (rulesOpen, propertiesOpen) = (true, true); Select(node); },
+                    ButtonVariant.Outline)
                     { AccessibilityName = $"Go to: {finding.Message}" }));
         }
 
@@ -190,7 +187,7 @@ internal sealed partial class Workspace
                     ("1", "1"), ("2", "2"), ("3", "3"), ("4", "4"), ("5", "5")));
             }
         }
-        else column.Add(new Text("Mark a question as graded in its inspector to add an assessment.") { FontSize = 13 });
+        else column.Add(new Text("Mark a question as graded under its Completion rules to add an assessment.") { FontSize = 13 });
 
         var theme = new List<Blob>();
         if (!desk.ReadOnly && Tools.Active(DesktopModules.Appearance)) ThemeRows(theme, desk);

@@ -16,6 +16,21 @@ let state: SessionState | null = null;
 let frame: HTMLIFrameElement | null = null;
 let suspended = false;
 let theme = '';
+let testing = true;
+
+// Suspend stays available while suspended, so authoring can never strand a suspended player.
+function toolbar() {
+    suspend.hidden = !testing && !suspended;
+    element('reset').hidden = !testing;
+    element('heading').textContent = testing ? 'Testing as learner' : 'Live preview';
+}
+
+// The chosen width is kept as it is: a narrower pane scrolls and says so, and nothing is scaled.
+function measure() {
+    element('clipped').textContent = frame && frame.offsetWidth > stage.clientWidth
+        ? 'Wider than the pane. Scroll sideways, or use Preview for full size.' : '';
+}
+addEventListener('resize', measure);
 
 const preview = {
     /** True once the player of the current course has reported where it is. */
@@ -23,6 +38,10 @@ const preview = {
     /** Messages that came from elsewhere or belonged to another revision. */
     rejected: 0,
     get state() { return state; },
+    testing(on: boolean) {
+        testing = on;
+        toolbar();
+    },
     /** Restyles the player in place. The frame stays, and so does everything done in it. */
     theme(next: object) {
         const asked = `#${encodeURIComponent(JSON.stringify(next))}`;
@@ -65,6 +84,8 @@ function load() {
     frame.style.width = width.value;
     frame.src = address();
     stage.append(frame);
+    toolbar();
+    measure();
 }
 
 function address() {

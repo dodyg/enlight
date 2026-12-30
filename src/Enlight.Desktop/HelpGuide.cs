@@ -45,18 +45,19 @@ internal sealed class HelpGuide
             "Try a short course with two lessons and a graded question. You can do the whole exercise offline.",
             [
                 ("Create a working folder", "On Courses, replace Untitled with Warehouse induction. Choose Use starter course, then choose a parent folder. Enlight creates Warehouse induction.enlight inside it."),
-                ("Make it yours", "Expand Safety equipment in the outline. Open its article and block, select the text and change the safety instructions in the inspector. Choose Apply changes."),
-                ("Try the learner’s view", "In the middle pane, open What should I wear? Go to Marked walkways, answer the question and choose Submit answers. Use Reset attempt to start over."),
+                ("Make it yours", "Expand Safety equipment in the outline. Open its article and block, select the text and change the safety instructions in the middle pane. Pause, and the preview shows them."),
+                ("Try the learner’s view", "In the preview on the right, open What should I wear? Go to Marked walkways, answer the question and choose Submit answers. To start over, choose Preview in the toolbar, then Reset attempt."),
                 ("Keep your work", "Press Ctrl+S. Wait for Saved in the bottom bar. Close course, then select it under Recent courses to reopen it.")
             ], "Prefer an empty lesson? Choose Create blank course. Select its text in the outline and press Ctrl+K to add more content.", "quick start tutorial beginner new"),
         new("editor", "Getting started", "Find your way around",
-            "Choose what to edit on the left, see the lesson in the middle and change its details on the right.",
+            "Choose what to edit on the left, change it in the middle and see the lesson on the right.",
             [
-                ("Outline", "Expand a lesson to see its articles. Articles contain blocks, and blocks contain components such as text, images and questions. Select a row to show its inspector."),
-                ("Live preview", "Click a heading or component to select it. A learner control still performs its action. A link navigates to its destination. To select an embedded activity, click its surround."),
-                ("Inspector", "Press F2 to edit the title. Change the fields and choose Apply changes. If a value is invalid, correct it or choose Discard invalid edit before moving on."),
+                ("Outline", "Expand a lesson to see its articles. Articles contain blocks, and blocks contain components such as text, images and questions. Select a row to open its editor. Add content inserts at the selection. Right-click a row, or press Shift+F10, to move, duplicate or delete it."),
+                ("Live preview", "The selected part has a dashed outline. Click a heading or component to select it. A learner control still performs its action. A link navigates to its destination. To select an embedded activity, click its surround."),
+                ("Editor", "Press F2 to edit the title. Changes are kept as you type and the preview follows after a pause. Properties and Completion rules open below. If a value is invalid, correct it or choose Discard invalid edit before moving on."),
+                ("Modes", "Edit, Split, Preview and Focus are in the toolbar and Ctrl+K. Preview is for testing as a learner. Focus shows the editor alone; Escape leaves it. Detach preview moves the preview to its own window."),
                 ("Commands", "Press Ctrl+K or use the plus beside Course outline. Type part of an action name. Available actions depend on the selection, enabled modules and whether this copy is editable.")
-            ], "Drag the pane dividers for more space. F6 moves between the preview and outline. Press F1 for help with the selected content.", "canvas workspace resize navigation"),
+            ], "Drag the pane dividers for more space, or choose Reset layout in Ctrl+K. In a narrow window the outline button shows the outline for a moment. F6 moves between the preview and outline.", "canvas workspace resize navigation"),
         new("save", "Getting started", "Save and recover work",
             "A course is a folder ending in .enlight. Keep the whole folder together, including its media.",
             [
@@ -84,7 +85,7 @@ internal sealed class HelpGuide
             "Keep the essential instruction visible. Use expandable sections for extra explanation.",
             [
                 ("Format text", "Select a text component. Type **bold** or *italic*. Leave a blank line between paragraphs. Start every line of a list with a dash and space or with 1. and a space."),
-                ("Add a disclosure", "Enter a Disclosure heading such as Why does this matter? and fill in Disclosure text. Apply changes and expand the heading in the preview."),
+                ("Add a disclosure", "Enter a Disclosure heading such as Why does this matter? and fill in Disclosure text under Properties. Expand the heading in the preview."),
                 ("Create an accordion", "Select a block and choose Insert accordion from Ctrl+K. Give each section a heading and text. Use Add a section, Move up and Remove to refine the order."),
                 ("Compare two items", "Select the block and enable two columns. Check left-to-right reading order on a wide screen and the single-column layout at 360 px.")
             ], "Enlight displays text formatting without executing HTML. Check the preview after pasting content.", "markdown rich text formatting layout lists"),
@@ -108,13 +109,13 @@ internal sealed class HelpGuide
             [
                 ("Add a question", "Select a block. Press Ctrl+K, choose Insert question and type a clear prompt. Enter at least two different choices."),
                 ("Set the answer key", "Tick Correct beside the right choice. For a multiple-response item, enable Several answers are correct and mark every correct choice. Only the exact set earns the point."),
-                ("Explain the result", "Fill in the feedback for correct and incorrect answers. Apply changes. Leave Graded off for practice or turn it on to include this question in the assessment."),
+                ("Explain the result", "Fill in the feedback for correct and incorrect answers under Properties. Under Completion rules, leave Graded off for practice or turn it on to include this question in the assessment."),
                 ("Check both paths", "In preview, try a wrong response and the correct one. Use Check answer for practice and Submit answers for the graded assessment.")
             ], "If Submit answers is unavailable, check that every graded question has a response and that attempts remain.", "test exam options checkbox radio multiple choice feedback"),
         new("course", "Assessment", "Completion and scoring",
             "Completion tracks required work. Passing tracks the best assessment result. A learner can pass before finishing a required activity.",
             [
-                ("Choose what counts", "Select an activity in the inspector. Turn on Required to complete and choose when it counts, if options appear. Check that learners can reach it."),
+                ("Choose what counts", "Select an activity and open Completion rules. Turn on Required to complete and choose when it counts, if options appear. Check that learners can reach it."),
                 ("Set the pass mark", "Mark the questions to score as Graded. Open Course, review Completion and score, enter a percentage and choose Set the pass mark. Choose the number of submissions allowed."),
                 ("Rehearse a retry", "With five graded questions, 80% and two submissions, get three right for 60%. Choose Try again and get four right for 80%. The best score counts."),
                 ("Check a course without a quiz", "Leave every question ungraded and choose required activities. Review Course checks for anything that prevents completion.")
@@ -122,16 +123,16 @@ internal sealed class HelpGuide
         new("links", "Assessment", "Links and prerequisites",
             "A link offers a route to another lesson. A prerequisite controls when a learner can enter a part.",
             [
-                ("Offer a link", "Select the source part. Under Offers a button that goes to, tick the destination lesson. Try the link in preview."),
-                ("Require earlier work", "Select the part to lock and choose which earlier lesson must be completed. Give learners a clear route to the required activity."),
+                ("Offer a link", "Select the source part and open Properties. Under Offers a button that goes to, tick the destination lesson. Try the link in preview."),
+                ("Require earlier work", "Select the part to lock, open Completion rules and choose which earlier lesson must be completed. Give learners a clear route to the required activity."),
                 ("Repair a blocked route", "Open Course and review Course checks. Choose Go to it for the affected part. Remove any requirement that depends on itself through another lesson.")
-            ], "Reset the preview attempt to check the route as a new learner. An earlier attempt may already have unlocked the destination.", "navigation circular locks unreachable gate"),
+            ], "In Preview mode, choose Reset attempt to check the route as a new learner. An earlier attempt may already have unlocked the destination.", "navigation circular locks unreachable gate"),
         new("preview", "Review and deliver", "Preview and resume",
-            "The middle pane runs a local learner attempt. Try the course before uploading it.",
+            "The preview runs a local learner attempt. Choose Preview in the toolbar to test at full width.",
             [
                 ("Use learner navigation", "Press F6 to enter preview. Open Menu and choose a lesson, or use the learner navigation buttons. Escape closes the menu. F6 returns to the editor."),
-                ("Compare layouts", "Use Width to switch between Fit, 360 px, 768 px and 1280 px. Check lists, media, columns and long answer choices."),
-                ("Resume an attempt", "Answer part of a quiz and choose Suspend, then Resume. Verify the previous answers and progress. Reset attempt starts over without deleting authored content."),
+                ("Compare layouts", "Use Width to switch between Fit, Mobile (360 px), Tablet (768 px) and Desktop (1280 px). A wider choice than the pane scrolls. Check lists, media, columns and long answer choices."),
+                ("Resume an attempt", "In Preview mode or the detached window, answer part of a quiz and choose Suspend, then Resume. Verify the previous answers and progress. Reset attempt starts over without deleting authored content. Changing mode keeps the attempt."),
                 ("Style the course", "Open Course → Appearance to change the theme, typeface, spacing, colors, logo or progress display. Check contrast warnings and preview the result.")
             ], "Preview is local. Check scoring and resume again in your actual learning management system (LMS).", "mobile phone branding theme colour reset"),
         new("access", "Review and deliver", "Accessibility review",
@@ -180,14 +181,15 @@ internal sealed class HelpGuide
                 ("Arrow keys   ·   F2", "Up and Down select outline rows. Right expands or enters a row. Left collapses it or selects its parent. F2 focuses the title."),
                 ("Alt+Up / Alt+Down   ·   Ctrl+D   ·   Delete", "Move a part, duplicate it or delete it. Select the outline before using these keys."),
                 ("Ctrl+Z   ·   Ctrl+Y", "Undo and redo. Inside a field, Ctrl+Z undoes typing. Move to the outline for structural undo."),
-                ("F6   ·   Tab / Shift+Tab", "Move between editor and preview. Tab moves forward through controls and Shift+Tab moves back.")
+                ("F6   ·   Tab / Shift+Tab", "Move between editor and preview. Tab moves forward through controls and Shift+Tab moves back."),
+                ("Shift+F10   ·   Esc", "Open the outline actions for the selected row. Escape closes a menu, then the temporary outline, then Focus mode.")
             ], "In Help, press Ctrl+F to focus search. Type words such as quiz score or missing module. Press Enter to read the first match.", "hotkeys shortcuts keys commands"),
         new("fix", "Tools and support", "Troubleshooting",
             "Start with the message in the bottom bar or Course checks. Save a copy before changing a course you need to recover.",
             [
-                ("My change won’t save", "Check the inspector for invalid entries, including missing titles and incomplete choices. Correct the problem and apply again. If the folder is unavailable, use Save as on a writable drive."),
+                ("My change won’t save", "Check the editor for invalid entries, including missing titles and incomplete choices. The bottom bar names the problem. Correct it and save again. If the folder is unavailable, use Save as on a writable drive."),
                 ("The preview is blank", "Check the bottom preview status. Save and reopen. Verify that the WebView2 runtime is installed. If a module fails, reopen in safe mode and check its version and permissions."),
-                ("A learner cannot finish", "Reset the attempt. Check required activities and prerequisite loops. Try every answer path and confirm the pass mark and submission limit in Course."),
+                ("A learner cannot finish", "Reset the attempt in Preview mode. Check required activities and prerequisite loops. Try every answer path and confirm the pass mark and submission limit in Course."),
                 ("The LMS rejects the ZIP", "Confirm the SCORM edition, file size and upload target. Use the ZIP produced by Publish without nesting it in another folder. Review the build report and try a staging launch.")
             ], "When asking for help, include the action, error message, app version and target edition. Remove learner details and private paths.", "error failure support crash repair problem stuck hidden unavailable")
     ];

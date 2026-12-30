@@ -35,8 +35,58 @@ bool shown;
 int testDpi;
 // Where the shell's canvas is, in window pixels.
 RECT pane{};
+// The second window, while the preview is detached. It holds the same WebView, so the learner session is one.
+HWND away;
+
+void Dock() {
+    if (!away) return;
+    auto window = away;
+    away = nullptr;
+    if (controller) {
+        controller->put_ParentWindow(parent);
+        controller->put_Bounds(pane);
+    }
+    DestroyWindow(window);
+}
+
+void FillAway() {
+    RECT client{};
+    if (away && controller && GetClientRect(away, &client)) controller->put_Bounds(client);
+}
+
+LRESULT CALLBACK AwayProc(HWND window, UINT message, WPARAM wide, LPARAM low) {
+    switch (message) {
+        case WM_SIZE:
+            FillAway();
+            return 0;
+        case WM_MOVE:
+            if (controller) controller->NotifyParentWindowPositionChanged();
+            return 0;
+        case WM_CLOSE:
+            Dock();
+            return 0;
+        case WM_DISPLAYCHANGE:
+            // A monitor that held the window may be gone.
+            if (!IsIconic(window) && !MonitorFromWindow(window, MONITOR_DEFAULTTONULL)) {
+                RECT work{};
+                SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
+                SetWindowPos(window, nullptr, work.left + 40, work.top + 40, (work.right - work.left) * 2 / 3,
+                             (work.bottom - work.top) * 2 / 3, SWP_NOZORDER | SWP_NOACTIVATE);
+            }
+            return 0;
+    }
+    return DefWindowProcW(window, message, wide, low);
+}
+
+// A monitor other than the editor's, if there is one.
+BOOL CALLBACK OtherMonitor(HMONITOR monitor, HDC, LPRECT, LPARAM found) {
+    if (monitor == MonitorFromWindow(parent, MONITOR_DEFAULTTONEAREST)) return TRUE;
+    *reinterpret_cast<HMONITOR*>(found) = monitor;
+    return FALSE;
+}
 
 void ReturnToOutline() {
+    if (away && !probing) SetForegroundWindow(parent);
     SetFocus(parent);
     returning = true;
 }
@@ -328,8 +378,42 @@ API int ProbeClick(const wchar_t* code) {
 }
 API void SetPane(int left, int top, int width, int height) {
     pane = { left, top, left + width, top + height };
-    if (controller) controller->put_Bounds(pane);
+    if (controller && !away) controller->put_Bounds(pane);
 }
+// Returns 1 while the preview is in its own window.
+API int DetachPreview(int detach) {
+    if (!detach) Dock();
+    if (!detach || away || !controller) return away != nullptr;
+    WNDCLASSW kind{};
+    kind.lpfnWndProc = AwayProc;
+    kind.hInstance = GetModuleHandleW(nullptr);
+    kind.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512));
+    kind.lpszClassName = L"EnlightPreview";
+    RegisterClassW(&kind);
+    HMONITOR monitor = nullptr;
+    EnumDisplayMonitors(nullptr, nullptr, OtherMonitor, reinterpret_cast<LPARAM>(&monitor));
+    if (!monitor) monitor = MonitorFromWindow(parent, MONITOR_DEFAULTTONEAREST);
+    MONITORINFO info{ sizeof(info) };
+    GetMonitorInfoW(monitor, &info);
+    const auto width = info.rcWork.right - info.rcWork.left, height = info.rcWork.bottom - info.rcWork.top;
+    // The probe's window stays off the screen and is never activated.
+    away = CreateWindowExW(0, kind.lpszClassName, L"Enlight preview", WS_OVERLAPPEDWINDOW,
+        probing ? -24000 : info.rcWork.left + width / 8, probing ? -24000 : info.rcWork.top + height / 8,
+        width * 3 / 4, height * 3 / 4, nullptr, nullptr, kind.hInstance, nullptr);
+    if (!away) return 0;
+    if (FAILED(controller->put_ParentWindow(away))) {
+        DestroyWindow(away);
+        away = nullptr;
+        return 0;
+    }
+    FillAway();
+    controller->put_IsVisible(TRUE);
+    ShowWindow(away, probing ? SW_SHOWNOACTIVATE : SW_SHOW);
+    return 1;
+}
+API int PreviewDetached() { return away != nullptr; }
+// Closes the detached window as its title bar would.
+API int ProbeCloseDetached() { return probing && away && PostMessageW(away, WM_CLOSE, 0, 0); }
 // The preview must sit exactly on the canvas, inside the window, at the requested scale.
 API int ProbeScale(int dpi) {
     if (!probing || !controller) return 0;
@@ -411,6 +495,7 @@ API HRESULT ProbeTab() {
 }
 API HRESULT FocusPreview() {
     if (!controller) return E_UNEXPECTED;
+    if (away && !probing) SetForegroundWindow(away);
     auto hr = controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_NEXT);
     // F6 is an explicit transfer. If WebView2 rejects directional entry, ask for
     // programmatic focus instead. Propagate failures so the probe still checks the handoff.
@@ -419,6 +504,7 @@ API HRESULT FocusPreview() {
         : hr;
 }
 API void ClosePreview() {
+    Dock();
     parent = nullptr;
     if (controller) controller->Close();
     playerFrame.Reset();

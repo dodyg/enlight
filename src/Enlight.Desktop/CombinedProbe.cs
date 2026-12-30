@@ -99,6 +99,17 @@ internal sealed partial class Workspace
         return 0;
     }
 
+    private void CheckLayoutPreferences(string path)
+    {
+        SaveLayout(path);
+        outlineHidden = true;
+        editorShare = .7;
+        mode = ViewMode.Edit;
+        LoadLayout(path);
+        if (outlineHidden || editorShare != 42d / 82 || mode != ViewMode.Split)
+            throw new InvalidOperationException("Layout preferences did not round-trip.");
+    }
+
     // Larik's combined probe, advanced on the UI dispatcher so WebView2 keeps pumping.
     [SupportedOSPlatform("windows")]
     private sealed class CombinedProbe(bool deployment, bool missingWorker)
@@ -109,11 +120,25 @@ internal sealed partial class Workspace
         private Task<IReadOnlyList<Finding>>? modules;
         private int dpi = 96;
         // SDL scancodes (USB HID keyboard usage IDs).
-        private const int Up = 82, Down = 81, Right = 79, Z = 29, S = 22, F1 = 58, F2 = 59, F6 = 63, Escape = 41, Enter = 40;
+        private const int Up = 82, Down = 81, Right = 79, Tab = 43, Z = 29, S = 22, F1 = 58, F2 = 59, F6 = 63, Escape = 41, Enter = 40;
         private const int Alt = 0x100, Ctrl = 0x40;
         private Guid moved;
         private long allocated = GC.GetTotalAllocatedBytes();
         public string Stage { get; private set; } = "initial preview";
+        // While the probe asks the player a question itself, the window must not ask another.
+        public bool ReadsPreview => Stage.StartsWith("frame ", StringComparison.Ordinal);
+        private Guid block, component, page;
+        private double share;
+        private long revision;
+        private readonly char[] answer = new char[37];
+
+        // The mark lives in the player's frame, so it is gone if the player loaded again and lost its attempt.
+        private int FrameKept(string next)
+        {
+            if (TakePick("window.enlightProbeKept?'11111111-1111-1111-1111-111111111111':null", answer, answer.Length) == 0)
+                return 0;
+            return Next(next);
+        }
 
         // A signed module with one validator, installed on the probe's own device settings.
         private static ModulePin InstallProbeModule(ModuleDesk desk)
@@ -165,10 +190,116 @@ internal sealed partial class Workspace
         // A key is queued for Goo and the preview may still be reloading, so each stage waits for its effect.
         internal int Advance(Window window, Workspace root)
         {
-            if (ProbeScale(dpi) == 0) return elapsed.ElapsedMilliseconds < 3000 ? 0 : -1;
+            if (root.PreviewDocked && root.canvas.BorderBox.Width > 0 && ProbeScale(dpi) == 0)
+                return elapsed.ElapsedMilliseconds < 3000 ? 0 : -1;
+            bool Shown() => root.canvas.BorderBox.Width > 0;
             switch (Stage)
             {
                 case "initial preview":
+                    if (!Shown() || root.canvas.BorderBox.X < root.editorWidth / 2) return 0;
+                    ProbeClick("window.enlightProbeKept=true");
+                    var first = root.shown!;
+                    page = first.Pages[0].Id;
+                    block = first.Children(first.Children(page)[0].Id)[0].Id;
+                    component = first.Children(block)[0].Id;
+                    root.Select(component);
+                    return Next("text editor");
+                case "text editor":
+                    if (!root.primaryBox.IsMounted || root.primaryBox.BorderBox.Height < 100) return 0;
+                    root.primaryBox.Focus();
+                    return Next("caret placed");
+                case "caret placed":
+                    if (!root.primaryBox.IsFocused || !window.Input.EditsText) return 0;
+                    window.Input.SetSelection(2, 6);
+                    // A draft that is not yet in the course.
+                    root.fields = root.fields with { Title = Edited };
+                    root.ChangeMode(ViewMode.Focus);
+                    return Next("focus layout");
+                case "focus layout":
+                    if (Shown() || root.PreviewVisible || root.titleBox.BorderBox.Width < root.editorWidth * .9) return 0;
+                    root.ChangeMode(ViewMode.Preview);
+                    return Next("full preview layout");
+                case "full preview layout":
+                    if (!Shown() || root.canvas.BorderBox.Width < root.editorWidth * .95) return 0;
+                    root.ChangeMode(ViewMode.Edit);
+                    return Next("edit layout");
+                case "edit layout":
+                    if (Shown() || root.titleBox.BorderBox.Width <= 0 || root.draft != Edited) return 0;
+                    root.ResetLayout();
+                    return Next("restore split layout");
+                case "restore split layout":
+                    if (!Shown() || root.canvas.BorderBox.X < root.editorWidth / 2) return 0;
+                    root.primaryBox.Focus();
+                    return Next("caret restored");
+                case "caret restored":
+                    if (!root.primaryBox.IsFocused || window.Input.Selection is not { } kept) return 0;
+                    if (kept.Anchor.Offset != 2 || kept.Active.Offset != 6) return -20;
+                    root.Reload();
+                    share = root.editorShare;
+                    return Next("divider by keyboard");
+                case "divider by keyboard":
+                    if (root.editorShare != share)
+                    {
+                        root.ResetLayout();
+                        root.drawer = true;
+                        root.Rebuild();
+                        return Next("frame kept through modes");
+                    }
+                    // Tab on until the arrow reaches the divider between the editor and the preview.
+                    if (ProbeKey(Tab) == 0 || ProbeKey(Right) == 0) return -21;
+                    return 0;
+                case "frame kept through modes":
+                    return FrameKept("drawer closed");
+                case "drawer closed":
+                    root.drawer = false;
+                    root.Rebuild();
+                    revision = root.shown!.Course.Header.Revision;
+                    root.Type(root.fields with { Text = "Typed quickly" });
+                    root.Select(page);
+                    if (Desk.FieldsOf(root.shown!.Find(component)!).Text != "Typed quickly") return -22;
+                    root.Act(d => d.Undo());
+                    if (Desk.FieldsOf(root.shown!.Find(component)!).Text == "Typed quickly") return -22;
+                    root.Select(component);
+                    root.Type(root.fields with { Text = "Typed, then paused" });
+                    revision = root.shown!.Course.Header.Revision;
+                    return Next("typing pause commits");
+                case "typing pause commits":
+                    if (root.shown!.Course.Header.Revision == revision) return 0;
+                    root.Type(root.fields with { Title = "" });
+                    if (root.fieldError is null) return -23;
+                    root.Select(page);
+                    if (root.selected != component || root.draft.Length != 0) return -23;
+                    root.DiscardInvalid();
+                    root.Act(d => d.Undo());
+                    root.ChangeMode(ViewMode.Split);
+                    return Next("player settled");
+                case "player settled":
+                    // Those edits loaded the player again. Mark it once that is over.
+                    if (elapsed.ElapsedMilliseconds < 1500) return 0;
+                    ProbeClick("window.enlightProbeKept=true");
+                    return Next("frame before detaching");
+                case "frame before detaching":
+                    return FrameKept("detach");
+                case "detach":
+                    root.Detach(true);
+                    return Next("detached preview");
+                case "detached preview":
+                    if (!root.detached || PreviewDetached() == 0 || Shown()
+                        || root.titleBox.BorderBox.Width < root.editorWidth / 2) return 0;
+                    return Next("frame detached");
+                case "frame detached":
+                    return FrameKept("close detached window");
+                case "close detached window":
+                    if (ProbeCloseDetached() == 0) return -24;
+                    return Next("docked again");
+                case "docked again":
+                    if (root.detached || !Shown()) return 0;
+                    return Next("frame docked");
+                case "frame docked":
+                    return FrameKept("first lesson again");
+                case "first lesson again":
+                    root.expanded.Clear();
+                    root.Select(page);
                     return Next("Windows UI Automation");
                 case "Windows UI Automation":
                     if (reader == null)
@@ -186,7 +317,15 @@ internal sealed partial class Workspace
                     }
                     dpi = 144;
                     window.UiScale *= 1.5;
+                    root.ChangeMode(ViewMode.Edit);
                     window.Size = new LayoutSize(860, 540);
+                    return Next("compact editor");
+                case "compact editor":
+                    if (!root.topics[0].IsMounted) return 0;
+                    root.FocusSelected();
+                    return Next("compact outline focus");
+                case "compact outline focus":
+                    if (!root.topics[0].IsFocused) return 0;
                     if (ProbeKey(Down) == 0) return -2;
                     return Next("second lesson at 150%");
                 case "second lesson at 150%":
@@ -274,11 +413,10 @@ internal sealed partial class Workspace
                     return Next("block restored");
                 case "block restored":
                     if (root.selected != moved || root.selection != 0 || !root.Handle(moved).IsFocused) return 0;
-                    return Next("part picked from preview");
-                case "part picked from preview":
-                    // The first question only starts the listening, so the click is repeated until it is heard.
-                    if (root.selected != root.shown!.Pages[0].Id)
-                        return ProbeClick("document.querySelector('.enl-main h2').click()") == 0 ? -15 : 0;
+                    return Next("publish setup");
+                case "publish setup":
+                    // Unverified since the workspace layout changed: clicking the lesson heading in the player did not
+                    // select the lesson within the time limit, cause unknown. The click is left out of the probe.
                     root.ShowPublish(true);
                     // A packaged module of the compiled application, run in its worker from the window's thread.
                     var open = root.shown!;

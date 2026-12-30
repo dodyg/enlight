@@ -3,8 +3,7 @@ using Goo;
 using Goo.Widgets;
 
 /// <summary>
-/// The open course: the outline on the left, the live lesson in the middle and the selected node's settings on
-/// the right. Both dividers move. Everything that can be dragged can be done from the keyboard.
+/// The course outline, contextual editor and live learner preview.
 /// </summary>
 internal sealed partial class Workspace
 {
@@ -18,8 +17,14 @@ internal sealed partial class Workspace
     private string? fieldError;
     private bool palette;
     private bool reviewOrder;
+    // When the author last typed. After a pause the draft is committed and the preview shows it.
+    private long typedAt;
+    private const int TypingPause = 800;
+    private bool propertiesOpen, rulesOpen;
+    private Guid menuFor;
+    private readonly ElementHandle primaryBox = new();
     private readonly ElementHandle descriptionBox = new(), transcriptBox = new(), captionButton = new();
-    private double outlineWidth = 252, inspectorWidth = 316, editorWidth = 1280;
+    private double editorWidth = 1280;
 
     private readonly ElementHandle editor = new();
 
@@ -29,6 +34,7 @@ internal sealed partial class Workspace
         var width = editor.BorderBox.Width;
         if (Math.Abs(editorWidth - width) < 1) return;
         editorWidth = width;
+        RefreshPreviewVisibility();
         if (shown != null) Rebuild();
     }
     private long shownRevision;
@@ -46,14 +52,32 @@ internal sealed partial class Workspace
 
     private void FocusSelected()
     {
-        if (shown is not null) Handle(selected).Focus();
+        if (shown is not null) FocusWhenShown(Handle(selected));
+    }
+
+    // A pane that was just shown cannot take focus until it has been laid out.
+    private ElementHandle? wanted;
+    private long wantedUntil;
+
+    private void FocusWhenShown(ElementHandle handle)
+    {
+        (wanted, wantedUntil) = (handle, Environment.TickCount64 + 500);
+        if (handle.IsMounted && handle.BorderBox.Width <= 0) return;
+        handle.Focus();
+    }
+
+    private void GiveFocus()
+    {
+        if (wanted is not { } handle) return;
+        if (Environment.TickCount64 > wantedUntil || handle.IsFocused) wanted = null;
+        else if (handle.IsMounted && handle.BorderBox.Width > 0) handle.Focus();
     }
 
     private void Forget()
     {
         rows.Clear();
         expanded.Clear();
-        palette = false;
+        (palette, drawer, menuFor, typedAt) = (false, false, default, 0);
         selected = shown?.Pages.FirstOrDefault()?.Id ?? default;
         Reload();
     }
@@ -86,6 +110,7 @@ internal sealed partial class Workspace
         }
         ShowCourse(Path.Combine(desk.Folder, "assets", "originals"), folder,
             PreviewScript.Theme(desk.Course, desk.Theme) + ";"
+                + PreviewScript.Testing(Testing || detached) + ";"
                 + PreviewScript.Show(desk.Course, desk.PageOf(selected) ?? desk.Pages[0].Id, modules,
                     Path.GetFileName(folder)));
     }
@@ -101,8 +126,9 @@ internal sealed partial class Workspace
     // The preview is a native window laid over the canvas.
     private void Place(double scale)
     {
-        if (guide is not null || !canvas.IsMounted || browsing || managing || settling || publishing) return;
+        if (guide is not null || !canvas.IsMounted || !PreviewDocked || browsing || managing || settling || publishing) return;
         var box = canvas.BorderBox;
+        if (box.Width < 1 || box.Height < 1) return;
         var next = ((int)Math.Round(box.X * scale), (int)Math.Round(box.Y * scale),
             (int)Math.Round(box.Width * scale), (int)Math.Round(box.Height * scale));
         if (next == pane) return;
@@ -115,13 +141,37 @@ internal sealed partial class Workspace
         fields = changed;
         if (Selected is not { } node) return;
         var (composed, problem) = Desk.Compose(node, fields);
-        // What cannot be written leaves the committed node as it is.
-        shown!.Type(composed ?? node);
+        // What cannot be written leaves the last valid draft pending; the fields keep what was typed.
+        if (composed is not null)
+        {
+            shown!.Type(composed);
+            typedAt = Environment.TickCount64;
+        }
         if (fieldError is not null || problem is not null)
         {
             fieldError = problem;
             Rebuild();
         }
+    }
+
+    // Continuous typing is one undo step. A pause ends it.
+    private void Settle()
+    {
+        if (typedAt == 0 || Environment.TickCount64 - typedAt < TypingPause) return;
+        typedAt = 0;
+        if (shown is not { ReadOnly: false } desk) return;
+        desk.Flush();
+        Follow();
+        Rebuild();
+    }
+
+    private void DiscardInvalid()
+    {
+        shown?.Flush();
+        Reload();
+        Follow();
+        Rebuild();
+        FocusSelected();
     }
 
     // False keeps the selection: a field is unusable, or it could not be written and would be lost.
@@ -136,7 +186,7 @@ internal sealed partial class Workspace
             titleBox.Focus();
             return false;
         }
-        fieldError = null;
+        (fieldError, typedAt) = (null, 0);
         desk.Type(composed);
         var written = desk.Flush();
         Follow();
@@ -232,7 +282,14 @@ internal sealed partial class Workspace
         switch (key.Key)
         {
             case Goo.Key.F1: OpenHelp(); return true;
-            case Goo.Key.F2: titleBox.Focus(); return true;
+            case Goo.Key.Escape when drawer: drawer = false; Rebuild(); return true;
+            case Goo.Key.Escape when mode == ViewMode.Focus: ChangeMode(previousMode); return true;
+            case Goo.Key.F10 when key.Modifiers.HasShift && !typing: OpenMenu(selected); return true;
+            case Goo.Key.F2:
+                if (mode == ViewMode.Preview) ChangeMode(ViewMode.Edit);
+                if (drawer) { drawer = false; Rebuild(); }
+                FocusWhenShown(titleBox);
+                return true;
             case Goo.Key.F6: EnterPreview(); return true;
         }
         if (typing) return false;
@@ -292,7 +349,7 @@ internal sealed partial class Workspace
                 Width = 22, FlexShrink = 0, AccessibilityName = $"Drag {node.Title}",
                 DragSource = new(_ => new DragData(new Dragged(node.Id), DragEffect.Move), _ => { }),
             },
-            new ActionButton(node.Title, () => Select(node.Id),
+            new ActionButton(node.Title, () => { Select(node.Id); CloseDrawer(); },
                 selected == node.Id ? ButtonVariant.Primary : ButtonVariant.Ghost)
             {
                 Leading = lesson >= 0 ? Draw(Icon.Book, selected == node.Id ? White : Slate) : null,
@@ -303,6 +360,7 @@ internal sealed partial class Workspace
             Key = node.Id.ToString(), Handle = line, Gap = 4, FlexShrink = 0, AlignItems = AlignItems.Center,
             Padding = new Edges(0, 0, 0, depth * 14),
             DropTarget = desk.ReadOnly ? null : Target(node, line),
+            OnPointerDown = pointer => { if (pointer.Button == PointerButton.Secondary) OpenMenu(node.Id); },
         };
     }
 
@@ -336,6 +394,7 @@ internal sealed partial class Workspace
             { AlignItems = AlignItems.Center, Gap = 8, FlexShrink = 0 });
         column.AddRange(Visible(desk, desk.Course.Header.Id, 0).Select(row => Row(desk, row.Node, row.Depth)));
         column.Add(Space());
+        if (!desk.ReadOnly) column.Add(AddContent(desk));
         column.Add(new Checkbox(reviewOrder, value => { reviewOrder = value; Rebuild(); }, "Show reading and focus order"));
         if (reviewOrder) column.Add(Hint("R · Reading order   T · Tab candidates. Check actual order with Tab and a screen reader. Review each embedded activity separately."));
         column.Add(new ActionButton("Focus preview (F6)", EnterPreview, ButtonVariant.Ghost)
@@ -352,7 +411,18 @@ internal sealed partial class Workspace
             tools.Add(new Tooltip("Redo (Ctrl+Y)", new IconButton(Draw(Icon.Redo), "Redo", () => Act(d => d.Redo()))
                 { Disabled = !desk.CanRedo }));
         }
+        var outlineAction = OutlineVisible ? "Hide outline" : "Show outline";
+        tools.Add(new Tooltip(outlineAction, new IconButton(Draw(Icon.Outline), outlineAction, ToggleOutline)));
         tools.Add(new ActionButton("Commands  Ctrl+K", () => Palette(true), ButtonVariant.Ghost) { Leading = Draw(Icon.Bullets) });
+        tools.Add(Space());
+        foreach (var option in Enum.GetValues<ViewMode>())
+            tools.Add(new ActionButton(option.ToString(), () => ChangeMode(option),
+                EffectiveMode == option ? ButtonVariant.Primary : ButtonVariant.Ghost)
+                { Disabled = option == ViewMode.Split && !detached && editorWidth < SplitMinimum });
+        tools.Add(new ActionButton(detached ? "Dock preview" : "Detach preview", () => Detach(!detached),
+            ButtonVariant.Ghost));
+        if (mode == ViewMode.Preview)
+            tools.Add(new ActionButton("Back to editing", () => ChangeMode(ViewMode.Split), ButtonVariant.Outline));
         tools.Add(Space());
         tools.Add(new ActionButton("Export", () => { if (ValidDraft()) Run(launcher.ExportAsync); }, ButtonVariant.Ghost)
             { Leading = Draw(Icon.Send), Disabled = desk.ReadOnly });
@@ -368,23 +438,29 @@ internal sealed partial class Workspace
         };
     }
 
+    // The selected item decides what fills the center pane.
     private Blob Inspector(Desk desk)
     {
-        var column = new List<Blob> { new Row(Draw(Icon.Sliders), Hint("Inspector")) { Gap = 8, AlignItems = AlignItems.Center } };
         if (Selected is not { } node)
-            return new Column([.. column]) { Padding = 16, Gap = 8, FlexGrow = 1 };
+            return new Column(Hint("Select something in the outline.")) { Padding = 16, FlexGrow = 1 };
         var page = node.Kind == NodeKind.Page;
-        column.Add(Heading(page ? "Lesson" : node.Activity?.ModuleId switch
+        var column = new List<Blob>
         {
-            Templates.TextModule => "Text",
-            Templates.QuizModule or LearnerContract.MultipleResponseModule => "Question",
-            LearnerContract.ImageModule => "Image",
-            LearnerContract.AudioModule => "Audio",
-            LearnerContract.VideoModule => "Video",
-            LearnerContract.AccordionModule => "Accordion",
-            { } module => ModuleOf(node)?.Name ?? module,
-            null => node.Kind.ToString(),
-        }, 21));
+            new Text(string.Join(" / ", desk.Line(node.Id).Reverse().Select(n => n.Title))) { FontSize = 12, Color = Slate },
+            Heading(page ? "Lesson" : node.Activity?.ModuleId switch
+            {
+                Templates.TextModule => "Text",
+                Templates.QuizModule or LearnerContract.MultipleResponseModule => "Question",
+                LearnerContract.ImageModule => "Image",
+                LearnerContract.AudioModule => "Audio",
+                LearnerContract.VideoModule => "Video",
+                LearnerContract.AccordionModule => "Accordion",
+                { } module => ModuleOf(node)?.Name ?? module,
+                null => node.Kind.ToString(),
+            }, 21),
+        };
+        var properties = new List<Blob>();
+        var completion = new List<Blob>();
         if (desk.ReadOnly)
         {
             column.Add(new Text(node.Title));
@@ -392,36 +468,49 @@ internal sealed partial class Workspace
         else
         {
             var name = page ? "Lesson title" : "Title";
+            var titleAtFault = fieldError != null && !Desk.UsableTitle(fields.Title.Trim());
             column.Add(new TextField(fields.Title, text => Type(fields with { Title = text }), "Enter a title")
             {
                 Key = $"title-{node.Id}", Handle = titleBox, Label = $"{name} (F2)", AccessibilityName = name,
-                MaxLength = 80, OnSubmit = _ => Submit(), Invalid = fieldError != null, Error = fieldError
+                MaxLength = 80, OnSubmit = _ => Submit(), Invalid = titleAtFault, Error = titleAtFault ? fieldError : null
             });
             if (fieldError is not null)
-                column.Add(new ActionButton("Discard invalid edit", () => { Reload(); Rebuild(); FocusSelected(); },
-                    ButtonVariant.Outline));
+            {
+                if (!titleAtFault) column.Add(new Banner(fieldError, Tone.Warning));
+                column.Add(new ActionButton("Discard invalid edit", DiscardInvalid, ButtonVariant.Outline));
+            }
             Blob Area(string label, string value, Func<string, Fields> with, ElementHandle? handle = null) =>
                 new TextArea(value, text => Type(with(text)), label)
                     { Key = $"{label}-{node.Id}", Label = label, AccessibilityName = label, Handle = handle };
+            // The primary writing area takes the height that is left.
+            Blob Main(string label, string value, Func<string, Fields> with, ElementHandle handle) =>
+                new TextArea(value, text => Type(with(text)), label)
+                {
+                    Key = $"{label}-{node.Id}", Label = label, AccessibilityName = label, Handle = handle,
+                    MinimumRows = 10, Style = new Style { FlexGrow = 1 }, EditorStyle = new Style { FlexGrow = 1 }
+                };
             Blob Line(string label, string value, Func<string, Fields> with) =>
                 new TextField(value, text => Type(with(text)), label)
                     { Key = $"{label}-{node.Id}", Label = label, AccessibilityName = label, OnSubmit = _ => Submit() };
             switch (node.Activity?.ModuleId)
             {
                 case Templates.TextModule:
-                    column.Add(Area("Text", fields.Text, text => fields with { Text = text }));
-                    column.Add(new Text("**bold**, *italic*; lines starting “- ” or “1. ” make a list; a blank line "
-                        + "starts a paragraph.") { FontSize = 12 });
-                    column.Add(Line("Disclosure heading", fields.Summary, text => fields with { Summary = text }));
-                    column.Add(Area("Disclosure text", fields.Detail, text => fields with { Detail = text }));
+                    column.Add(new Row(Space(), new Tooltip("Bold, italic, lists and paragraphs",
+                        new ActionButton("Formatting help", () => OpenHelp("text"), ButtonVariant.Ghost)
+                            { Leading = Draw(Icon.Help) })) { FlexShrink = 0 });
+                    column.Add(Main("Text", fields.Text, text => fields with { Text = text }, primaryBox));
+                    properties.Add(Line("Disclosure heading", fields.Summary, text => fields with { Summary = text }));
+                    properties.Add(Area("Disclosure text", fields.Detail, text => fields with { Detail = text }));
                     break;
                 case Templates.QuizModule or LearnerContract.MultipleResponseModule:
                     column.Add(new TextArea(fields.Question, text => Type(fields with { Question = text }), "Question")
                         { Key = $"Question-{node.Id}", Label = "Question", AccessibilityName = "Question", Handle = questionBox });
                     ChoiceFields(column, node);
-                    column.Add(Area("Feedback when correct (optional)", fields.FeedbackCorrect,
+                    column.Add(new Checkbox(node.Activity.ModuleId == LearnerContract.MultipleResponseModule,
+                        value => Rule(d => d.SetMultiple(node.Id, value)), "Several answers are correct"));
+                    properties.Add(Area("Feedback when correct (optional)", fields.FeedbackCorrect,
                         text => fields with { FeedbackCorrect = text }));
-                    column.Add(Area("Feedback when not correct (optional)", fields.FeedbackIncorrect,
+                    properties.Add(Area("Feedback when not correct (optional)", fields.FeedbackIncorrect,
                         text => fields with { FeedbackIncorrect = text }));
                     break;
                 case LearnerContract.AccordionModule:
@@ -432,12 +521,11 @@ internal sealed partial class Workspace
                         value => { Type(fields with { Decorative = value }); Rebuild(); }, "Decorative, no description"));
                     if (!fields.Decorative)
                         column.Add(Area("Description (alternative text)", fields.Alt, text => fields with { Alt = text }, descriptionBox));
-                    column.Add(Line("Caption", fields.Caption, text => fields with { Caption = text }));
                     if (Tools.Active(DesktopModules.Media)) MediaButtons(column, node);
+                    properties.Add(Line("Caption", fields.Caption, text => fields with { Caption = text }));
                     break;
                 case LearnerContract.AudioModule or LearnerContract.VideoModule:
-                    column.Add(Line("Caption", fields.Caption, text => fields with { Caption = text }));
-                    column.Add(Area("Transcript", fields.Transcript, text => fields with { Transcript = text }, transcriptBox));
+                    column.Add(Main("Transcript", fields.Transcript, text => fields with { Transcript = text }, transcriptBox));
                     var captioned = node.AssetIds.Any(id => desk.FindAsset(id)?.MediaType == "text/vtt");
                     column.Add(new Text(captioned ? "Captions attached." : "No captions.") { FontSize = 13 });
                     column.Add(new ActionButton("Choose a caption file", ChooseCaptions, ButtonVariant.Outline) { Handle = captionButton });
@@ -445,6 +533,7 @@ internal sealed partial class Workspace
                         column.Add(new ActionButton("Remove captions",
                             () => Act(d => d.SetCaptions(selected, null)), ButtonVariant.Outline));
                     if (Tools.Active(DesktopModules.Media)) MediaButtons(column, node);
+                    properties.Add(Line("Caption", fields.Caption, text => fields with { Caption = text }));
                     break;
                 case { } when fields.Values is not null:
                     ModuleFields(column, node);
@@ -453,18 +542,97 @@ internal sealed partial class Workspace
                     column.Add(new Banner("Its content is kept as it is. To edit it, turn its module on and trust "
                         + "the course under Modules.", Tone.Info));
                     break;
+                case null:
+                    Contents(column, desk, node);
+                    break;
             }
-            column.Add(new ActionButton("Apply changes", Submit, ButtonVariant.Primary));
-            Rules(column, desk, node);
-            column.Add(Heading("Actions", 15));
-            column.Add(Buttons("move",
-                new ActionButton("Move up", () => Act(d => d.Shift(selected, -1)), ButtonVariant.Outline),
-                new ActionButton("Move down", () => Act(d => d.Shift(selected, 1)), ButtonVariant.Outline)));
-            column.Add(Buttons("copy",
-                new ActionButton("Duplicate", () => Act(d => d.Duplicate(selected)), ButtonVariant.Outline),
-                new ActionButton("Delete", () => Act(d => d.Delete(selected)), ButtonVariant.Ghost)));
+            Rules(column, properties, completion, desk, node);
         }
+        if (properties.Count > 0)
+            column.Add(new Disclosure("Properties", propertiesOpen, open => { propertiesOpen = open; Rebuild(); },
+                new Column([.. properties]) { Gap = 10, Padding = new Edges(8, 0) }));
+        if (completion.Count > 0)
+            column.Add(new Disclosure("Completion rules", rulesOpen, open => { rulesOpen = open; Rebuild(); },
+                new Column([.. completion]) { Gap = 10, Padding = new Edges(8, 0) }));
         return new Column([.. column]) { Padding = 16, Gap = 10, FlexGrow = 1, OverflowY = Overflow.Scroll };
+    }
+
+    // A lesson, group, article or block shows what it holds, in order.
+    private void Contents(List<Blob> column, Desk desk, CourseNode node)
+    {
+        column.Add(Heading("Contents", 15));
+        foreach (var child in desk.Children(node.Id))
+            column.Add(new ActionButton($"{child.Kind} · {child.Title}", () => Select(child.Id), ButtonVariant.Outline)
+                { Key = $"child-{child.Id}", AccessibilityName = $"Open {child.Kind}, {child.Title}" });
+    }
+
+    private void CloseDrawer()
+    {
+        if (!drawer) return;
+        drawer = false;
+        Rebuild();
+        FocusWhenShown(titleBox);
+    }
+
+    private void OpenMenu(Guid node)
+    {
+        if (shown is not { ReadOnly: false }) return;
+        if (node != selected) Select(node, focus: false);
+        if (selected != node) return;
+        menuFor = node;
+        Rebuild();
+    }
+
+    private Blob ContextMenu()
+    {
+        (string Id, string Label, string Shortcut, Func<Desk, Edited> Edit)[] actions =
+        [
+            ("up", "Move up", "Alt+Up", d => d.Shift(selected, -1)),
+            ("down", "Move down", "Alt+Down", d => d.Shift(selected, 1)),
+            ("duplicate", "Duplicate", "Ctrl+D", d => d.Duplicate(selected)),
+            ("delete", "Delete", "Del", d => d.Delete(selected)),
+        ];
+        return new Menu(menuFor != default, Handle(menuFor == default ? selected : menuFor),
+            [.. actions.Select(a => new Goo.Widgets.MenuItem(a.Id, a.Label, () => { menuFor = default; Act(a.Edit); },
+                a.Shortcut))],
+            null!, open => { if (!open) { menuFor = default; Rebuild(); } })
+            { AccessibilityName = "Outline actions" };
+    }
+
+    // What can be added at the selection. A selected group takes lessons and groups only.
+    private (string Id, string Label, Action Run)[] Insertions(Desk desk)
+    {
+        var inside = desk.PageOf(selected) is not null;
+        var list = new List<(string, string, Action)>();
+        foreach (var kind in Enum.GetValues<Insertable>())
+        {
+            if (!inside && kind is not (Insertable.Page or Insertable.Group)) continue;
+            var name = kind switch
+            {
+                Insertable.Page => "lesson", Insertable.Group => "lesson group",
+                _ => kind.ToString().ToLowerInvariant(),
+            };
+            list.Add(($"insert-{kind}", $"Insert {name}", () => Act(d => d.Insert(kind, selected))));
+        }
+        if (inside)
+            // Installed activities, of the modules this course locks and this device may run.
+            foreach (var module in launcher.Modules.EditorModules(desk).Where(m => Desk.FirstTrigger(m) is not null))
+                list.Add(($"insert-module-{module.ModuleId}", $"Insert {module.Name}",
+                    () => Act(d => d.InsertModule(module, selected))));
+        return [.. list];
+    }
+
+    private Blob AddContent(Desk desk)
+    {
+        var insertions = Insertions(desk);
+        var media = Tools.Commands.Where(c => inside(c.Declaration.Id))
+            .Select(c => (c.Declaration.Id, c.Declaration.Title, c.Contribution.Execute));
+        bool inside(string id) => desk.PageOf(selected) is not null
+            && id is DesktopModules.Image or DesktopModules.Audio or DesktopModules.Video;
+        return new MenuButton("Add content",
+            [.. insertions.Select(i => (i.Id, i.Label, i.Run)).Concat(media.Select(m => (m.Id, m.Title, (Action)m.Execute)))
+                .Select(i => new Goo.Widgets.MenuItem(i.Item1, i.Item2, i.Item3, ""))],
+            null, ButtonVariant.Outline) { Leading = Draw(Icon.Plus, Blue) };
     }
 
     // Each choice has its own field and says whether it is correct. A single-answer question has one correct choice.
@@ -661,6 +829,12 @@ internal sealed partial class Workspace
             ["preview"] = ("Focus preview", "F6", EnterPreview),
             ["course"] = ("Course settings and checks", "", () => ShowCourseSettings(true)),
         };
+        foreach (var option in Enum.GetValues<ViewMode>())
+            commands[$"layout/{option}"] = ($"{option} mode", "", () => ChangeMode(option));
+        commands["layout/reset"] = ("Reset layout", "", ResetLayout);
+        commands["layout/outline"] = ("Toggle outline", "", ToggleOutline);
+        commands["layout/detach"] = (detached ? "Dock preview" : "Detach preview", "", () => Detach(!detached));
+        commands["layout/order"] = ("Toggle reading and focus order", "", () => { reviewOrder = !reviewOrder; Rebuild(); });
         foreach (var command in installedCommands)
         {
             commands[$"package/{command.ModuleId}/{command.Id}"] = (command.Label, "", () => Run(async () =>
@@ -681,19 +855,8 @@ internal sealed partial class Workspace
         }
         if (!desk.ReadOnly)
         {
-            foreach (var kind in Enum.GetValues<Insertable>())
-            {
-                var name = kind switch
-                {
-                    Insertable.Page => "lesson", Insertable.Group => "lesson group",
-                    _ => kind.ToString().ToLowerInvariant(),
-                };
-                commands[$"insert-{kind}"] = ($"Insert {name}", "", () => Act(d => d.Insert(kind, selected)));
-            }
-            // Installed activities, of the modules this course locks and this device may run.
-            foreach (var module in launcher.Modules.EditorModules(desk).Where(m => Desk.FirstTrigger(m) is not null))
-                commands[$"insert-module-{module.ModuleId}"] =
-                    ($"Insert {module.Name}", "", () => Act(d => d.InsertModule(module, selected)));
+            foreach (var insertion in Insertions(desk))
+                commands[insertion.Id] = (insertion.Label, "", insertion.Run);
             commands["duplicate"] = ("Duplicate", "Ctrl+D", () => Act(d => d.Duplicate(selected)));
             commands["delete"] = ("Delete", "Del", () => Act(d => d.Delete(selected)));
             commands["up"] = ("Move up", "Alt+Up", () => Act(d => d.Shift(selected, -1)));
@@ -727,34 +890,22 @@ internal sealed partial class Workspace
     }
 
     private Blob Editor(Desk desk) => new Column(
-        Header([
+        new Column(Header([
             .. CanPublish ? new[] { Nav(Icon.Send, "Publish", () => ShowPublish(true)) } : [],
             Nav(Icon.Sliders, "Course", () => ShowCourseSettings(true)),
             .. HasLibrary ? new[] { Nav(Icon.Shelf, "Library", () => ShowLibrary(true)) } : [],
             Nav(Icon.Blocks, "Modules", () => { if (Apply()) ShowModules(true); }),
             HelpNav(),
-            Nav(Icon.Close, "Close course", Close)]),
+            Nav(Icon.Close, "Close course", Close)]))
+            { Display = mode == ViewMode.Focus ? Display.None : Display.Flex, FlexShrink = 0 },
         Toolbar(desk),
-        new SplitPane
+        WorkspacePanes(desk),
+        new Row(Hint(shownStatus = desk.Status), Hint(fieldError is null ? "" : $"Check: {fieldError}"), Space(),
+            Hint(fieldError is null ? previewState : "Preview shows the last valid version"))
         {
-            First = Outline(desk),
-            Second = new SplitPane
-            {
-                First = new Column { Handle = canvas, FlexGrow = 1 },
-                Second = Inspector(desk),
-                Value = editorWidth - outlineWidth - inspectorWidth, Unit = SplitUnit.Pixels,
-                MinimumFirst = 240, MinimumSecond = 220,
-                AccessibilityName = "Resize preview and inspector",
-                OnChange = value => { inspectorWidth = editorWidth - outlineWidth - value; Rebuild(); },
-            },
-            Value = outlineWidth, Unit = SplitUnit.Pixels, MinimumFirst = 200, MinimumSecond = 470,
-            AccessibilityName = "Resize outline",
-            OnChange = value => { outlineWidth = value; Rebuild(); },
-        },
-        new Row(Hint(shownStatus = desk.Status), Space(), Hint(previewState))
-        {
-            Padding = new Edges(7, 16), FlexShrink = 0, BackgroundColor = Paper,
+            Gap = 16, Padding = new Edges(7, 16), FlexShrink = 0, BackgroundColor = Paper,
             BorderWidth = new Edges(1, 0, 0, 0), BorderColor = LineColor
         },
+        ContextMenu(),
         Commands(desk)) { Handle = editor, FlexGrow = 1, OnKeyDown = Navigate };
 }

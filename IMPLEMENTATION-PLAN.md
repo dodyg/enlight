@@ -230,6 +230,8 @@ Each owner supplies fixtures or observations for its scenarios. These rows defin
 
 Append a short entry per session with the task, checks run, outstanding risks and next task. Link detailed evidence when available. Keep past failures and supersede them with linked rerun evidence.
 
+- **Workspace layout, U01 box open** · Built steps 1–3 of the [workspace design](LAYOUT.md): editor in the center, preview on the right, four modes, drafts without Apply, outline menu and Add content, selection outline and a detached preview. Both native x64 deployment probe modes passed, as did H03, H04 and B05; other .NET checks passed in one full run. The probe no longer clicks in the preview to select a part: that stage timed out, cause unknown. [Remaining gaps](LAYOUT.md#delivery-and-acceptance) are unverified. Next: find why the click does not select.
+
 - **C05** 3/3 transfer tests passed. Verified archive round trip with media and undo, fresh-identity Save As, pin reconciliation, cancellation, failed migration recovery and invalid ZIP refusal. Rechecked C03 and C04 after transfer changes.
 
 - **C04** 4/4 asset tests and 2/2 affected storage tests passed. Real process kills before and after promotion and commit exposed transient WAL truncation and lock errors. Reused Larik’s bounded retries. Verified deduplication, shared use, replacement, undo, digest checks, raster validation and LeanCorpus rebuild.
