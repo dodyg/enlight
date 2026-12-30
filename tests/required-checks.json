@@ -1,5 +1,8 @@
 {
   "tests": [
+    "Enlight.Tests.ASMT01.AssessmentTests.Boundary_scores_weigh_the_points",
+    "Enlight.Tests.ASMT01.AssessmentTests.A_timed_weighted_attempt_gives_part_credit_and_submits_when_time_is_up",
+    "Enlight.Tests.ASMT01.AssessmentTests.A_handout_is_a_PDF_in_both_copies",
     "Enlight.Tests.QA05.EditorialTests.Writing_problems_are_found_outside_code_and_a_suggestion_is_one_undo_step",
     "Enlight.Tests.QA05.EditorialTests.Windows_spelling_names_a_wrong_word",
     "Enlight.Tests.QA05.EditorialTests.The_pages_open_over_the_editor",

@@ -71,6 +71,8 @@ public sealed record LearnerAssessment(Guid[] Questions, int PassPercent, int Ma
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public LearnerDraw[]? Draws { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AssessmentRules? Rules { get; init; }
 }
 /// <summary>One attempt is asked <see cref="Count"/> of these, and keeps them.</summary>
 public sealed record LearnerDraw(int Count, Guid[] Questions);
@@ -127,6 +129,9 @@ public sealed record MarkdownNode(string Type)
 /// <summary>The feedback is what the author adds under "Correct." or "Not correct.", and may be left out.</summary>
 public sealed record QuestionData(string Question, string[] Choices, int[] Correct)
 {
+    /// <summary>Shown when the learner asks for it.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Hint { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FeedbackCorrect { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -148,6 +153,8 @@ public sealed record ExerciseData(string Question, string[] Choices, string[] Op
     /// <summary>For a question on an image.</summary>
     public string Alt { get; init; } = "";
     public Hotspot[] Places { get; init; } = [];
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Hint { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FeedbackCorrect { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -184,6 +191,12 @@ public sealed record SessionState(int SchemaVersion, Guid CourseId, long Revisio
     /// <summary>The questions this attempt drew from the banks, when the course has any.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Guid[]? Drawn { get; init; }
+    /// <summary>Seconds of a timed submission used. Absent until it is started.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Elapsed { get; init; }
+    /// <summary>The learner asked for extra time.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Extended { get; init; }
 }
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]

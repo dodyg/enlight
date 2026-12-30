@@ -198,6 +198,22 @@ internal sealed class HelpGuide
                 ("Dictionary", "Add course words one per line, and terms as avoid => use. They are kept with the course.")
             ], "Code and web addresses are skipped. Grammar is limited to repeated words, spacing and your terms.",
             "spelling grammar terminology consistency links duplicate"),
+        new("assessment", "Assessment", "Design the assessment",
+            "Weights, partial credit, choice order, a time limit and boundary scores.",
+            [
+                ("Open", "Run Design the assessment after marking questions as graded."),
+                ("Set", "Choose partial credit, shuffled choices, minutes and extra time, and the points of each question."),
+                ("Check", "Read the boundary scores to see what passes before publishing.")
+            ], "Time counts only while the course is open and visible. It is kept by the learner's browser, so it is no proctoring.",
+            "assessment points weight partial credit timer shuffle hint simulate"),
+        new("handout", "Build lessons", "PDF handouts",
+            "Export the course to print, with or without answers.",
+            [
+                ("Choose", "Run Export a learner handout, or Export an instructor copy."),
+                ("Save", "Pick where to save the PDF."),
+                ("Check", "Video, audio and interactive activities are described in place. Read the pages before handing them out.")
+            ], "A learner handout holds no answer keys. Scripts that need complex shaping, such as Arabic, may not print correctly.",
+            "pdf print handout instructor export"),
         new("inspection", "Build lessons", "Inspect a package",
             "Read a built ZIP back before uploading it.",
             [

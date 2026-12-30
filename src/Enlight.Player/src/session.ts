@@ -17,6 +17,8 @@ export class Session {
     #answers = new Map<string, number[]>();
     #modules = new Map<string, ModuleData>();
     #stopped = false;
+    // Seconds of a timed submission not yet saved.
+    #uncounted = 0;
     // The bank questions this attempt is asked, and the ones it is not.
     #drawn = new Set<string>();
     #left = new Set<string>();
@@ -53,6 +55,7 @@ export class Session {
         this.#done.clear();
         this.#answers.clear();
         this.#modules.clear();
+        this.#uncounted = 0;
         this.#draw([]);
         this.sink.state?.(this.snapshot());
         this.#notify();
@@ -230,6 +233,7 @@ export class Session {
     select(activityId: string, selected: readonly number[]) {
         this.#interact(activityId, a => {
             if (a.module.kind !== 'question' && a.module.kind !== 'survey' || this.isSubmitted(activityId)) return;
+            if (a.graded && this.awaitsStart) return;
             const clean = valid(a, selected);
             if (clean.length) this.#answers.set(activityId, clean); else this.#answers.delete(activityId);
         });
@@ -259,6 +263,46 @@ export class Session {
         return isRight(module, this.selected(activityId));
     }
 
+    get rules() { return this.course.source.assessment?.rules; }
+    /** A timed assessment that has not been started. Its questions cannot be answered yet. */
+    get awaitsStart() { return !!this.rules?.minutes && this.#state.elapsed === undefined; }
+    get timeAllowed() { return (this.rules?.minutes ?? 0) * (this.#state.extended ? 90 : 60); }
+    get timeLeft() { return Math.max(0, this.timeAllowed - (this.#state.elapsed ?? 0) - this.#uncounted); }
+
+    startTimer(extended = false) {
+        if (!this.awaitsStart || !this.assessment?.remaining) return;
+        this.#change(() => {
+            this.#state.elapsed = 0;
+            this.#state.extended = extended && this.rules!.extraTime;
+        });
+    }
+
+    /** A second of a timed submission has passed. Saved every few seconds, and submitted when none are left. */
+    passTime(seconds = 1) {
+        if (this.pending || this.#stopped || this.#state.elapsed === undefined || !this.rules?.minutes) return;
+        if (this.assessment!.submitted || !this.assessment!.remaining) return;
+        this.#uncounted += seconds;
+        const out = this.timeLeft === 0;
+        if (!out && this.#uncounted < 15) return this.#notify();
+        const used = Math.floor(this.#uncounted);
+        this.#uncounted -= used;
+        this.#change(() => { this.#state.elapsed! += used; });
+        if (out) this.submit(true);
+    }
+
+    /** The order choices are shown in: the author's, or one that this attempt keeps. */
+    order(activityId: string, count: number): number[] {
+        const places = Array.from({ length: count }, (_, i) => i);
+        if (!this.rules?.shuffle) return places;
+        const rank = (i: number) => {
+            let hash = 2166136261;
+            for (const c of `${this.#state.attemptId}:${activityId}:${i}`)
+                hash = Math.imul(hash ^ c.charCodeAt(0), 16777619) >>> 0;
+            return hash;
+        };
+        return places.sort((a, b) => rank(a) - rank(b));
+    }
+
     get assessment() {
         const { questions, course: { source } } = this;
         if (!source.assessment) return null;
@@ -268,23 +312,24 @@ export class Session {
         const remaining = Math.max(0, source.assessment.maxSubmissions - this.#state.submissions);
         return {
             total: questions.length, answered: done, submitted, correct,
-            percent: submitted ? correct * 100 / questions.length : null,
+            percent: submitted ? this.#score(questions) : null,
             passPercent: source.assessment.passPercent, remaining,
-            canSubmit: !submitted && remaining > 0 && done === questions.length
+            canSubmit: !submitted && remaining > 0 && done === questions.length && !this.awaitsStart
                 && questions.every(q => this.unlocked(q.id)),
             canRetry: submitted && remaining > 0,
         };
     }
 
-    submit() {
+    /** @param expired Time is up: what is not answered counts as wrong. */
+    submit(expired = false) {
         const assessment = this.assessment;
-        if (!assessment?.canSubmit) return;
+        if (!assessment || !(assessment.canSubmit || expired && !assessment.submitted && assessment.remaining > 0)) return;
         this.#change(() => {
             const { questions } = this;
             for (const question of questions) this.#modules.set(question.id, { submitted: true });
             const answers = questions.map(q =>
                 ({ activityId: q.id, selected: [...this.selected(q.id)], correct: this.isCorrect(q.id) }));
-            const percent = answers.filter(a => a.correct).length * 100 / questions.length;
+            const percent = this.#score(questions);
             this.#state.submissions++;
             const best = Math.max(percent, this.#state.bestPercent ?? 0);
             this.#state.bestPercent = best;
@@ -294,10 +339,38 @@ export class Session {
         });
     }
 
+    #score(questions: Activity[]): number {
+        const rules = this.rules;
+        let earned = 0, possible = 0;
+        for (const question of questions) {
+            const points = rules?.weights.find(w => w.question === question.id)?.points ?? 1;
+            possible += points;
+            earned += points * (rules?.partial ? this.#credit(question.id) : this.isCorrect(question.id) ? 1 : 0);
+        }
+        return earned * 100 / possible;
+    }
+
+    // How much of a question is right, from 0 to 1. Only what has parts can be partly right.
+    #credit(activityId: string): number {
+        const module = this.course.activity(activityId)?.module;
+        if (module?.kind !== 'question') return 0;
+        const selected = this.selected(activityId);
+        if (module.form === 'choice' && module.multiple) {
+            const hits = selected.filter(i => module.correct.includes(i)).length;
+            return Math.max(0, hits - (selected.length - hits)) / module.correct.length;
+        }
+        if (module.form === 'assign')
+            return module.correct.filter((at, i) => selected[i] === at).length / module.correct.length;
+        return this.isCorrect(activityId) ? 1 : 0;
+    }
+
     /** Clears the graded answers for another submission. The best score and completed activities stay. */
     retry() {
         if (!this.assessment?.canRetry) return;
+        this.#uncounted = 0;
         this.#change(() => {
+            delete this.#state.elapsed;
+            delete this.#state.extended;
             for (const question of this.questions) {
                 this.#answers.delete(question.id);
                 this.#modules.delete(question.id);
@@ -398,6 +471,7 @@ export class Session {
             bookmark: bookmark && { pageId: bookmark.pageId, nodeId: node?.pageId === bookmark.pageId ? node.id : null },
             submissions: Math.max(0, saved.submissions),
             bestPercent: saved.bestPercent,
+            ...saved.elapsed !== undefined && { elapsed: Math.max(0, saved.elapsed), extended: saved.extended === true },
         };
         this.#state.completion = this.#completionNow();
         this.#state.success = this.#successNow();

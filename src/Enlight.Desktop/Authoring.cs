@@ -563,6 +563,7 @@ internal sealed partial class Workspace
                     ChoiceFields(column, node);
                     column.Add(new Checkbox(node.Activity.ModuleId == LearnerContract.MultipleResponseModule,
                         value => Rule(d => d.SetMultiple(node.Id, value)), "Several answers are correct"));
+                    properties.Add(Area("Hint (optional)", fields.Hint, text => fields with { Hint = text }));
                     properties.Add(Area("Feedback when correct (optional)", fields.FeedbackCorrect,
                         text => fields with { FeedbackCorrect = text }));
                     properties.Add(Area("Feedback when not correct (optional)", fields.FeedbackIncorrect,
@@ -952,6 +953,9 @@ internal sealed partial class Workspace
             case DesktopModules.Review: ShowReview(true); break;
             case DesktopModules.Statistics: ShowStatistics(true); break;
             case DesktopModules.Compare: ShowComparison(); break;
+            case DesktopModules.Assessment: ShowAssessment(); break;
+            case DesktopModules.Handout + ".learner": ExportHandout(instructor: false); break;
+            case DesktopModules.Handout + ".instructor": ExportHandout(instructor: true); break;
             case DesktopModules.Consistency: ShowConsistency(); break;
             case DesktopModules.Writing: ShowWriting(); break;
             case DesktopModules.Inspection: ShowPublish(true); break;
@@ -1002,7 +1006,8 @@ internal sealed partial class Workspace
             if (id.StartsWith(DesktopModules.Markdown + ".", StringComparison.Ordinal) && !MarkdownSelected) continue;
             if (desk.ReadOnly && id is not (DesktopModules.Media or DesktopModules.Templates or DesktopModules.Search or DesktopModules.Health
                 or DesktopModules.Review or DesktopModules.Statistics
-                    or DesktopModules.Compare or DesktopModules.Consistency or DesktopModules.Writing
+                    or DesktopModules.Compare or DesktopModules.Consistency
+                    or DesktopModules.Handout + ".learner" or DesktopModules.Handout + ".instructor" or DesktopModules.Writing
                     or DesktopModules.CourseTemplates or DesktopModules.History or DesktopModules.Banks
                     or DesktopModules.Exchange + ".export")) continue;
             if (id == DesktopModules.SaveTemplate && Selected is not { Kind: NodeKind.Block or NodeKind.Article }) continue;

@@ -114,9 +114,11 @@ internal sealed partial class Desk
             .Select(d => d with { Questions = [.. d.Questions.Where(questions.Contains)] })
             .Where(d => d.Questions.Length > 0)];
         QuestionTag[] tags = [.. (assessment.Tags ?? []).Where(t => questions.Contains(t.Question))];
+        var rules = assessment.Rules is { } held
+            ? held with { Weights = [.. held.Weights.Where(w => questions.Contains(w.Question))] } : null;
         return assessment with
         {
-            Questions = questions, Draws = draws.Length == 0 ? null : draws, Tags = tags.Length == 0 ? null : tags,
+            Rules = rules, Questions = questions, Draws = draws.Length == 0 ? null : draws, Tags = tags.Length == 0 ? null : tags,
         };
     }
 
@@ -169,6 +171,17 @@ internal sealed partial class Desk
         if (percent is < 0 or > 100) return Edited.Refused("The pass mark is from 0 to 100.");
         if (submissions is < 1 or > 5) return Edited.Refused("Allow one to five submissions.");
         return Apply(course.Header.Id, new SetAssessment(now with { PassPercent = percent, MaxSubmissions = submissions }));
+    }
+
+    public Edited SetRules(AssessmentRules rules)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        if (course.Assessment is not { } now) return Edited.Refused("Mark a question as graded first.");
+        if (rules.Minutes is < 0 or > 600) return Edited.Refused("Allow from 1 to 600 minutes, or 0 for no limit.");
+        if (rules.Weights.Any(w => w.Points is < 1 or > 100)) return Edited.Refused("A question is worth 1 to 100 points.");
+        rules = rules with { Weights = [.. rules.Weights.Where(w => w.Points != 1 && now.Questions.Contains(w.Question))] };
+        var plain = rules is { Partial: false, Shuffle: false, Minutes: 0 } && rules.Weights.Length == 0;
+        return Apply(course.Header.Id, new SetAssessment(now with { Rules = plain ? null : rules }));
     }
 
     /// <summary>One correct answer or several. Going back to one keeps the first of them.</summary>

@@ -37,6 +37,21 @@ public sealed record Assessment(Guid[] Questions, int PassPercent, int MaxSubmis
     /// <summary>What authors note about graded questions. No learner receives it.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public QuestionTag[]? Tags { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AssessmentRules? Rules { get; init; }
+}
+
+/// <summary>A graded question that counts for more than one point.</summary>
+public sealed record QuestionWeight(Guid Question, int Points);
+
+/// <summary>How the assessment is taken and scored beyond the pass mark. The learner receives all of it.</summary>
+/// <param name="Partial">Part of a question right earns part of its points.</param>
+/// <param name="Shuffle">The choices are shown in another order in each attempt.</param>
+/// <param name="Minutes">The time for one submission, and 0 for no limit.</param>
+/// <param name="ExtraTime">A learner may ask for half as much time again.</param>
+public sealed record AssessmentRules(bool Partial = false, bool Shuffle = false, int Minutes = 0, bool ExtraTime = false)
+{
+    public QuestionWeight[] Weights { get; init; } = [];
 }
 /// <param name="Count">How many of the questions one attempt is asked.</param>
 public sealed record QuestionDraw(string Topic, int Count, Guid[] Questions);

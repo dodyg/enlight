@@ -34,7 +34,7 @@ export type Module =
     | { kind: 'component'; moduleId: string; data: Data }
     /** Anything that is answered and can be graded. `form` says how. */
     | ({ kind: 'question'; form: Form; multiple: boolean; question: string; choices: string[]; correct: number[];
-        feedbackCorrect: string; feedbackIncorrect: string } & Exercise)
+        feedbackCorrect: string; feedbackIncorrect: string; hint: string } & Exercise)
     /** Rated statements. Nothing is right, and nothing is scored. */
     | { kind: 'survey'; question: string; choices: string[]; options: string[] };
 
@@ -211,7 +211,7 @@ function readModule(node: CourseNode, assets: Map<string, CourseAsset>, componen
                 refuse(`"${node.title}" has an invalid answer key.`);
             const extra = (name: string) => data[name] === undefined ? '' : string(data, name);
             return {
-                ...noExercise, kind: 'question', form: 'choice', multiple, question: string(data, 'question'), choices, correct,
+                ...noExercise, hint: data['hint'] === undefined ? '' : string(data, 'hint'), kind: 'question', form: 'choice', multiple, question: string(data, 'question'), choices, correct,
                 feedbackCorrect: extra('feedbackCorrect'), feedbackIncorrect: extra('feedbackIncorrect'),
             };
         }
@@ -251,7 +251,7 @@ function readModule(node: CourseNode, assets: Map<string, CourseAsset>, componen
             const number = (name: string) => typeof data[name] === 'number' ? data[name] : broken();
             const extra = (name: string) => data[name] === undefined ? '' : string(data, name);
             return {
-                kind: 'question', form, multiple: false, question: string(data, 'question'), choices, options, correct,
+                hint: extra('hint'), kind: 'question', form, multiple: false, question: string(data, 'question'), choices, options, correct,
                 accepted, parts, places, value: number('value'), tolerance: number('tolerance'),
                 exactCase: data['exactCase'] === true, alt: extra('alt'),
                 asset: form === 'pin' ? media('image/') : null,

@@ -33,6 +33,22 @@ internal sealed partial class Workspace
         Rebuild();
     }
 
+    private void ExportHandout(bool instructor) => Run(async () =>
+    {
+        if (shown is not { } desk || !Apply()) return;
+        var name = $"{desk.Name}{(instructor ? " instructor" : " handout")}.pdf";
+        if (await launcher.ChooseSaveAsync("Save the handout", name) is not { } path) return;
+        try
+        {
+            var pages = desk.WritePdf(path, launcher.Modules.EditorModules(desk), instructor);
+            launcher.Say($"Saved {Path.GetFileName(path)}, {pages} pages{(instructor ? ", with answers" : ", without answers")}.");
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            launcher.Say($"Not saved: {error.Message}");
+        }
+    });
+
     private Blob ToolPage(Desk desk, ToolPageSpec page)
     {
         var content = page.Content(desk);

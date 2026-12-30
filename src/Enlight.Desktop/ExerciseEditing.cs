@@ -49,6 +49,7 @@ internal sealed partial class Workspace
         column.Add(Hint(ExerciseSources.Format(module)));
         column.Add(area("Answers", fields.Text, text => fields with { Text = text }));
         if (module == LearnerContract.SurveyModule) return;
+        properties.Add(area("Hint (optional)", fields.Hint, text => fields with { Hint = text }));
         properties.Add(area("Feedback when correct (optional)", fields.FeedbackCorrect,
             text => fields with { FeedbackCorrect = text }));
         properties.Add(area("Feedback when not correct (optional)", fields.FeedbackIncorrect,

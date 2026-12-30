@@ -32,6 +32,8 @@ internal sealed class DesktopModules : IDisposable
     public const string Compare = "org.enlight.editor.compare";
     public const string Consistency = "org.enlight.editor.consistency";
     public const string Writing = "org.enlight.editor.writing";
+    public const string Assessment = "org.enlight.editor.assessment";
+    public const string Handout = "org.enlight.editor.handout";
     public const string Images = "org.enlight.editor.images";
     public const string Inspection = "org.enlight.editor.inspection";
     public const string Statistics = "org.enlight.editor.statistics";
@@ -86,6 +88,9 @@ internal sealed class DesktopModules : IDisposable
             Tool(Compare, "Preview comparison", (Compare, "Compare preview widths")),
             Tool(Consistency, "Editorial consistency", (Consistency, "Editorial consistency")),
             Tool(Writing, "Writing check", (Writing, "Check writing")),
+            Tool(Assessment, "Assessment designer", (Assessment, "Design the assessment")),
+            Tool(Handout, "PDF handout", (Handout + ".learner", "Export a learner handout (PDF)"),
+                (Handout + ".instructor", "Export an instructor copy (PDF)")),
             Tool(Images, "Image editor", (Images, "Edit the selected image")),
             Tool(Inspection, "Package inspection", (Inspection, "Inspect a package")),
             Tool(Statistics, "Course statistics", (Statistics, "Course statistics")),

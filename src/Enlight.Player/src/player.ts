@@ -655,6 +655,9 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             frame.style.height = `${Math.min(2000, Math.max(40, message.height))}px`;
     }
     addEventListener('message', heard);
+    // Time counts only while the course is open and visible.
+    const ticking = course.source.assessment?.rules?.minutes
+        ? setInterval(() => { if (document.visibilityState === 'visible') session.passTime(); }, 1000) : 0;
 
     function completionRow(activity: Activity, box: HTMLElement) {
         const { id, trigger, required, graded, module } = activity;
@@ -683,13 +686,14 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             type: module.multiple ? 'checkbox' : 'radio', name: domId(`q-${id}`), value: String(index),
             change: () => session.select(id, inputs.flatMap((input, i) => input.checked ? [i] : [])),
         }));
+        const labels = module.choices.map((choice, i) => element('label', {}, inputs[i]!, element('span', { dir: 'auto' }, choice)));
         const fieldset = element('fieldset', {},
             element('legend', { dir: 'auto' }, module.question),
-            element('p', { class: 'enl-hint' }, hint),
-            ...module.choices.map((choice, i) => element('label', {}, inputs[i]!, element('span', { dir: 'auto' }, choice))));
+            element('p', { class: 'enl-hint' }, hint), ...labels);
         const feedback = element('p', { class: 'enl-feedback', role: 'status', tabindex: '-1' });
-        box.append(fieldset, feedback);
+        box.append(fieldset, ...hintOf(module.hint), feedback);
 
+        let order = '';
         let check: HTMLButtonElement | undefined, again: HTMLButtonElement | undefined;
         if (!graded) {
             check = button('Check answer', () => { session.check(id); feedback.focus(); }, { class: 'enl-check' });
@@ -698,9 +702,14 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
         }
         updates.push(() => {
             const selected = session.selected(id), submitted = session.isSubmitted(id);
+            const places = session.order(id, labels.length);
+            if (order !== places.join()) {
+                order = places.join();
+                fieldset.append(...places.map(i => labels[i]!));
+            }
             inputs.forEach((input, i) => {
                 input.checked = selected.includes(i);
-                input.disabled = submitted;
+                input.disabled = submitted || graded && session.awaitsStart;
             });
             const right = submitted && session.isCorrect(id);
             const extra = right ? module.feedbackCorrect : module.feedbackIncorrect;
@@ -713,7 +722,21 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
         });
     }
 
+    function hintOf(hint: string) {
+        return hint ? [element('details', { class: 'enl-question-hint' }, element('summary', {}, 'Show a hint'),
+            element('p', { dir: 'auto' }, hint))] : [];
+    }
+
     function assessmentPanel(): HTMLElement {
+        const limit = course.source.assessment!.rules;
+        const clock = element('p', { class: 'enl-clock' });
+        const extra = element('input', { type: 'checkbox' });
+        const extraLabel = element('label', {}, extra, ' I need extra time (half as much again)');
+        const begin = button('Start the assessment', () => {
+            session.startTimer(extra.checked);
+            (main.querySelector<HTMLElement>('.enl-question :is(input, select, button):not(:disabled)') ?? status).focus();
+        }, { class: 'enl-start' });
+        const clockText = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
         const status = element('p', { role: 'status', tabindex: '-1', class: 'enl-result' });
         const submit = button('Submit answers', () => { session.submit(); status.focus(); }, { class: 'enl-submit' });
         const retry = button('Try again', () => {
@@ -736,11 +759,17 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
                     + (best === null ? '' : ` Best score ${percent(best, a.passPercent)}.`);
             }
             status.textContent = text;
+            const waiting = session.awaitsStart && !a.submitted && a.remaining > 0;
+            begin.hidden = !waiting;
+            extraLabel.hidden = !waiting || !limit?.extraTime;
+            clock.hidden = !limit?.minutes || a.submitted || a.remaining === 0;
+            clock.textContent = waiting ? `You have ${limit?.minutes} minutes once you start.`
+                : `Time left ${clockText(session.timeLeft)}. Unanswered questions count as wrong when it ends.`;
             submit.hidden = a.submitted || a.remaining === 0;
             submit.disabled = !a.canSubmit;
             retry.hidden = !a.canRetry;
         });
-        return element('section', { class: 'enl-assessment' }, element('h3', {}, 'Assessment'), status, submit, retry);
+        return element('section', { class: 'enl-assessment' }, element('h3', {}, 'Assessment'), clock, extraLabel, begin, status, submit, retry);
     }
 
     const attempts = (left: number) => left === 0 ? 'No submissions left.' : `${left} submission${left === 1 ? '' : 's'} left.`;
@@ -818,6 +847,6 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             session.restart();
             open(false);
         },
-        destroy: () => { removeEventListener('message', heard); unsubscribe(); root.replaceChildren(); },
+        destroy: () => { clearInterval(ticking); removeEventListener('message', heard); unsubscribe(); root.replaceChildren(); },
     };
 }

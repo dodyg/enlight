@@ -11,6 +11,8 @@ internal sealed record LessonText(string Text, string Summary, string Detail)
 internal sealed record QuizQuestion(string Question, string[] Choices, int[] Correct)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Hint { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FeedbackCorrect { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FeedbackIncorrect { get; init; }

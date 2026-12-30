@@ -41,16 +41,18 @@ export function encode(state: SessionState): string {
         state.bookmark ? short(state.bookmark.pageId) : '', state.bookmark?.nodeId ? short(state.bookmark.nodeId) : '',
         state.submissions, state.bestPercent, entries,
         // Only a course with question banks has a draw to keep.
-        ...state.drawn ? [state.drawn.map(short).join('')] : [],
+        // A timed attempt keeps what it has used, and so also the draw's place.
+        ...state.elapsed !== undefined ? [state.drawn?.map(short).join('') ?? 0, state.elapsed, state.extended ? 1 : 0]
+            : state.drawn ? [state.drawn.map(short).join('')] : [],
     ]);
 }
 
 /** Throws when the text is not an attempt of this course. What no longer resolves is left out. */
 export function decode(text: string, course: LearnerCourse): SessionState {
     const value: unknown = JSON.parse(text);
-    if (!Array.isArray(value) || value.length !== 10 && value.length !== 11 || value[0] !== 1 || value[1] !== hex(course.courseId)
+    if (!Array.isArray(value) || ![10, 11, 13].includes(value.length) || value[0] !== 1 || value[1] !== hex(course.courseId)
         || !Array.isArray(value[9])) throw new Error('Not an attempt of this course.');
-    const [, , revision, attempt, sequence, page, node, submissions, best, entries, drawn] = value;
+    const [, , revision, attempt, sequence, page, node, submissions, best, entries, drawn, elapsed, extended] = value;
     const nodes = new Map(course.nodes.map(n => [short(n.id), n]));
     const state: SessionState = {
         schemaVersion: contractVersion, courseId: course.courseId, revision, attemptId: uuid(String(attempt)), sequence,
@@ -59,6 +61,10 @@ export function decode(text: string, course: LearnerCourse): SessionState {
     };
     if (typeof drawn === 'string')
         state.drawn = (drawn.match(/.{8}/g) ?? []).map(name => nodes.get(name)?.id).filter(id => id !== undefined);
+    if (value.length === 13) {
+        state.elapsed = elapsed;
+        state.extended = extended === 1;
+    }
     const at = nodes.get(page);
     if (at) state.bookmark = { pageId: at.id, nodeId: nodes.get(node)?.id ?? null };
     for (const [name, done = 0, selected = 0, submitted = 0, open = 0, seen = 0, component = 0] of

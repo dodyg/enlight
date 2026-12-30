@@ -132,7 +132,10 @@ export function drawExercise(activity: Activity, box: HTMLElement, session: Sess
         }));
     }
     box.classList.add('enl-question');
-    box.append(fieldset, feedback);
+    box.append(fieldset);
+    if (module.kind === 'question' && module.hint)
+        box.append(make('details', { class: 'enl-question-hint' }, make('summary', {}, 'Show a hint'), make('p', { dir: 'auto' }, module.hint)));
+    box.append(feedback);
 
     const first = () => box.querySelector<HTMLElement>('input, select, button')?.focus();
     let check: HTMLButtonElement | undefined, again: HTMLButtonElement | undefined;
@@ -146,7 +149,7 @@ export function drawExercise(activity: Activity, box: HTMLElement, session: Sess
     }
     return () => {
         const selected = session.selected(id), submitted = session.isSubmitted(id);
-        set.forEach(apply => apply(selected, submitted));
+        set.forEach(apply => apply(selected, submitted || graded && session.awaitsStart));
         if (module.kind === 'survey') feedback.textContent = submitted ? 'Thank you. Your answers are recorded.' : '';
         else {
             const right = submitted && session.isCorrect(id);

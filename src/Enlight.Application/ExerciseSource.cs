@@ -10,6 +10,7 @@ namespace Enlight.Application;
 /// </summary>
 public sealed record ExerciseSource(string Question, string Source)
 {
+    public string? Hint { get; init; }
     public string? FeedbackCorrect { get; init; }
     public string? FeedbackIncorrect { get; init; }
 }
@@ -52,7 +53,7 @@ public static partial class ExerciseSources
         var lines = source.Source.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
         var data = new ExerciseData(source.Question.Trim(), [], [], [], [], [])
         {
-            FeedbackCorrect = Said(source.FeedbackCorrect), FeedbackIncorrect = Said(source.FeedbackIncorrect),
+            Hint = Said(source.Hint), FeedbackCorrect = Said(source.FeedbackCorrect), FeedbackIncorrect = Said(source.FeedbackIncorrect),
         };
         static string? Said(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
         static (ExerciseData?, string?) No(string why) => (null, why);

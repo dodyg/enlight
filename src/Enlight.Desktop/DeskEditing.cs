@@ -15,7 +15,7 @@ internal sealed record Fields(string Title, string Text = "", string Summary = "
     string Alt = "", bool Decorative = false, string Caption = "", string Transcript = "",
     string FeedbackCorrect = "", string FeedbackIncorrect = "", AccordionSection[]? Sections = null,
     ModuleValue[]? Values = null, bool Unreadable = false, Hotspot[]? Spots = null,
-    VideoCue[]? Cues = null);
+    VideoCue[]? Cues = null, string Hint = "");
 
 /// <summary>What a structural edit did: the node to select, or why nothing changed.</summary>
 internal readonly record struct Edited(Guid? Node, string? Problem)
@@ -101,7 +101,7 @@ internal sealed partial class Desk
                     {
                         Question = quiz.Question,
                         Answers = [.. quiz.Choices.Select((choice, at) => new Answer(choice, quiz.Correct.Contains(at)))],
-                        FeedbackCorrect = quiz.FeedbackCorrect ?? "", FeedbackIncorrect = quiz.FeedbackIncorrect ?? "",
+                        Hint = quiz.Hint ?? "", FeedbackCorrect = quiz.FeedbackCorrect ?? "", FeedbackIncorrect = quiz.FeedbackIncorrect ?? "",
                     };
                 case var parts when parts is not null && LearnerContract.IsParts(parts)
                     && JsonSerializer.Deserialize(node.Activity!.Payload, LessonJson.Default.AccordionData) is { } accordion:
@@ -110,7 +110,7 @@ internal sealed partial class Desk
                     && JsonSerializer.Deserialize(node.Activity!.Payload, LessonJson.Default.ExerciseSource) is { } written:
                     return fields with
                     {
-                        Question = written.Question, Text = written.Source,
+                        Question = written.Question, Text = written.Source, Hint = written.Hint ?? "",
                         FeedbackCorrect = written.FeedbackCorrect ?? "", FeedbackIncorrect = written.FeedbackIncorrect ?? "",
                     };
                 case LearnerContract.InteractiveVideoModule
@@ -162,7 +162,7 @@ internal sealed partial class Desk
                         ? "Mark the one correct choice." : "Mark at least one correct choice.");
                 static string? Said(string text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
                 var quiz = new QuizQuestion(fields.Question, choices, correct)
-                    { FeedbackCorrect = Said(fields.FeedbackCorrect), FeedbackIncorrect = Said(fields.FeedbackIncorrect) };
+                    { Hint = Said(fields.Hint), FeedbackCorrect = Said(fields.FeedbackCorrect), FeedbackIncorrect = Said(fields.FeedbackIncorrect) };
                 return (node with { Activity = node.Activity with
                     { Payload = JsonSerializer.SerializeToUtf8Bytes(quiz, LessonJson.Default.QuizQuestion) } }, null);
             case var parts when parts is not null && LearnerContract.IsParts(parts):
@@ -177,7 +177,7 @@ internal sealed partial class Desk
             case var exercise when ExerciseTypes.Is(exercise):
                 static string? Kept(string text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
                 var source = new ExerciseSource(fields.Question, fields.Text.ReplaceLineEndings("\n"))
-                    { FeedbackCorrect = Kept(fields.FeedbackCorrect), FeedbackIncorrect = Kept(fields.FeedbackIncorrect) };
+                    { Hint = Kept(fields.Hint), FeedbackCorrect = Kept(fields.FeedbackCorrect), FeedbackIncorrect = Kept(fields.FeedbackIncorrect) };
                 if (ExerciseSources.Read(exercise!, source).Problem is { } wrong) return (null, wrong);
                 return (node with { Activity = node.Activity! with
                     { Payload = JsonSerializer.SerializeToUtf8Bytes(source, LessonJson.Default.ExerciseSource) } }, null);

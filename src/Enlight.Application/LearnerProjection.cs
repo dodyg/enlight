@@ -53,7 +53,7 @@ public static class LearnerProjection
             course.Assets.Where(a => used.Contains(a.Id)).Select(Deliver).ToArray(),
             course.Assessment is { } s
                 ? new([.. s.Questions], s.PassPercent, s.MaxSubmissions)
-                    { Draws = s.Draws?.Select(d => new LearnerDraw(d.Count, [.. d.Questions])).ToArray() }
+                    { Draws = s.Draws?.Select(d => new LearnerDraw(d.Count, [.. d.Questions])).ToArray(), Rules = s.Rules }
                 : null);
     }
 
