@@ -127,7 +127,7 @@ internal sealed partial class Workspace
     // The preview is a native window laid over the canvas.
     private void Place(double scale)
     {
-        if (guide is not null || !canvas.IsMounted || !PreviewDocked || browsing || managing || settling || publishing || searching || importing is not null) return;
+        if (guide is not null || !canvas.IsMounted || !PreviewDocked || browsing || managing || settling || publishing || searching || examining || importing is not null) return;
         var box = canvas.BorderBox;
         if (box.Width < 1 || box.Height < 1) return;
         var next = ((int)Math.Round(box.X * scale), (int)Math.Round(box.Y * scale),
@@ -455,6 +455,20 @@ internal sealed partial class Workspace
     }
 
     // The selected item decides what fills the center pane.
+    // A writing area keeps its controller only while it is matched to the one before it, so what stands around
+    // it has keys of its own: a message that comes or goes must not shift it.
+    private static List<Blob> Keyed(List<Blob> items)
+    {
+        var seen = new Dictionary<Type, int>();
+        foreach (var item in items)
+        {
+            if (item.Key is { Length: > 0 }) continue;
+            var number = seen[item.GetType()] = seen.GetValueOrDefault(item.GetType()) + 1;
+            item.Key = $"{item.GetType().Name}-{number}";
+        }
+        return items;
+    }
+
     private Blob Inspector(Desk desk)
     {
         if (Selected is not { } node)
@@ -565,11 +579,11 @@ internal sealed partial class Workspace
         }
         if (properties.Count > 0)
             column.Add(new Disclosure("Properties", propertiesOpen, open => { propertiesOpen = open; Rebuild(); },
-                new Column([.. properties]) { Gap = 10, Padding = new Edges(8, 0) }));
+                new Column([.. Keyed(properties)]) { Gap = 10, Padding = new Edges(8, 0) }));
         if (completion.Count > 0)
             column.Add(new Disclosure("Completion rules", rulesOpen, open => { rulesOpen = open; Rebuild(); },
                 new Column([.. completion]) { Gap = 10, Padding = new Edges(8, 0) }));
-        return new Column([.. column]) { Padding = 16, Gap = 10, FlexGrow = 1, OverflowY = Overflow.Scroll };
+        return new Column([.. Keyed(column)]) { Padding = 16, Gap = 10, FlexGrow = 1, OverflowY = Overflow.Scroll };
     }
 
     // A lesson, group, article or block shows what it holds, in order.
@@ -831,6 +845,7 @@ internal sealed partial class Workspace
             case DesktopModules.Audio: InsertFile("audio", "mp3;wav"); break;
             case DesktopModules.Video: InsertFile("a video", "mp4"); break;
             case DesktopModules.Search: ShowSearch(true); break;
+            case DesktopModules.Health: ShowHealth(true); break;
             case DesktopModules.Exchange + ".file": ImportMarkdown(folder: false); break;
             case DesktopModules.Exchange + ".folder": ImportMarkdown(folder: true); break;
             case DesktopModules.Exchange + ".export": ExportMarkdown(); break;
@@ -873,7 +888,8 @@ internal sealed partial class Workspace
         {
             var id = command.Declaration.Id;
             if (id.StartsWith(DesktopModules.Markdown + ".", StringComparison.Ordinal) && !MarkdownSelected) continue;
-            if (desk.ReadOnly && id is not (DesktopModules.Media or DesktopModules.Templates or DesktopModules.Search or DesktopModules.Exchange + ".export")) continue;
+            if (desk.ReadOnly && id is not (DesktopModules.Media or DesktopModules.Templates or DesktopModules.Search or DesktopModules.Health
+                    or DesktopModules.Exchange + ".export")) continue;
             if (id == DesktopModules.SaveTemplate && Selected is not { Kind: NodeKind.Block or NodeKind.Article }) continue;
             commands[id] = (command.Declaration.Title, "", command.Contribution.Execute);
         }

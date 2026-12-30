@@ -104,6 +104,13 @@ internal sealed class HelpGuide
                 ("Shape the outline", "## starts a lesson, ### an article and a horizontal rule a block. An image on its own line becomes an image component."),
                 ("Export", "Choose Export as Markdown and a folder. Read the message for what Markdown cannot hold.")
             ], "An import adds lessons and changes nothing else. One undo removes them.", "markdown import export manual migrate"),
+        new("health", "Build lessons", "Course Health",
+            "See what is wrong or missing in one place and go straight to it.",
+            [
+                ("Open it", "Press Ctrl+K and choose Course Health. Errors come first, then warnings, grouped by lesson."),
+                ("Put it right", "Choose Go to it and make the change. Open Course Health again to see what is left."),
+                ("Check again", "Choose Check again to rerun the publishing check, for example after choosing another target under Publish.")
+            ], "Publishing checks the course whether or not this module is on.", "health check problems broken missing validation review"),
         new("media", "Build lessons", "Images, video and captions",
             "Library shows the files in this course, their uses and the lessons where they appear.",
             [

@@ -121,6 +121,10 @@ Folder files are read in the order of their names. Images must lie beside the do
 
 **Export as Markdown** writes the course and an `images` folder, never over an existing file. Text, headings, articles, blocks and images read back. Disclosures become open text, headings inside text move to `####`, and questions, accordions, audio, video, captions and module components are left out; the message names them.
 
+## Course Health
+
+**Course Health** in Ctrl+K lists what the course rules, the accessibility review, the Markdown messages and the publishing check for the chosen target find, by severity and lesson, each with a repair and **Go to it**. It rechecks the course as it stands when opened; **Check again** reruns the publishing check. It is the **Course Health** module. Turning it off does not turn off any check made before publishing.
+
 ## Block templates
 
 Select a block, or an article to take all its blocks, and save it from the library page. Templates live in this device's preferences folder, with their own copy of every file, and are searched by name and contents.
