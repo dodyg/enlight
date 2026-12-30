@@ -12,7 +12,8 @@ internal sealed partial class Workspace
     private static readonly Color Blue = Color.Rgb(37, 83, 201);
     private static readonly Color Mist = Color.Rgb(230, 239, 255);
     private static readonly Color White = Color.Rgb(255, 255, 255);
-    private enum Icon { Help, Search, Undo, Redo, Close, NewDocument, Document, Folder, Book, Outline, Eye, Bullets, Pencil, Shelf, Picture, Plus, Blocks, Sliders, Send, Fetch }
+    private enum Icon { Help, Search, Undo, Redo, Close, NewDocument, Document, Folder, Book, Outline, Eye, Bullets, Pencil, Shelf, Picture, Plus, Blocks, Sliders, Send, Fetch,
+        TitleText, Bold, Italic, Strike, Link, Numbers, Quote, Code, Table, Callout }
     private static readonly ConcurrentDictionary<(Icon Icon, Color Tint), SvgSource> Drawn = new();
     private static string Stroke(Icon icon) => icon switch
     {
@@ -36,6 +37,16 @@ internal sealed partial class Workspace
         Icon.Sliders => "M4 8 H12 M16 8 H20 M14 6 A2 2 0 1 0 14 10 A2 2 0 1 0 14 6 M4 16 H8 M12 16 H20 M10 14 A2 2 0 1 0 10 18 A2 2 0 1 0 10 14",
         Icon.Send => "M12 15 V4 M7 9 L12 4 L17 9 M4 15 V20 H20 V15",
         Icon.Fetch => "M12 4 V15 M7 10 L12 15 L17 10 M4 15 V20 H20 V15",
+        Icon.TitleText => "M6 4 V20 M18 4 V20 M6 12 H18",
+        Icon.Bold => "M7 4 H13 A4 4 0 0 1 13 12 H7 Z M7 12 H14 A4 4 0 0 1 14 20 H7 Z",
+        Icon.Italic => "M10 4 H18 M6 20 H14 M14 4 L10 20",
+        Icon.Strike => "M16 5 H11 A3.5 3.5 0 0 0 11 12 H13 A4 4 0 0 1 13 20 H7 M4 12 H20",
+        Icon.Link => "M10 14 A4 4 0 0 0 16 14 L19 11 A4 4 0 0 0 13 5 L12 6 M14 10 A4 4 0 0 0 8 10 L5 13 A4 4 0 0 0 11 19 L12 18",
+        Icon.Numbers => "M10 6 H20 M10 12 H20 M10 18 H20 M4 4 L5 3.5 V8 M3.5 10.5 H6 L3.5 14 H6 M3.5 16.5 H6 L4.5 18.5 A1.5 1.5 0 1 1 3.5 21",
+        Icon.Quote => "M5 6 H10 V12 A5 5 0 0 1 6 17 M5 6 V12 H10 M14 6 H19 V12 A5 5 0 0 1 15 17 M14 6 V12 H19",
+        Icon.Code => "M8 7 L3 12 L8 17 M16 7 L21 12 L16 17 M13.5 5 L10.5 19",
+        Icon.Table => "M3 5 H21 V19 H3 Z M3 10 H21 M3 14.5 H21 M12 10 V19",
+        Icon.Callout => "M4 4 H20 V17 H11 L6 21 V17 H4 Z M12 7.5 V11.5 M12 14 H12.01",
         _ => throw new ArgumentOutOfRangeException(nameof(icon))
     };
 

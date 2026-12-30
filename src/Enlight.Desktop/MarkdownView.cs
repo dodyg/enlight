@@ -139,19 +139,28 @@ internal sealed partial class Workspace
         if (label == "Text") FocusWhenShown(primaryBox);
     }
 
-    private static readonly (string Id, string Name, string Shortcut, FormatKind Kind)[] FormatCommands =
+    private static readonly (string Id, string Name, string Shortcut, FormatKind Kind, Icon Icon)[] FormatCommands =
     [
-        ("heading", "Heading", "", FormatKind.Heading2), ("bold", "Bold", "Ctrl+B", FormatKind.Bold),
-        ("italic", "Italic", "Ctrl+I", FormatKind.Italic), ("strike", "Strikethrough", "", FormatKind.Strike),
-        ("link", "Link", "Ctrl+Shift+K", FormatKind.Link), ("bullets", "Bulleted list", "", FormatKind.Bullets),
-        ("numbers", "Numbered list", "", FormatKind.Numbers), ("quote", "Quote", "", FormatKind.Quote),
-        ("code", "Code", "", FormatKind.Code), ("table", "Table", "", FormatKind.Table),
-        ("callout", "Callout", "", FormatKind.Callout),
+        ("heading", "Heading", "", FormatKind.Heading2, Icon.TitleText),
+        ("bold", "Bold", "Ctrl+B", FormatKind.Bold, Icon.Bold),
+        ("italic", "Italic", "Ctrl+I", FormatKind.Italic, Icon.Italic),
+        ("strike", "Strikethrough", "", FormatKind.Strike, Icon.Strike),
+        ("link", "Link", "Ctrl+Shift+K", FormatKind.Link, Icon.Link),
+        ("bullets", "Bulleted list", "", FormatKind.Bullets, Icon.Bullets),
+        ("numbers", "Numbered list", "", FormatKind.Numbers, Icon.Numbers),
+        ("quote", "Quote", "", FormatKind.Quote, Icon.Quote),
+        ("code", "Code", "", FormatKind.Code, Icon.Code),
+        ("table", "Table", "", FormatKind.Table, Icon.Table),
+        ("callout", "Callout", "", FormatKind.Callout, Icon.Callout),
     ];
 
+    // Icons alone, so each says its name on hover and to assistive technology.
     private Blob FormatBar() => new Row([.. FormatCommands.Select(c =>
-        (Blob)new ActionButton(c.Name, () => Format(c.Kind), ButtonVariant.Ghost)
-            { Key = c.Id, AccessibilityName = c.Shortcut.Length > 0 ? $"{c.Name} ({c.Shortcut})" : c.Name })])
+    {
+        var name = c.Shortcut.Length > 0 ? $"{c.Name} ({c.Shortcut})" : c.Name;
+        return (Blob)new Column(new Tooltip(name, new IconButton(Draw(c.Icon, Ink, 18), name, () => Format(c.Kind))))
+            { Key = c.Id, FlexShrink = 0 };
+    })])
         { Gap = 2, FlexWrap = FlexWrap.Wrap, FlexShrink = 0 };
 
     // The text fields of a text component, in whichever form its schema keeps them.
