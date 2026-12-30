@@ -14,6 +14,8 @@ internal interface IPreview
     event Action<bool>? Left;
     /// <summary>The preview where it is docked, filling the space it is given.</summary>
     Blob Surface();
+    /// <summary>Lays the page out at this width, drawn to fit the space it has.</summary>
+    void Pin(int width) { }
     /// <summary>Keeps the page the size of where it is shown.</summary>
     void Fit(double scale);
     /// <summary>Moves the preview to its own window or back. True while it is away.</summary>

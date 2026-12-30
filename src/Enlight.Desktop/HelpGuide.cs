@@ -183,6 +183,21 @@ internal sealed class HelpGuide
                 ("Change", "Give what to cut from each side, a turn, a widest size and PNG or JPEG. Estimate the size to see the result."),
                 ("Apply or revert", "Apply makes a new file for this component only. Use the original again brings the first picture back.")
             ], "The original stays in the library. Check hotspot places after cutting or turning.", "image crop rotate resize compress picture"),
+        new("compare", "Build lessons", "Compare preview widths",
+            "See phone, tablet and desktop widths side by side.",
+            [
+                ("Open", "Run Compare preview widths from the commands."),
+                ("Try", "Use any of the three as a learner. Each keeps its own answers."),
+                ("Check", "A red line says when a lesson is wider than the screen. Switch theme to compare light and dark.")
+            ], "Widths are drawn to fit, so text looks smaller than on the device.", "preview phone tablet desktop responsive overflow"),
+        new("consistency", "Build lessons", "Editorial consistency and writing check",
+            "Find duplicate titles, unfinished text, words written two ways, spelling and term choices.",
+            [
+                ("Consistency", "Run Editorial consistency and go to each finding. Web links are only checked when you ask."),
+                ("Writing", "Run Check writing, choose the language and press Check. Accept a suggestion, or dismiss it."),
+                ("Dictionary", "Add course words one per line, and terms as avoid => use. They are kept with the course.")
+            ], "Code and web addresses are skipped. Grammar is limited to repeated words, spacing and your terms.",
+            "spelling grammar terminology consistency links duplicate"),
         new("inspection", "Build lessons", "Inspect a package",
             "Read a built ZIP back before uploading it.",
             [

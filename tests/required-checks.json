@@ -1,5 +1,8 @@
 {
   "tests": [
+    "Enlight.Tests.QA05.EditorialTests.Writing_problems_are_found_outside_code_and_a_suggestion_is_one_undo_step",
+    "Enlight.Tests.QA05.EditorialTests.Windows_spelling_names_a_wrong_word",
+    "Enlight.Tests.QA05.EditorialTests.The_pages_open_over_the_editor",
     "Enlight.Tests.I04.SequenceTests.A_timeline_reads_in_order_a_process_completes_and_a_term_opens",
     "Enlight.Tests.DESIGN01.BrandTests.A_look_is_saved_and_given_to_a_course",
     "Enlight.Tests.DESIGN01.CertificateTests.A_certificate_appears_only_after_completion",

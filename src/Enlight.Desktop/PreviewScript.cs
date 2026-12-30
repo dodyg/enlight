@@ -96,6 +96,21 @@ internal static class PreviewScript
         })();
         """ + Pick;
 
+    /// <summary>Says on the page when something on it is wider than the screen.</summary>
+    public const string Overflow = """
+        (() => {
+          const root = document.documentElement, main = document.querySelector('.enl-main');
+          const wide = root.scrollWidth > root.clientWidth + 1 || main && main.scrollWidth > main.clientWidth + 1;
+          let note = document.getElementById('enlight-overflow');
+          if (wide && !note) {
+            note = document.createElement('div'); note.id = 'enlight-overflow';
+            note.textContent = 'Wider than this screen';
+            note.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9;background:#8a1f11;color:#fff;font:14px sans-serif;padding:4px 8px';
+            document.body.append(note);
+          } else if (!wide && note) note.remove();
+        })();
+        """ + Pick;
+
     public const string Normal = "window.enlightReview?.();" + Pick;
 
     /// <summary>Sets the look of the preview. It reaches the player without loading it again.</summary>

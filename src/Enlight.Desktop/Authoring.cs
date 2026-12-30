@@ -107,6 +107,11 @@ internal sealed partial class Workspace
         {
             // Their activities are noted as not shown; the rest of the course is previewed.
         }
+        foreach (var other in comparing)
+            other.Show(Path.Combine(desk.Folder, "assets", "originals"), folder,
+                PreviewScript.Theme(desk.Course, comparedTheme is { } look2 ? desk.Theme with { Preset = look2 } : desk.Theme) + ";"
+                    + PreviewScript.Testing(true) + ";"
+                    + PreviewScript.Show(desk.Course, desk.PageOf(selected) ?? desk.Pages[0].Id, modules, Path.GetFileName(folder)));
         preview.Show(Path.Combine(desk.Folder, "assets", "originals"), folder,
             PreviewScript.Theme(desk.Course, desk.Theme) + ";"
                 + PreviewScript.Testing(Testing || detached) + ";"
@@ -946,6 +951,9 @@ internal sealed partial class Workspace
             case DesktopModules.Health: ShowHealth(true); break;
             case DesktopModules.Review: ShowReview(true); break;
             case DesktopModules.Statistics: ShowStatistics(true); break;
+            case DesktopModules.Compare: ShowComparison(); break;
+            case DesktopModules.Consistency: ShowConsistency(); break;
+            case DesktopModules.Writing: ShowWriting(); break;
             case DesktopModules.Inspection: ShowPublish(true); break;
             case DesktopModules.CourseTemplates: SaveCourseTemplate(); break;
             case DesktopModules.History: ShowVersions(true); break;
@@ -994,6 +1002,7 @@ internal sealed partial class Workspace
             if (id.StartsWith(DesktopModules.Markdown + ".", StringComparison.Ordinal) && !MarkdownSelected) continue;
             if (desk.ReadOnly && id is not (DesktopModules.Media or DesktopModules.Templates or DesktopModules.Search or DesktopModules.Health
                 or DesktopModules.Review or DesktopModules.Statistics
+                    or DesktopModules.Compare or DesktopModules.Consistency or DesktopModules.Writing
                     or DesktopModules.CourseTemplates or DesktopModules.History or DesktopModules.Banks
                     or DesktopModules.Exchange + ".export")) continue;
             if (id == DesktopModules.SaveTemplate && Selected is not { Kind: NodeKind.Block or NodeKind.Article }) continue;

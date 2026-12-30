@@ -108,6 +108,7 @@ internal sealed partial class Workspace
         ("Writing and reuse", [DesktopModules.Markdown, DesktopModules.Search, DesktopModules.Exchange,
             DesktopModules.Templates, DesktopModules.CourseTemplates, DesktopModules.Appearance, DesktopModules.Brands, DesktopModules.Certificates]),
         ("Checking and history", [DesktopModules.Health, DesktopModules.Review, DesktopModules.Statistics,
+            DesktopModules.Compare, DesktopModules.Consistency, DesktopModules.Writing,
             DesktopModules.Inspection, DesktopModules.History]),
         ("Publishing", []),
     ];

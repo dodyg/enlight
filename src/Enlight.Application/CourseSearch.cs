@@ -55,6 +55,11 @@ public static class CourseSearch
         return [.. found];
     }
 
+    /// <summary>Every authored text of a node, by where it is. Answer keys are not among them.</summary>
+    public static (string Field, string Label, string Value, bool Markdown)[] Texts(CourseNode node,
+        IReadOnlyList<LearnerModule>? modules = null) =>
+        [.. Fields(node, SearchKind.Everything, modules).Select(f => (f.Path, f.Label, f.Value, f.Markdown))];
+
     /// <summary>
     /// The nodes with the chosen occurrences replaced, or why nothing may change. Properties that are not
     /// searched keep their values.

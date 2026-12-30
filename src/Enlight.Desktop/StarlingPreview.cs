@@ -12,6 +12,11 @@ internal sealed class StarlingPreview : IPreview, IDisposable
     private readonly ElementHandle docked = new(), detached = new();
     private Window? away;
     private (int, int, double) size;
+    private int pinned;
+    private double shrink = 1;
+
+    /// <summary>Lays the page out this many pixels wide whatever room it has, drawn to fit.</summary>
+    public void Pin(int width) => pinned = width;
 
     public StarlingPreview()
     {
@@ -37,7 +42,9 @@ internal sealed class StarlingPreview : IPreview, IDisposable
         var shown = away is null ? docked : detached;
         if (!shown.IsMounted) return;
         var box = shown.BorderBox;
-        var next = ((int)Math.Round(box.Width), (int)Math.Round(box.Height), away?.PixelScale ?? scale);
+        shrink = pinned > 0 && box.Width > 0 ? pinned / box.Width : 1;
+        var next = ((int)Math.Round(box.Width * shrink), (int)Math.Round(box.Height * shrink),
+            (away?.PixelScale ?? scale) / shrink);
         if (next.Item1 < 1 || next.Item2 < 1 || next == size) return;
         size = next;
         browser.Resize(next.Item1, next.Item2, next.Item3);
@@ -90,23 +97,23 @@ internal sealed class StarlingPreview : IPreview, IDisposable
         AccessibilityName = "Course preview. F6 returns to the outline.", AccessibilityRole = AccessibilityRole.Group,
         OnFocus = _ => browser.Focus(true),
         OnBlur = _ => browser.Focus(false),
-        OnPointerMove = e => browser.Move(e.Position.X, e.Position.Y),
+        OnPointerMove = e => browser.Move(e.Position.X * shrink, e.Position.Y * shrink),
         OnPointerDown = e =>
         {
             if (e.Button != PointerButton.Primary) return;
             handle.Focus();
             e.Capture();
-            browser.Down(e.Position.X, e.Position.Y, e.Modifiers.HasShift, e.Modifiers.HasPrimary);
+            browser.Down(e.Position.X * shrink, e.Position.Y * shrink, e.Modifiers.HasShift, e.Modifiers.HasPrimary);
         },
         OnPointerUp = e =>
         {
             if (e.Button != PointerButton.Primary) return;
-            browser.Up(e.Position.X, e.Position.Y, e.Modifiers.HasShift, e.Modifiers.HasPrimary);
+            browser.Up(e.Position.X * shrink, e.Position.Y * shrink, e.Modifiers.HasShift, e.Modifiers.HasPrimary);
         },
         // Platform wheel movement is in notches, upward positive.
         OnWheel = e =>
         {
-            browser.Wheel(e.Position.X, e.Position.Y, e.Delta.X * 80, -e.Delta.Y * 80);
+            browser.Wheel(e.Position.X * shrink, e.Position.Y * shrink, e.Delta.X * 80, -e.Delta.Y * 80);
             e.StopPropagation();
         },
         OnKeyDown = Press,

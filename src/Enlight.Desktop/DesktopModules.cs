@@ -29,6 +29,9 @@ internal sealed class DesktopModules : IDisposable
     public const string Timeline = "org.enlight.editor.timeline";
     public const string Process = "org.enlight.editor.process";
     public const string Glossary = "org.enlight.editor.glossary";
+    public const string Compare = "org.enlight.editor.compare";
+    public const string Consistency = "org.enlight.editor.consistency";
+    public const string Writing = "org.enlight.editor.writing";
     public const string Images = "org.enlight.editor.images";
     public const string Inspection = "org.enlight.editor.inspection";
     public const string Statistics = "org.enlight.editor.statistics";
@@ -80,6 +83,9 @@ internal sealed class DesktopModules : IDisposable
             Tool(Exchange, "Markdown import and export", (Exchange + ".file", "Import a Markdown document"),
                 (Exchange + ".folder", "Import a folder of Markdown"), (Exchange + ".export", "Export as Markdown")),
             Tool(Health, "Course Health", (Health, "Course Health")),
+            Tool(Compare, "Preview comparison", (Compare, "Compare preview widths")),
+            Tool(Consistency, "Editorial consistency", (Consistency, "Editorial consistency")),
+            Tool(Writing, "Writing check", (Writing, "Check writing")),
             Tool(Images, "Image editor", (Images, "Edit the selected image")),
             Tool(Inspection, "Package inspection", (Inspection, "Inspect a package")),
             Tool(Statistics, "Course statistics", (Statistics, "Course statistics")),
