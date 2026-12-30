@@ -18,7 +18,7 @@ A dependency asks for an exact version or `^x.y.z`.
 
 ## Built-in desktop modules
 
-Open **Modules** in a writable course and choose **Turn off** or **Turn on**. Review the proposed change and confirm it. The change takes effect when you return to the editor. **Block on this device** overrides course settings, including for courses opened later. **Allow on this device** restores each course’s own choice.
+Open **Modules** in a writable course and clear or tick **This course** beside a module. Review the proposed change and confirm it. The change takes effect when you return to the editor. **Block** overrides course settings, including for courses opened later. **Allow on this device** restores each course’s own choice.
 
 | Module | What turning it off removes | What stays |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ The Library entry disappears when both library modules are off. Publish disappea
 
 ### New course defaults
 
-In **Modules → New course defaults**, check the tools to enable when creating a blank or starter course. Changes save immediately on this device. **Restore defaults** checks every built-in tool again. A blocked tool can still be checked here. It stays unavailable on this device until you allow it.
+In **Modules**, tick **New courses** beside the tools to enable when creating a blank or starter course. Changes save immediately on this device. **Restore new course defaults** ticks every built-in tool again. A blocked tool can still be checked here. It stays unavailable on this device until you allow it.
 
 New courses record disabled tools in the course lock at creation. Unpinned built-ins remain enabled for compatibility. Changing the defaults never changes an open or saved course. Save As and archive import keep the source course's choices. To change one course, open it and use **Turn on** or **Turn off** under **Available modules**.
 

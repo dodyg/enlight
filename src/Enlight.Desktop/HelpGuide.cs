@@ -267,9 +267,9 @@ internal sealed class HelpGuide
         new("modules", "Tools and support", "Choose built-in modules",
             "Built-in tools can be switched independently: Media library, Block templates, Appearance editor, Markdown editing and the publishers among them.",
             [
-                ("Change one course", "Open Modules from the editor. Choose Turn on or Turn off for a tool. Check affected parts and publishing targets before confirming. Cancel to leave the course unchanged."),
-                ("Set future defaults", "Open Modules → New course defaults. Select tools for future blank and starter courses. Restore defaults enables the standard selection. Existing and imported courses keep their choices."),
-                ("Manage this device", "Block on this device overrides a course request. Allow on this device removes the block. Check the course switch separately."),
+                ("Change one course", "Open Modules from the editor. Tick or clear This course beside a tool. Check affected parts and publishing targets before confirming. Cancel to leave the course unchanged."),
+                ("Set future defaults", "Open Modules and tick New courses beside the tools that future blank and starter courses start with. Restore new course defaults ticks them all. Existing and imported courses keep their choices."),
+                ("Manage this device", "Block overrides a course request on this device. Allow removes the block. Check This course separately."),
                 ("Troubleshoot missing tools", "If safe mode is on, close the course, clear Safe mode for this session on Courses and reopen. Turning off both publishers still lets you author, preview and export.")
             ], "Settings for future courses do not remove device blocks. Check both when a tool is missing.", "defaults disabled unavailable settings plugin"),
         new("packages", "Tools and support", "Install a plugin safely",

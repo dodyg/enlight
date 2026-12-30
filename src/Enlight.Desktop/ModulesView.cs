@@ -9,6 +9,8 @@ internal sealed partial class Workspace
     private string moduleQuery = "";
     private string publisherName = "";
     private (string Text, Action Confirm)? asked;
+    // The built-in module the question is about, so that it is asked beside the box that was pressed.
+    private string askedFor = "";
 
     private void ShowModules(bool open)
     {
@@ -47,6 +49,7 @@ internal sealed partial class Workspace
         var names = change.Modules.Select(id => launcher.Modules.Tools.Registry
             .FirstOrDefault(p => p.Manifest.Id == id)?.Manifest.Name ?? id);
         var impact = pages > 0 ? $" Activities affected: {pages}." : "";
+        askedFor = change.Modules.FirstOrDefault(launcher.Modules.BuiltIn) ?? "";
         asked = ($"{verb} {string.Join(", ", names)} for this course?{impact}{targets} Existing content is kept.", () =>
             {
                 if (!launcher.Modules.Apply(shown!, change))
@@ -60,6 +63,7 @@ internal sealed partial class Workspace
         var used = ModuleDesk.UsedBy(package, launcher.Recent.Projects.Select(p => p.Folder));
         var courses = used.Length == 0 ? "No recent course locks it."
             : $"Recent courses that lock it: {string.Join(", ", used.Select(Path.GetFileNameWithoutExtension))}.";
+        askedFor = "";
         asked = ($"Uninstall {package.Manifest.Name} {package.Manifest.Version} from this device? {courses}",
             () => launcher.Modules.Store.Uninstall(package));
         Rebuild();
@@ -71,81 +75,137 @@ internal sealed partial class Workspace
         if (launcher.Message.Length > 0) rows.Add(new Banner(launcher.Message, Tone.Info));
         if (launcher.Modules.SafeMode)
             rows.Add(new Banner("Safe mode pauses optional modules. Turn it off on the Courses screen before reopening.", Tone.Info));
-        if (asked is { } pending)
-        {
-            rows.Add(new Banner(pending.Text, Tone.Warning));
-            rows.Add(Buttons("asked",
-                new ActionButton("Confirm", () => { asked = null; Do(pending.Confirm); }, ButtonVariant.Primary),
-                new ActionButton("Cancel", () => { asked = null; Rebuild(); }, ButtonVariant.Outline)));
-        }
+        if (asked is { } pending && askedFor.Length == 0) rows.AddRange(Question(pending));
 
-        var installed = new List<Blob>
-        {
-            Section(Icon.Blocks, "Available modules"),
-            Hint(shown is null ? "Device settings apply to every course. Open a course to change its own modules."
-                : $"Editing modules for {shown.Name}. Device blocks apply to all courses.")
-        };
-        var setup = new List<Blob> { Section(Icon.Fetch, "Install a module"),
-            Hint("Choose an .enlplugin package. Enable it separately in each course that needs it.") };
-        var settings = new List<Blob>();
-        try
-        {
-            settings.Add(NewCourseDefaults(launcher.Modules));
-            Fill(installed, setup, launcher.Modules);
-        }
+        rows.Add(Hint(shown is null
+            ? "“New courses” sets what blank and starter courses start with. Block turns a module off for every course on this device."
+            : $"“This course” changes {shown.Name}. “New courses” sets what blank and starter courses start with. "
+                + "Block turns a module off for every course on this device."));
+        rows.Add(new TextField(moduleQuery, text => { moduleQuery = text; Rebuild(); }, "Search")
+            { Label = "Search modules", AccessibilityName = "Search modules" });
+        try { Fill(rows, launcher.Modules); }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
         {
             rows.Add(new Banner(error.Message, Tone.Warning));
         }
 
-        settings.Add(Panel(setup));
-        rows.Add(Pair(Panel(installed), new Column([.. settings]) { Gap = 20 }));
         return Page("Modules", () => ShowModules(false), rows);
     }
 
-    private Blob NewCourseDefaults(ModuleDesk modules)
+    private IEnumerable<Blob> Question((string Text, Action Confirm) pending) =>
+    [
+        new Banner(pending.Text, Tone.Warning),
+        Buttons("asked",
+            new ActionButton("Confirm", () => { asked = null; Do(pending.Confirm); }, ButtonVariant.Primary),
+            new ActionButton("Cancel", () => { asked = null; Rebuild(); }, ButtonVariant.Outline)),
+    ];
+
+    // The built-in modules by what they are for. Publishers are told by the targets they name.
+    private static readonly (string Group, string[] Ids)[] Groups =
+    [
+        ("Content", [DesktopModules.Media, DesktopModules.Timing, DesktopModules.Hotspots, DesktopModules.InteractiveVideo,
+            DesktopModules.Tabs, DesktopModules.Flashcards, DesktopModules.References, DesktopModules.Banks]),
+        ("Writing and reuse", [DesktopModules.Markdown, DesktopModules.Search, DesktopModules.Exchange,
+            DesktopModules.Templates, DesktopModules.CourseTemplates, DesktopModules.Appearance]),
+        ("Checking and history", [DesktopModules.Health, DesktopModules.Review, DesktopModules.Statistics,
+            DesktopModules.History]),
+        ("Publishing", []),
+    ];
+
+    private const int Cell = 96;
+
+    // One card for each group, with a row for each module: on in this course, on in new ones, blocked here.
+    private Blob Group(ModuleDesk modules, string name, ModuleRow[] found)
     {
+        var desk = shown;
         var rules = modules.Device.Rules;
+        static Blob Head(string label) => new Column(Hint(label)) { Width = Cell, FlexShrink = 0, AlignItems = AlignItems.Center };
         var items = new List<Blob>
         {
-            Section(Icon.Sliders, "New course defaults"),
-            Hint("Choose which built-in modules start enabled in blank and starter courses. Changes save immediately and leave existing courses alone.")
+            new Row(new Column(Heading(name, 16)) { FlexGrow = 1, MinWidth = 0 },
+                desk is null ? new Column() : Head("This course"), Head("New courses"), Head(""))
+            { AlignItems = AlignItems.Center, Gap = 6, FlexShrink = 0, Key = $"group-{name}" },
         };
-        foreach (var plugin in modules.Tools.Registry)
+        foreach (var module in found)
         {
-            var id = plugin.Manifest.Id;
-            var label = plugin.Manifest.Name + (rules.Denied.Contains(id) ? " (blocked on this device)" : "");
-            items.Add(new Checkbox(!rules.OffForNewCourses.Contains(id),
-                value => Do(() => modules.Device.SetNewCourseDefault(id, value)), label)
-                { Key = $"default-{id}", AccessibilityName = $"{label} for new courses" });
+            var id = module.Id;
+            var enabled = module.Pin is { Enabled: true } && module.Versions.Contains(module.Pin.Version);
+            static Blob Box(Blob box) => new Column(box) { Width = Cell, FlexShrink = 0, AlignItems = AlignItems.Center };
+            var label = new List<Blob> { new Text(module.Name) { FontSize = 14, Color = Ink } };
+            if (module.Denied) label.Add(Hint("Blocked on this device"));
+            var block = module.Denied ? "Allow" : "Block";
+            items.Add(new Row(
+                new Column([.. label]) { FlexGrow = 1, FlexBasis = 0, MinWidth = 0 },
+                desk is null ? new Column() : Box(new Checkbox(enabled && !module.Denied, _ => Do(() =>
+                        Propose(enabled ? "Turn off" : "Turn on", enabled ? modules.Disable(desk, id)
+                            : modules.Use(desk, id, module.Versions.Single()))), "")
+                    {
+                        AccessibilityName = $"{(enabled ? "Turn off" : "Turn on")} {module.Name} in this course",
+                        Disabled = desk.ReadOnly || module.Denied,
+                    }),
+                Box(new Checkbox(!rules.OffForNewCourses.Contains(id),
+                        value => Do(() => modules.Device.SetNewCourseDefault(id, value)), "")
+                    { AccessibilityName = $"{module.Name} for new courses" }),
+                Box(new ActionButton(block, () => Do(() => modules.SetBlocked(desk, id, !module.Denied)), ButtonVariant.Ghost)
+                    { AccessibilityName = $"{block} on this device, {module.Name}" }))
+            {
+                Key = id, FlexShrink = 0, Gap = 6, AlignItems = AlignItems.Center, Padding = new Edges(3, 0),
+            });
+            if (asked is { } pending && askedFor == id) items.AddRange(Question(pending));
         }
-        items.Add(Buttons("reset-defaults", new ActionButton("Restore defaults",
-            () => Do(modules.Device.ResetNewCourseDefaults), ButtonVariant.Outline)
-            { Disabled = rules.OffForNewCourses.Length == 0 }));
         return Panel(items);
     }
 
-    private void Fill(List<Blob> rows, List<Blob> setup, ModuleDesk modules)
+    private void Fill(List<Blob> rows, ModuleDesk modules)
     {
         var desk = shown;
+        var found = modules.Rows(desk, moduleQuery);
+        var builtIn = found.Where(m => modules.BuiltIn(m.Id)).ToArray();
+        string GroupOf(string id) => Groups.FirstOrDefault(g => g.Ids.Contains(id)).Group
+            ?? (modules.Tools.Registry.Any(p => p.Manifest.Id == id && p.Manifest.Targets is { Length: > 0 }) ? "Publishing" : "Other");
+        var cards = Groups.Select(g => g.Group).Append("Other")
+            .Select(name => (Name: name, Modules: builtIn.Where(m => GroupOf(m.Id) == name).ToArray()))
+            .Where(g => g.Modules.Length > 0)
+            .Select(g => (g.Name, Card: Group(modules, g.Name, g.Modules))).ToArray();
+        // Two columns of much the same height.
+        Blob Side(params string[] names) =>
+            new Column([.. cards.Where(c => names.Contains(c.Name)).Select(c => c.Card)]) { Gap = 20 };
+        if (cards.Length > 0)
+            rows.Add(Pair(Side("Content", "Publishing"), Side("Writing and reuse", "Checking and history", "Other")));
+        if (builtIn.Length > 0 && modules.Device.Rules.OffForNewCourses.Length > 0)
+            rows.Add(Buttons("reset-defaults", new ActionButton("Restore new course defaults",
+                () => Do(modules.Device.ResetNewCourseDefaults), ButtonVariant.Outline)));
+
+        var installed = new List<Blob> { Section(Icon.Blocks, "Installed packages") };
         if (desk is not null && modules.UsesPackages(desk))
         {
             var trusted = modules.IsTrusted(desk);
-            rows.Add(new Text(trusted
+            installed.Add(new Text(trusted
                 ? "This course is trusted here: its installed packages may run."
                 : "This course is not trusted here, so its installed packages cannot run.") { FontSize = 13 });
-            rows.Add(Buttons("trust", new ActionButton(trusted ? "Restrict this course" : "Trust this course",
+            installed.Add(Buttons("trust", new ActionButton(trusted ? "Restrict this course" : "Trust this course",
                 () => Do(() => modules.Trust(desk, !trusted)), ButtonVariant.Outline)));
         }
+        var packages = found.Where(m => !modules.BuiltIn(m.Id)).ToArray();
+        if (packages.Length == 0)
+            installed.Add(Hint(moduleQuery.Trim().Length == 0
+                ? "No packages installed yet. Installed packages and their status will appear here."
+                : "No matching packages."));
+        foreach (var module in packages) Describe(installed, modules, module);
 
-        setup.Add(Buttons("install",
-            new ActionButton("Install a package", () => Run(launcher.InstallModuleAsync), ButtonVariant.Primary)));
-        setup.Add(Heading("Trusted publishers"));
-        setup.Add(Hint("To trust a publisher, enter the name from the package and choose their public key (.pem)."));
-        setup.Add(new TextField(publisherName, text => publisherName = text, "Publisher name")
-            { Label = "Publisher name", AccessibilityName = "Publisher to accept", MaxLength = 80 });
-        setup.Add(Buttons("key", new ActionButton("Add public key…",
-            () => Run(() => launcher.AddPublisherAsync(publisherName)), ButtonVariant.Outline)));
+        var setup = new List<Blob>
+        {
+            Section(Icon.Fetch, "Install a module"),
+            Hint("Choose an .enlplugin package. Enable it separately in each course that needs it."),
+            Buttons("install",
+                new ActionButton("Install a package", () => Run(launcher.InstallModuleAsync), ButtonVariant.Primary)),
+            Heading("Trusted publishers"),
+            Hint("To trust a publisher, enter the name from the package and choose their public key (.pem)."),
+            new TextField(publisherName, text => publisherName = text, "Publisher name")
+                { Label = "Publisher name", AccessibilityName = "Publisher to accept", MaxLength = 80 },
+            Buttons("key", new ActionButton("Add public key…",
+                () => Run(() => launcher.AddPublisherAsync(publisherName)), ButtonVariant.Outline)),
+        };
         if (!modules.ReleaseBuild)
         {
             var developing = modules.Device.Rules.DeveloperMode;
@@ -153,35 +213,12 @@ internal sealed partial class Workspace
                 developing ? "Developer mode is on: stop taking unsigned packages" : "Take unsigned packages (developer mode)",
                 () => Do(() => modules.Device.SetDeveloperMode(!developing)), ButtonVariant.Outline)));
         }
-
-        rows.Add(new TextField(moduleQuery, text => { moduleQuery = text; Rebuild(); }, "Search")
-            { Label = "Search modules", AccessibilityName = "Search modules" });
-        var found = modules.Rows(desk, moduleQuery);
-        if (found.Length == 0) rows.Add(Hint(moduleQuery.Trim().Length == 0 ? "No modules installed yet. Installed packages and their status will appear here." : "No matching modules."));
-        foreach (var module in found) Describe(rows, modules, module);
+        rows.Add(Pair(Panel(installed), Panel(setup)));
     }
 
     private void Describe(List<Blob> rows, ModuleDesk modules, ModuleRow module)
     {
         var desk = shown;
-        if (modules.BuiltIn(module.Id))
-        {
-            var enabled = module.Pin is { Enabled: true } && module.Versions.Contains(module.Pin.Version);
-            var actions = new List<Blob>();
-            if (desk is { ReadOnly: false } && !module.Denied)
-                actions.Add(new ActionButton(enabled ? "Turn off" : "Turn on", () => Do(() =>
-                    Propose(enabled ? "Turn off" : "Turn on", enabled ? modules.Disable(desk, module.Id)
-                        : modules.Use(desk, module.Id, module.Versions.Single()))), ButtonVariant.Outline)
-                    { AccessibilityName = $"{(enabled ? "Turn off" : "Turn on")} {module.Name} in this course" });
-            var label = module.Denied ? "Allow on this device" : "Block on this device";
-            actions.Add(new ActionButton(label, () => Do(() => modules.SetBlocked(desk, module.Id, !module.Denied)),
-                ButtonVariant.Ghost) { AccessibilityName = $"{label}, {module.Name}" });
-            rows.Add(new Column(Heading(module.Name, 16), Hint(desk is null && !module.Denied ? "Built in · Available" : $"Built in · {module.State}"), Buttons(module.Id, [.. actions]))
-            {
-                Key = module.Id, FlexShrink = 0, Gap = 7, Padding = 12, BackgroundColor = Paper, BorderRadius = 8
-            });
-            return;
-        }
         rows.Add(new Text(module.Name) { FontSize = 17 });
         rows.Add(new Text($"{module.Id} · {module.Publisher} · {module.State}") { FontSize = 13 });
         var facts = new List<string>
