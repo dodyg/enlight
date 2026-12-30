@@ -1,5 +1,7 @@
 {
   "tests": [
+    "Enlight.Tests.E02.TimingTests.Captions_and_sound_are_read_checked_and_changed",
+    "Enlight.Tests.E02.TimingTests.An_author_narrates_captions_and_trims",
     "Enlight.Tests.D06.ReferenceTests.Pictures_and_activities_named_in_text_are_held_checked_and_copied",
     "Enlight.Tests.D06.ReferenceTests.A_learner_sees_the_picture_and_goes_to_the_activity",
     "Enlight.Tests.I03.HotspotTests.An_author_places_a_mark_and_the_module_adds_the_command",

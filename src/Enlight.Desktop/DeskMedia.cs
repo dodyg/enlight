@@ -171,6 +171,17 @@ internal sealed partial class Desk
             { AssetIds = [.. rest, .. captions is { } added ? new[] { added } : []] }));
     }
 
+    /// <summary>Gives one audio or video component another file. Its captions stay.</summary>
+    public Edited SetMediaFile(Guid component, Guid asset)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        if (Find(component) is not { Activity.ModuleId: { } module } node
+            || FindAsset(asset) is not { } file || ModuleFor(file.MediaType) != module)
+            return Edited.Refused("That file does not fit this component.");
+        var captions = node.AssetIds.Where(a => FindAsset(a)?.MediaType == "text/vtt");
+        return Apply(component, new EditNode(node with { AssetIds = [asset, .. captions] }));
+    }
+
     /// <summary>The lessons that show the asset.</summary>
     public CourseNode[] LessonsShowing(Guid asset) => [.. Enlight.Assets.Library.Uses(course, asset)
         .Select(n => PageOf(n.Id)).Distinct().Select(page => Find(page!.Value)!)];

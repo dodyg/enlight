@@ -25,6 +25,8 @@ internal sealed class Launcher(string preferences, IPicker picker, ITimers timer
 
     public Task<string?> ChooseFolderAsync(string title) => picker.FolderAsync(title);
 
+    public Task<string?> ChooseSaveAsync(string title, string name) => picker.SaveFileAsync(title, name);
+
     public Task<string?> ChooseFileAsync(string title, string label, string extensions) =>
         picker.OpenFileAsync(title, label, extensions);
 

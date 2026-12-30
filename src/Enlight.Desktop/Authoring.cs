@@ -553,6 +553,13 @@ internal sealed partial class Workspace
                         column.Add(new ActionButton("Remove captions",
                             () => Act(d => d.SetCaptions(selected, null)), ButtonVariant.Outline));
                     if (Tools.Active(DesktopModules.Media)) MediaButtons(column, node);
+                    if (TimingActive)
+                    {
+                        if (node.Activity.ModuleId == LearnerContract.AudioModule)
+                            column.Add(new ActionButton(Deck.Recording ? "Stop recording" : "Record narration again",
+                                Narrate, ButtonVariant.Outline));
+                        TimingFields(column, desk, node);
+                    }
                     properties.Add(Line("Caption", fields.Caption, text => fields with { Caption = text }));
                     break;
                 case { } when fields.Values is not null:
@@ -834,6 +841,7 @@ internal sealed partial class Workspace
             case DesktopModules.Appearance: ShowCourseSettings(true); break;
             case DesktopModules.Hotspots: InsertHotspotImage(); break;
             case DesktopModules.References: AddPictureToText(); break;
+            case DesktopModules.Timing: Narrate(); break;
             case DesktopModules.Image: InsertFile("an image", "png;jpg;jpeg;webp"); break;
             case DesktopModules.Audio: InsertFile("audio", "mp3;wav"); break;
             case DesktopModules.Video: InsertFile("a video", "mp4"); break;

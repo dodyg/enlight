@@ -161,6 +161,14 @@ internal sealed class HelpGuide
                 ("Activity", "Choose Refer to an activity and pick one. Learners get a button that takes them to it."),
                 ("Check", "A missing picture or activity is listed under Course Health and stops publishing until it is fixed.")
             ], "If the buttons are missing, check References in text in Modules.", "image inline asset component directive link"),
+        new("timing", "Build lessons", "Narration and timed captions",
+            "Record narration, cut and level it, and write captions against its time.",
+            [
+                ("Record", "Press Ctrl+K and choose Record narration. Choose it again to stop. A selected audio component takes the new recording; otherwise one is added."),
+                ("Find a moment", "Select audio or video. Move in Position in the file with Left and Right, with Shift for tenths. Space plays and stops."),
+                ("Caption", "Choose Add a caption here, type the words and set Start here and End here. Choose Save captions."),
+                ("Edit sound", "For WAV sound, set Keep from and Keep to and choose Trim, or normalize the loudness. Captions move with a trim.")
+            ], "Recording uses the default microphone. MP3 length is not read, so its caption times are not checked.", "microphone voice record trim normalize webvtt vtt scrub"),
         new("templates", "Build lessons", "Reuse block templates",
             "Save an independent copy of a block or an article’s blocks on this device.",
             [

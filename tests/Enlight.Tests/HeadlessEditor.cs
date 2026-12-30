@@ -65,7 +65,7 @@ public abstract class HeadlessEditor : IDisposable
 
     private protected Desk Desk => launcher!.Desk!;
 
-    protected void Open(int width = 1280, Action<string>? prepare = null)
+    protected void Open(int width = 1280, Action<string>? prepare = null, int height = 800)
     {
         var folder = Path.Combine(root, "Induction.enlight");
         Project.Create(folder, Templates.Starter("Induction")).Dispose();
@@ -75,7 +75,7 @@ public abstract class HeadlessEditor : IDisposable
             new Reactive.Timers(clock, new Immediate()), clock);
         workspace = new Workspace(launcher, Stage);
         launcher.Open(folder);
-        host = new HeadlessWindowHost(workspace, width, 800);
+        host = new HeadlessWindowHost(workspace, width, height);
         Frame();
     }
 
