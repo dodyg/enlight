@@ -17,6 +17,8 @@ internal sealed partial class Workspace
     private Fields fields = new("");
     private string? fieldError;
     private bool palette;
+    private bool reviewOrder;
+    private readonly ElementHandle descriptionBox = new(), transcriptBox = new(), captionButton = new();
     private double outlineWidth = 252, inspectorWidth = 316, editorWidth = 1280;
 
     private readonly ElementHandle editor = new();
@@ -182,6 +184,16 @@ internal sealed partial class Workspace
     private void Palette(bool open)
     {
         if (palette == open || open && !Apply()) return;
+        if (open && shown is { } desk)
+        {
+            try { installedCommands = launcher.Modules.Commands(desk); }
+            catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
+            {
+                installedCommands = [];
+                launcher.Say("Cannot read installed commands. Check Modules.");
+            }
+        }
+        else installedCommands = [];
         palette = open;
         ShowPreview(open ? 0 : 1);
         Rebuild();
@@ -201,6 +213,7 @@ internal sealed partial class Workspace
 
     private bool Navigate(Goo.KeyEvent key)
     {
+        lastEditorKey = key.Key;
         if (key.IsComposing || shown is not { } desk || palette) return false;
         var typing = key.TargetEditsText;
         if (key.Modifiers.HasPrimary)
@@ -322,6 +335,8 @@ internal sealed partial class Workspace
             { AlignItems = AlignItems.Center, Gap = 8, FlexShrink = 0 });
         column.AddRange(Visible(desk, desk.Course.Header.Id, 0).Select(row => Row(desk, row.Node, row.Depth)));
         column.Add(Space());
+        column.Add(new Checkbox(reviewOrder, value => { reviewOrder = value; Rebuild(); }, "Show reading and focus order"));
+        if (reviewOrder) column.Add(Hint("R · Reading order   T · Tab candidates. Check actual order with Tab and a screen reader. Review each embedded activity separately."));
         column.Add(new ActionButton("Focus preview (F6)", EnterPreview, ButtonVariant.Ghost)
             { Leading = Draw(Icon.Eye), AccessibilityName = "Focus preview (F6)" });
         return new Column([.. column]) { Padding = 16, Gap = 10, FlexGrow = 1, OverflowY = Overflow.Scroll, BackgroundColor = Paper };
@@ -384,9 +399,9 @@ internal sealed partial class Workspace
             if (fieldError is not null)
                 column.Add(new ActionButton("Discard invalid edit", () => { Reload(); Rebuild(); FocusSelected(); },
                     ButtonVariant.Outline));
-            Blob Area(string label, string value, Func<string, Fields> with) =>
+            Blob Area(string label, string value, Func<string, Fields> with, ElementHandle? handle = null) =>
                 new TextArea(value, text => Type(with(text)), label)
-                    { Key = $"{label}-{node.Id}", Label = label, AccessibilityName = label };
+                    { Key = $"{label}-{node.Id}", Label = label, AccessibilityName = label, Handle = handle };
             Blob Line(string label, string value, Func<string, Fields> with) =>
                 new TextField(value, text => Type(with(text)), label)
                     { Key = $"{label}-{node.Id}", Label = label, AccessibilityName = label, OnSubmit = _ => Submit() };
@@ -415,16 +430,16 @@ internal sealed partial class Workspace
                     column.Add(new Checkbox(fields.Decorative,
                         value => { Type(fields with { Decorative = value }); Rebuild(); }, "Decorative, no description"));
                     if (!fields.Decorative)
-                        column.Add(Area("Description (alternative text)", fields.Alt, text => fields with { Alt = text }));
+                        column.Add(Area("Description (alternative text)", fields.Alt, text => fields with { Alt = text }, descriptionBox));
                     column.Add(Line("Caption", fields.Caption, text => fields with { Caption = text }));
                     if (Tools.Active(DesktopModules.Media)) MediaButtons(column, node);
                     break;
                 case LearnerContract.AudioModule or LearnerContract.VideoModule:
                     column.Add(Line("Caption", fields.Caption, text => fields with { Caption = text }));
-                    column.Add(Area("Transcript", fields.Transcript, text => fields with { Transcript = text }));
+                    column.Add(Area("Transcript", fields.Transcript, text => fields with { Transcript = text }, transcriptBox));
                     var captioned = node.AssetIds.Any(id => desk.FindAsset(id)?.MediaType == "text/vtt");
                     column.Add(new Text(captioned ? "Captions attached." : "No captions.") { FontSize = 13 });
-                    column.Add(new ActionButton("Choose a caption file", ChooseCaptions, ButtonVariant.Outline));
+                    column.Add(new ActionButton("Choose a caption file", ChooseCaptions, ButtonVariant.Outline) { Handle = captionButton });
                     if (captioned)
                         column.Add(new ActionButton("Remove captions",
                             () => Act(d => d.SetCaptions(selected, null)), ButtonVariant.Outline));
@@ -634,6 +649,8 @@ internal sealed partial class Workspace
         }
     }
 
+    private PackageCommand[] installedCommands = [];
+
     private Blob Commands(Desk desk)
     {
         var commands = new Dictionary<string, (string Label, string Shortcut, Action Run)>
@@ -642,6 +659,16 @@ internal sealed partial class Workspace
             ["preview"] = ("Focus preview", "F6", EnterPreview),
             ["course"] = ("Course settings and checks", "", () => ShowCourseSettings(true)),
         };
+        foreach (var command in installedCommands)
+        {
+            commands[$"package/{command.ModuleId}/{command.Id}"] = (command.Label, "", () => Run(async () =>
+            {
+                launcher.Say($"Running {command.Label}…");
+                Rebuild();
+                var message = await launcher.Modules.InvokeAsync(desk, command);
+                if (shown == desk) launcher.Say(message);
+            }));
+        }
         if (CanPublish) commands["publish"] = ("Publish a SCORM package…", "", () => ShowPublish(true));
         foreach (var command in Tools.Commands)
         {

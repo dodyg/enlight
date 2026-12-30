@@ -15,6 +15,8 @@ internal sealed partial class Workspace : Cell
     private readonly ElementHandle titleBox = new();
     private readonly ElementHandle questionBox = new();
     private int focusReturns;
+    private int? lastFocusResult;
+    private Goo.Key? lastEditorKey;
     private bool busy;
 
     private Workspace(Launcher launcher)
@@ -62,6 +64,7 @@ internal sealed partial class Workspace : Cell
         if (launcher.Desk != shown)
         {
             shown = launcher.Desk;
+            reviewOrder = false;
             Forget();
             (managing, browsing, settling, publishing, asked) = (false, false, false, false, null);
             ShowPreview(shown is null ? 0 : 1);
@@ -116,7 +119,8 @@ internal sealed partial class Workspace : Cell
 
     private void EnterPreview()
     {
-        if (FocusPreview() >= 0) previewTransfers++;
+        lastFocusResult = FocusPreview();
+        if (lastFocusResult >= 0) previewTransfers++;
     }
 
     private readonly Theme StudioTheme = new Theme { Color = Ink, FontFamily = "Segoe UI", FontSize = 14 }
@@ -241,7 +245,7 @@ internal sealed partial class Workspace : Cell
             root.Follow();
             // The preview cannot call the editor, so the editor asks it what was clicked.
             if (checks is null or { Stage: "part picked from preview" } && root.shown is not null && !(root.palette || root.browsing || root.managing || root.settling || root.publishing)
-                && TakePick(PreviewScript.Pick, picked, picked.Length) != 0
+                && TakePick(root.reviewOrder ? PreviewScript.Review : PreviewScript.Normal, picked, picked.Length) != 0
                 && Guid.TryParse(new string(picked).TrimEnd('\0'), out var part))
                 root.Pick(part);
             var state = started < 0 ? started : PreviewStatus();
@@ -259,7 +263,13 @@ internal sealed partial class Workspace : Cell
                 state = checks.Advance(window, root);
                 if (state == 0 && Environment.TickCount64 < deadline) return;
             }
-            if (state != 1) Console.Error.WriteLine($"Failed during {checks.Stage}");
+            if (state != 1)
+            {
+                Console.Error.WriteLine($"Failed during {checks.Stage}. Last editor key {root.lastEditorKey}, " +
+                    $"outline focus {root.Handle(root.selected).IsFocused}, text input {window.Input.EditsText}, " +
+                    $"preview focus HRESULT {root.lastFocusResult?.ToString("X8") ?? "not requested"}, " +
+                    $"transfers {root.previewTransfers}, returns {root.focusReturns}.");
+            }
             outcome = state == 1 ? 0 : 1;
             root.previewState = outcome == 0 ? "Local preview ready" : $"Preview failed ({state:X8})";
             Console.WriteLine(root.previewState);

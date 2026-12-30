@@ -140,6 +140,32 @@ internal sealed partial class Workspace
                     { AccessibilityName = $"Go to: {finding.Message}" }));
         }
 
+        column.Add(Heading("Accessibility review"));
+        column.Add(Hint("Check heading order, meaningful descriptions, accurate captions and contrast. In the outline, show reading and focus order. At each preview width use Tab and Shift+Tab to check focus, names and keyboard access inside every activity."));
+        foreach (var issue in Desk.Accessibility(desk.Course))
+        {
+            column.Add(new Banner(issue.Message, Tone.Warning));
+            column.Add(Buttons($"review-{issue.Node}-{issue.Field}", new ActionButton("Review in editor",
+                () =>
+                {
+                    ShowCourseSettings(false);
+                    Select(issue.Node);
+                    if (desk.ReadOnly) return;
+                    var handle = issue.Field switch
+                    {
+                        ReviewField.Description => descriptionBox,
+                        ReviewField.Transcript => transcriptBox,
+                        ReviewField.Captions => captionButton,
+                        _ => titleBox,
+                    };
+                    Goo.Application.Post(() =>
+                    {
+                        if (shown == desk && selected == issue.Node && handle.IsMounted) handle.Focus();
+                    });
+                }, ButtonVariant.Outline) { AccessibilityName = $"Review in editor · {issue.Message}" }));
+        }
+        foreach (var weak in CourseRules.Contrast(desk.Theme)) column.Add(new Banner(weak, Tone.Warning));
+
         column.Add(Heading("Completion and score"));
         Expected(column, desk);
         if (desk.Course.Assessment is { } assessment)

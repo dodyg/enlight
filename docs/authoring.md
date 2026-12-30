@@ -83,6 +83,14 @@ A lesson, article, block or activity can stay locked until another lesson is com
 
 The **Course** page lists such problems, with a button to go to each: invalid answer keys, fewer than two choices, triggers that do not fit, nothing required, and work that can never be unlocked.
 
+## Accessibility review
+
+Open **Course → Accessibility review** to check descriptions, captions, transcripts, headings and theme contrast. **Review in editor** selects the source and requests focus on the matching inspector field. An image description copied from its title is a prompt for review. Descriptions still need a human judgment of what the image communicates.
+
+In the outline, turn on **Show reading and focus order**. The preview adds teal R markers to headings and activities in document order and purple T markers to visible keyboard candidates. These editor annotations leave the course and delivery files unchanged. An embedded activity counts as one frame. Tab into it to review its controls individually.
+
+At 360, 768 and 1280 px, try Tab and Shift+Tab, operate controls using only the keyboard and listen to names and heading order with a screen reader. Check radio groups, media and framed controls directly because browser behavior can differ from the numbered candidates. Use F6 to return to the outline. Turn off the overlay to review unobstructed text and focus indicators.
+
 ## Theme
 
 Under **Course → Appearance**, choose a light or dark theme, typeface, spacing and logo. The swatches show the applied accent, background and text colours. Enter a hex value and choose **Apply colours**. Clear a field to use its preset value. A colour pair below 4.5 to 1 contrast is flagged. The theme belongs to the project, not to the course: it makes no revision, undo leaves it, and the preview restyles without loading the player again, so the attempt goes on.

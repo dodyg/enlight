@@ -40,7 +40,11 @@ Once a course uses the module, is trusted and may run it, the command palette (C
 
 Only a property the author changes is written. Properties the module does not declare stay, and an activity that is only looked at keeps its payload byte for byte. Without the module the inspector keeps the title, completion rules and placement editable and leaves the content alone.
 
+Ctrl+K also lists installed commands for trusted courses. Each item shows the module name and command title. Selection checks the current lock and grants again before invoking the worker. The editor reports elapsed time and the command’s notices or failure. A changed version requires fresh approval.
+
 ## Test
+
+For a learner activity the host reads the verified player file and projects the sample through the same allowlist as delivery. Missing fields, malformed projections, error findings and worker failures fail the check. Warnings alone are allowed. Exercise the JavaScript itself in the browser fixtures. Changing a used activity schema is blocked even when a migration is declared, until an atomic migration implementation exists.
 
 Publish the worker once, then run the module the way publishing does:
 

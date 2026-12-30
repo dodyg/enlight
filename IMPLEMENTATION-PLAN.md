@@ -165,6 +165,18 @@ Each owner supplies fixtures or observations for its scenarios. These rows defin
 
 ## Handoff
 
+- **Focused checks on 297ccb8 plus working changes** · Ran `./tools/Invoke-Checks.ps1 -Task <ID>` separately for C06 (6), H04 (9), U01 (4), U02 (5), U03 (8), U04 (3), U05 (1), B05 (8 cases across 6 registered tests) and B06 (1). All 45 cases passed. Manual checks, dependency gates and release qualification remain open. No full suite run.
+
+- **C06 follow-up, open** · Initial native deployment and rerun stalled entering preview. The instrumented run showed F6 arrived and WebView2 rejected directional focus with 0x80070057. Added a programmatic fallback for this error. Two consecutive local deployment runs then passed both modes and transfer. The [new kit and evidence](evidence/C06/result.md) still need a disconnected sender and receiver.
+
+- **B06 automated rehearsal, open** · B06 passed 1/1 in Edge. Both simulators resumed the same induction course and recorded 60 failed then 80 passed. Rebuilding 2004 alone preserved its ZIP digest. See [hashes and scope](evidence/B06/result.md). B05 and U05 are still open.
+
+- **U05 automated rehearsal, open** · U05 passed 1/1. From blank with both publishers disabled, the [warehouse fixture](tests/fixtures/warehouse) authored media, a template and five questions, reopened and edited, restored answers and checked the failed 60% and passed 80% events. The fixture uses a synthetic crossing diagram and captioned clip. Hands-on focus and U04 remain open.
+
+- **U04 in progress** · Added an editor-only reading and tab candidate overlay, manual review guidance and media checks with source links. U04 passed 3/3 including three widths, image repair and a sandboxed button with a missing then restored name. Actual screen-reader traversal and the U03/H04 prerequisites are outstanding.
+
+- **H04 follow-up, open** · H04 passed 9/9. Installed commands now run on demand from the palette with a fresh lock and permission check, attributed result and elapsed time. An incompatible schema cannot replace a used activity on the strength of a migration declaration. The SDK checklist test verified the player file and one projected field, reported the expected duplicate item warning and ran the command. Browser interaction, native checks and C06 remain separate.
+
 **Current state.** [F04](evidence/F04/result.md) passed on 2026-12-29. [F06](evidence/F06/result.md) passed on 2026-12-30. C06 remains open for the [offline handoff](evidence/C06/offline.md). Physical x64 qualification, LMS access and signing remain pending.
 
 - **H04 rechecked, open** · Updated the SDK host and desktop to use the same resolved plan as worker proxies. The H02 recheck passed 6/6 and H04 passed 6/6, including bundled and packaged checklist parity. The local SDK checklist test exited 0 with the expected repeated-item warning and a successful count command. C06 still gates completion. Native deployment and integrated qualification were outside this focused run.

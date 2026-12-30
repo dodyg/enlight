@@ -41,7 +41,8 @@ internal sealed class SimulatedLms(IPlaywright playwright, IBrowser browser, IPa
                     ? File.ReadAllBytes(Path.Combine(Player, path)) : null);
             var type = Path.GetExtension(path) switch
             {
-                ".html" => "text/html", ".js" => "text/javascript", ".css" => "text/css", _ => "application/json",
+                ".html" => "text/html", ".js" => "text/javascript", ".css" => "text/css",
+                ".png" => "image/png", ".mp4" => "video/mp4", ".vtt" => "text/vtt", _ => "application/json",
             };
             await route.FulfillAsync(body is null ? new() { Status = 404 }
                 : new() { ContentType = type, BodyBytes = body });

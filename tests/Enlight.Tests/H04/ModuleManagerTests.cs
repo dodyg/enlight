@@ -56,6 +56,11 @@ public sealed class ModuleManagerTests : IDisposable
         if (id == Sample)
         {
             manifest["contributes"]![0]!["activity"]!["schemaVersion"] = schema;
+            if (schema == 2)
+            {
+                manifest["dataSchemaVersion"] = 2;
+                manifest["migrations"] = new JsonArray(new JsonObject { ["from"] = 1, ["to"] = 2 });
+            }
             File.Copy(Path.Combine(sample, "editor", "main.js"), Path.Combine(source, "editor", "main.js"), true);
             Directory.CreateDirectory(Path.Combine(source, "player"));
             File.Copy(Path.Combine(sample, "player", "main.js"), Path.Combine(source, "player", "main.js"), true);
@@ -284,6 +289,7 @@ public sealed class ModuleManagerTests : IDisposable
         Apply(modules, desk, modules.Disable(desk, Extra));
         await Assert.That(modules.Use(desk, Sample, "2.0.0").Blocked).Contains("cannot read");
 
+        await Assert.That(Lock(desk)).IsEqualTo("checklist:1.1.0:on extra:1.0.0:off");
         Apply(modules, desk, modules.Use(desk, Sample, "1.0.0"));
         await Assert.That(Lock(desk)).IsEqualTo("checklist:1.0.0:on extra:1.0.0:off");
 
@@ -304,6 +310,32 @@ public sealed class ModuleManagerTests : IDisposable
         await Assert.That(other.Desk!.ReadOnly).IsTrue();
         await Assert.That(modules.Apply(other.Desk, modules.Disable(other.Desk, Sample))).IsFalse();
         other.Dispose();
+    }
+
+    [Test]
+    public async Task Installed_commands_follow_trust_grants_and_the_exact_version()
+    {
+        using var launcher = Device();
+        var desk = await NewCourse(launcher);
+        var modules = launcher.Modules;
+        await Install(launcher, Package(Sample, "1.0.0"));
+        Apply(modules, desk, modules.Use(desk, Sample, "1.0.0"));
+        modules.Trust(desk, false);
+        await Assert.That(modules.Commands(desk)).IsEmpty();
+        modules.Trust(desk, true);
+        var command = modules.Commands(desk).Single();
+        var worker = Environment.GetEnvironmentVariable("ENLIGHT_WORKER");
+        await Assert.That(await modules.InvokeAsync(desk, command, worker)).Contains("Approve");
+        modules.Device.Approve(desk.Course.Header.Id, command.Digest, PackagedModules.ReadCourse);
+        await Assert.That(await modules.InvokeAsync(desk, command, worker)).Contains("The course has 1 components.");
+        modules.SafeMode = true;
+        await Assert.That(modules.Commands(desk)).IsEmpty();
+        await Assert.That(await modules.InvokeAsync(desk, command, worker)).Contains("no longer available");
+        modules.SafeMode = false;
+        await Install(launcher, Package(Sample, "1.1.0"));
+        Apply(modules, desk, modules.Use(desk, Sample, "1.1.0"));
+        await Assert.That(await modules.InvokeAsync(desk, command, worker)).Contains("no longer available");
+        await Assert.That(await modules.InvokeAsync(desk, modules.Commands(desk).Single(), worker)).Contains("Approve");
     }
 
     [Test]

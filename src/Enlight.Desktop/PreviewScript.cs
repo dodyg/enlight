@@ -21,6 +21,61 @@ internal static class PreviewScript
         const id=window.enlightPick.id;window.enlightPick.id=null;return id})()
         """;
 
+    // This code is injected by the native editor only. Keep controls and the tab sequence untouched.
+    public const string Review = """
+        (() => {
+          if (window.enlightReview) return;
+          const layer = document.createElement('div');
+          layer.setAttribute('aria-hidden','true');
+          layer.id = 'enlight-order';
+          layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2147483647';
+          document.body.append(layer);
+          let frame = 0;
+          const draw = () => {
+            frame = 0;
+            const badges = [];
+            function mark(selector, prefix, color) {
+              let order = 0;
+              for (const el of document.querySelectorAll(selector)) {
+                if (el.closest('[inert],[hidden]') || !el.checkVisibility({visibilityProperty:true})) continue;
+                if (prefix === 'T' && (el.tabIndex < 0 || el.matches(':disabled'))) continue;
+                const r = el.getBoundingClientRect();
+                if (!r.width || !r.height) continue;
+                ++order;
+                if (r.bottom < 0 || r.top > innerHeight) continue;
+                const badge = document.createElement('span');
+                badge.textContent = prefix + order;
+                const left = prefix === 'R' ? r.left : r.right - 32;
+                badge.style.cssText = 'position:absolute;font:700 12px/18px system-ui;padding:0 4px;border:1px solid white;border-radius:4px;color:white;background:' + color;
+                badge.style.left = Math.max(0, Math.min(innerWidth - 38, left)) + 'px';
+                badge.style.top = Math.max(0,r.top - 9) + 'px';
+                badges.push(badge);
+              }
+            }
+            mark('main h2,main h3,[data-node]', 'R', '#005763');
+            mark('button,input,select,textarea,a[href],summary,iframe,[controls],[tabindex]', 'T', '#6832a2');
+            layer.replaceChildren(...badges);
+          };
+          const schedule = () => { if (!frame) frame = requestAnimationFrame(draw); };
+          const observer = new MutationObserver(changes => {
+            if (changes.some(c => !layer.contains(c.target))) schedule();
+          });
+          observer.observe(document.body,{subtree:true,childList:true,attributes:true});
+          const resize = new ResizeObserver(schedule);
+          resize.observe(document.body);
+          addEventListener('scroll',schedule,true);
+          addEventListener('resize',schedule);
+          window.enlightReview = () => {
+            observer.disconnect(); resize.disconnect(); cancelAnimationFrame(frame);
+            removeEventListener('scroll',schedule,true); removeEventListener('resize',schedule);
+            layer.remove(); delete window.enlightReview;
+          };
+          draw();
+        })();
+        """ + Pick;
+
+    public const string Normal = "window.enlightReview?.();" + Pick;
+
     /// <summary>Sets the look of the preview. It reaches the player without loading it again.</summary>
     public static string Theme(CourseContent course, CourseTheme theme)
     {

@@ -29,6 +29,14 @@ The first extended deployment check passed both modes. After the final editor ch
 
 All 38 kit entries matched their source files. The development ZIP has SHA-256 `AEFBEA8B4B3BBEDDF819A6328B03E316023E69B8D95000EF0162E9C55529D396`. It excludes browser profiles and courses.
 
+## Follow-up on the working tree based on 297ccb8
+
+Windows ARM64, .NET 11, x64 Native AOT under emulation. The first deployment and same-binary recheck stalled in the timeout-worker fixture at “preview focus”. With the probe waiting for outline focus and printing the last key and HRESULT, F6 reached the editor with the row focused and WebView2 returned 0x80070057 from directional entry. The bridge now retries that specific rejection with programmatic focus. It propagates any remaining failure. The probe still requires a transfer and successful Tab return. Earlier intermittent failures at other keyboard stages have not been ruled out.
+
+Recompiled the bridge with the x64 command from `tools/Publish-Native.ps1` and ran `./tools/Test-Deployment.ps1 -Rid win-x64 -OfflineKit artifacts/Enlight-warehouse-win-x64.zip`, then repeated without the kit argument. Both runs passed the timeout and missing-worker modes and the one-host writable and read-only transfer. Only the three already recorded Goo ILC warnings appeared in the native build.
+
+All 39 development kit entries matched the published files, license and offline instructions. SHA-256 `60A2175097262F81F0B63A8EF50F126FCA36C8E0FE0BB89BB449CDC5B1D36C27`. This local artifact is outside Git and is distinct from the earlier kit above. Build a new kit from the same revision on another checkout if needed and record its own digest.
+
 ## Remaining qualification
 
 Use the [offline procedure](offline.md) on two disconnected Windows installations. Only one host was available here. The native picker flow, a physical keyboard and preview and publishing of the transferred fixture on a separate receiver remain unobserved. The deployment probes publish their own fixtures before the transfer. Archive, restore and Save As still run on the window thread. R01 covers large project performance.

@@ -402,7 +402,13 @@ API HRESULT ProbeTab() {
             }).Get());
 }
 API HRESULT FocusPreview() {
-    return controller ? controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_NEXT) : E_UNEXPECTED;
+    if (!controller) return E_UNEXPECTED;
+    auto hr = controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_NEXT);
+    // F6 is an explicit transfer. If WebView2 rejects directional entry, ask for
+    // programmatic focus instead. Propagate failures so the probe still checks the handoff.
+    return hr == E_INVALIDARG
+        ? controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC)
+        : hr;
 }
 API void ClosePreview() {
     parent = nullptr;

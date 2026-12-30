@@ -1,5 +1,11 @@
 {
   "tests": [
+    "Enlight.Tests.H04.ModuleManagerTests.Installed_commands_follow_trust_grants_and_the_exact_version",
+    "Enlight.Tests.B06.InductionPublishTests.Both_editions_resume_the_same_course_and_record_both_scores",
+    "Enlight.Tests.U05.InductionTests.Author_reopen_resume_and_retry_without_publishers",
+    "Enlight.Tests.U04.ReviewTests.An_unnamed_plugin_control_is_detected_until_it_has_an_accessible_name",
+    "Enlight.Tests.U04.ReviewTests.Review_marks_do_not_take_focus_or_change_selection",
+    "Enlight.Tests.U04.ReviewTests.Media_review_names_the_source_until_repaired",
     "Enlight.Tests.F02.RenameTests.Stale_command_preserves_course",
     "Enlight.Tests.F03.RevisionTests.Revision_guard_matches_model",
     "Enlight.Tests.F04.LatestWorkTests.Only_the_input_after_the_pause_is_worked",

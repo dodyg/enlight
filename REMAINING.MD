@@ -1,8 +1,10 @@
 # Enlight remaining work
 
-Handoff as of `0fcec90`. **13 first-release tasks** and **10 later tasks** are unchecked. F01–F06, C01–C05, H01–H03, L01–L03 and B01–B04 are complete. The [implementation plan](IMPLEMENTATION-PLAN.md) owns dependencies and completion status. [Requirements](docs/requirements.md) define acceptance. This file explains where to resume. Older handoff entries describe earlier builds and can be stale.
+Working handoff based on `297ccb8`. **13 first-release tasks** and **10 later tasks** are unchecked. F01–F06, C01–C05, H01–H03, L01–L03 and B01–B04 are complete. The [implementation plan](IMPLEMENTATION-PLAN.md) owns dependencies and completion status. [Requirements](docs/requirements.md) define acceptance. This file explains where to resume. Older handoff entries describe earlier builds and can be stale.
 
 ## Start here
+
+The latest local pass covered 45 cases across C06, H04, U01–U05 and B05–B06. See the [handoff](IMPLEMENTATION-PLAN.md#handoff), [native results](evidence/C06/result.md) and [two-edition rehearsal](evidence/B06/result.md). Prioritize the physical transfer and manual checks below. The new automation is available for targeted reruns.
 
 1. Check `git status -sb` and recent commits. Reconcile these notes with the plan and current tests before editing. Preserve unrelated work.
 2. **Nothing else can be closed on one machine in dependency order.** C06 needs two offline machines and unlocks H04 and U01, and through them U02–U05, B05 and B06.
@@ -19,7 +21,7 @@ Use PowerShell 7 on Windows with the SDK from [global.json](global.json), Node/n
 
 Substitute **one** relevant ID. [Invoke-Checks](tools/Invoke-Checks.ps1) selects tests from [the register](tests/required-checks.json), builds the player or worker for configured tasks and runs the shared Node contract fixtures for L01. Read `artifacts/reports/<ID>/latest.txt` after a pass. Run serially because builds share output directories. Only rerun affected consumers. Reserve `-Full` for R04.
 
-At this revision C06, H01–H04, L01–L03, U01–U03 and B01–B05 have registered checks. U04, U05, B06 and R01–R04 have none. For new automation add `tests/Enlight.Tests/<ID>/` cases under `Enlight.Tests.<ID>`, register fully qualified names and extend the runner's player/worker setup when needed. Record hands-on checks separately. An empty filter fails.
+At this revision C06, H01–H04, L01–L03, U01–U05 and B01–B06 have registered checks. R01–R04 have none. For new automation add `tests/Enlight.Tests/<ID>/` cases under `Enlight.Tests.<ID>`, register fully qualified names and extend the runner's player/worker setup when needed. Record hands-on checks separately. An empty filter fails.
 
 ### Architecture to preserve
 
@@ -34,7 +36,7 @@ L01–L03 are complete. [Evidence](evidence/L03/result.md) records what passed a
 Left for the tasks named:
 
 - **H04.** The palette inserts installed activities and the inspector edits their declared fields ([module SDK](docs/module-sdk.md#in-the-editor)). Both were driven through UI Automation, not by hand. Fields are labelled with the property names, because a manifest gives no other label.
-- **H04.** The module test host does not check the learner side, and a module has one player file with no learner assets.
+- **H04.** The SDK host now checks player file integrity and learner projection. Browser execution remains separate. A module has one player file with no separate learner assets.
 - **H04.** The compiled preview has shown the sample activity ([evidence](evidence/L03/result.md)). Ticking a box there has not been tried. Undo, Redo, Open commands and the palette rows offered UI Automation no Invoke pattern; check them with a screen reader in U04.
 - **R02.** Load a package with a module activity on a real LMS first: its frame has no origin, so cookie-protected package files may be refused.
 
@@ -42,7 +44,7 @@ Left for the tasks named:
 
 ### C06 · Durable desktop transfer — C05, F06
 
-**Waiting for a second disconnected installation.** Read [existing evidence](evidence/C06/result.md) and execute the [sender, receiver and window steps](evidence/C06/offline.md). Two app copies under emulation on one ARM64 host passed previously. Physical transfer and native pickers remain unverified. The keyboard probe has intermittently stalled at lesson/article opening or focus changes. Record the first failing stage and rerun outcome. Inspect [CombinedProbe](src/Enlight.Desktop/CombinedProbe.cs) and actual focus before changing timing.
+**Waiting for a second disconnected installation.** The working build generated `artifacts/Enlight-warehouse-win-x64.zip` locally. The updated native bridge passed two one-host deployments after a focus fix. Check its digest in [C06 results](evidence/C06/result.md) before using it. Read [existing evidence](evidence/C06/result.md) and execute the [sender, receiver and window steps](evidence/C06/offline.md). Two app copies under emulation on one ARM64 host passed previously. Physical transfer and native pickers remain unverified. The updated probe logs the last editor key, focus state and WebView2 HRESULT. The keyboard probe has intermittently stalled at lesson/article opening or focus changes. Record the first failing stage and rerun outcome. Inspect [CombinedProbe](src/Enlight.Desktop/CombinedProbe.cs) and actual focus before changing timing.
 
 Run C06 for storage or session changes. In a Visual Studio C++ shell targeting x64, prepare a fresh kit before disconnecting. Use a unique output path.
 
@@ -54,10 +56,10 @@ Use the same kit on both machines. Record OS, CPU, WebView2, kit hash, command r
 
 ### H04 · Module lifecycle and SDK — H03, C06
 
-**Manager and SDK built.** H04 passed 6/6 at the baseline. Review [ModuleDesk](src/Enlight.Desktop/ModuleDesk.cs), [Modules view](src/Enlight.Desktop/ModulesView.cs), [change planning](src/Enlight.Plugin.Hosting/ModuleChanges.cs), [desktop registry](src/Enlight.Desktop/DesktopModules.cs) and [worker proxies](src/Enlight.Plugin.Hosting/PackagedModules.cs).
+**Manager and SDK built.** H04 passed 9/9 including rejection of a schema change with only a migration declaration. Review [ModuleDesk](src/Enlight.Desktop/ModuleDesk.cs), [Modules view](src/Enlight.Desktop/ModulesView.cs), [change planning](src/Enlight.Plugin.Hosting/ModuleChanges.cs), [desktop registry](src/Enlight.Desktop/DesktopModules.cs) and [worker proxies](src/Enlight.Plugin.Hosting/PackagedModules.cs).
 
 - Exercise offline install, permissions, dependencies, affected nodes and lost targets, cancellation, cascading disable, re-enable, upgrade, rollback and shared-version uninstall. Verify replacement choices and migration handling. Reject unsafe or unsupported upgrades while retaining the previous lock and data.
-- Save unrelated edits with a missing activity, reopen, restore the exact version and compare payload bytes and links. Confirm restricted imports run zero code. Check desktop access to installed commands, activation reason, duration and failures alongside bundled tools. The SDK command path and desktop palette need separate verification. Confirm revocation during execution and safe mode preserve device and course decisions.
+- Save unrelated edits with a missing activity, reopen, restore the exact version and compare payload bytes and links. Confirm restricted imports run zero code. Check desktop access to installed commands, activation reason, duration and failures alongside bundled tools. The SDK and desktop command path passed automated tests. Check palette selection by hand. Confirm revocation during execution and safe mode preserve device and course decisions.
 - Run H04, then the following sample with its freshly published worker. Expect the repeated-item warning, a successful count command and exit 0. Reserve complete T03, T04, T12 and T19 for R04.
 
 ```powershell
@@ -82,11 +84,11 @@ See [authoring behavior](docs/authoring.md). All desktop file names below are re
 
 ### U04 · Accessibility review — U03, H04
 
-**New workflow.** Reuse existing issue lists, node selection and focus handling. Add author-only reading-order and focus overlays at 360, 768 and 1280 px. Link diagnostics to the offending node and field, preserve pending edits and return focus predictably. Include alternatives, captions, headings, contrast, meaningful text and keyboard interaction. Create an unlabeled sample plugin control, reproduce the issue, repair and verify it clears. Compare overlays with actual keyboard and screen-reader traversal. Check delivery contains no overlay or review data. Add focused checks for source navigation and record manual observations.
+**Partial.** The outline toggle injects reading and tab candidate badges through the native preview only. Course checks link media findings to the source node. Verify with real input and screen readers at 360, 768 and 1280 px. Verify that Review in editor selects the correct node, focuses the matching field and preserves pending edits. Include alternatives, captions, headings, contrast, meaningful text and keyboard interaction. The automated fixture detected an unnamed plugin button and verified the accessible name repair. Repeat with a screen reader. Compare overlays with actual keyboard and screen-reader traversal. Check delivery contains no overlay or review data. Record manual focus and source navigation observations.
 
 ### U05 · Warehouse induction rehearsal — U04
 
-**Create the shared reference course.** Build it from blank offline with all publishers disabled. Use a safety photo, captioned demonstration, required lesson and assessment, five questions, two submissions and an 80% threshold. Save, reopen and edit. Insert a template and check focus. Suspend midway through the quiz, resume, submit three correct answers then retry with four. Expect 60% failed then 80% passed and completion only when required work is done.
+**Automated rehearsal passed 1/1.** See [generator](tests/fixtures/warehouse/Warehouse.cs) and [U05](tests/Enlight.Tests/U05). The diagram stands in for a photo. Repeat by hand to verify focus and actual media playback. Build it from blank offline with all publishers disabled. Use a safety photo, captioned demonstration, required lesson and assessment, five questions, two submissions and an 80% threshold. Save, reopen and edit. Insert a template and check focus. Suspend midway through the quiz, resume, submit three correct answers then retry with four. Expect 60% failed then 80% passed and completion only when required work is done.
 
 Store a reproducible fixture or generator plus expected learner events and canonical content under `tests/fixtures/`. Use synthetic media with redistribution rights. Compare authored output and events, document any normalized volatile fields and preserve the same course identity for B06. Verify no publisher dependency entered the source.
 
@@ -102,7 +104,7 @@ B01–B04 are complete against local simulators. Real LMS results belong to R02,
 
 ### B06 · Both editions from one source — B05, U05
 
-**Add a focused integration scenario.** Use the saved U05 fixture. Enable both publishers, produce and inspect both ZIPs, compare source hashes and replay the same graded attempt in both simulators. Check 60 then 80, scaled 0.6 then 0.8 in 2004, expected status and resume. Disable one adapter, rebuild the other and confirm no fallback or source conversion. Compare hashes around each build separately from intentional pin changes. Save a short report with inputs, output hashes and observed outcomes. Defer the full matrix.
+**Local rehearsal passed 1/1.** See [results and hashes](evidence/B06/result.md). Repeat after B05 and U05 close. Use the saved U05 fixture. Enable both publishers, produce and inspect both ZIPs, compare source hashes and replay the same graded attempt in both simulators. Check 60 then 80, scaled 0.6 then 0.8 in 2004, expected status and resume. Disable one adapter, rebuild the other and confirm no fallback or source conversion. Compare hashes around each build separately from intentional pin changes. Save a short report with inputs, output hashes and observed outcomes. Defer the full matrix.
 
 ## Qualification and release
 

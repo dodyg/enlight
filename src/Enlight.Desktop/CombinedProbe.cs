@@ -194,7 +194,8 @@ internal sealed partial class Workspace
                     if (ProbeKey(Up) == 0) return -3;
                     return Next("first lesson");
                 case "first lesson":
-                    if (root.selection != 0) return 0;
+                    // Selection changes before the rebuilt outline has restored keyboard focus.
+                    if (root.selection != 0 || !root.topics[0].IsFocused) return 0;
                     if (ProbeKey(F6) == 0) return -4;
                     return Next("preview focus");
                 case "preview focus":
@@ -235,7 +236,7 @@ internal sealed partial class Workspace
                     if (ProbeKey(Up) == 0) return -9;
                     return Next("retained edit after worker failure");
                 case "retained edit after worker failure":
-                    if (root.selection != 0 || root.draft != Edited) return 0;
+                    if (root.selection != 0 || root.draft != Edited || !root.topics[0].IsFocused) return 0;
                     if (ProbeKey(Right) == 0) return -12;
                     return Next("open lesson");
                 case "open lesson":
@@ -243,7 +244,7 @@ internal sealed partial class Workspace
                     if (ProbeKey(Down) == 0) return -12;
                     return Next("article");
                 case "article":
-                    if (root.Selected?.Kind != NodeKind.Article) return 0;
+                    if (root.Selected?.Kind != NodeKind.Article || !root.Handle(root.selected).IsFocused) return 0;
                     if (ProbeKey(Right) == 0) return -12;
                     return Next("open article");
                 case "open article":

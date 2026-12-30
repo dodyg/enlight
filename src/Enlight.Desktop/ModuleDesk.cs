@@ -6,6 +6,8 @@ using Enlight.Plugin.Hosting;
 using Enlight.Storage;
 using Microsoft.Data.Sqlite;
 
+internal sealed record PackageCommand(string ModuleId, string Digest, string Id, string Label);
+
 /// <summary>One module as this device and the open course know it.</summary>
 /// <param name="Installed">The packages of it here, newest first. Empty for a bundled module.</param>
 /// <param name="Pin">What the course locks, or null.</param>
@@ -135,6 +137,43 @@ internal sealed class ModuleDesk(
         await using (host.ConfigureAwait(false))
         {
             return await PublishCheck.RunAsync(plan, host, course).ConfigureAwait(false);
+        }
+    }
+
+    // Discover from manifests only. Selection is checked again against the current course lock.
+    public PackageCommand[] Commands(Desk desk)
+    {
+        if (!UsesPackages(desk)) return [];
+        return Commands(Plan(desk));
+    }
+
+    private static PackageCommand[] Commands(CourseModulePlan plan) =>
+        plan.Mode == OpenMode.Restricted ? [] :
+        [.. plan.Resolution.Order.Where(m => m.Package is not null).SelectMany(m =>
+            m.Manifest.Contributes.Where(d => d.Kind == ContributionKind.Command).Select(d =>
+                new PackageCommand(m.Manifest.Id, m.Package!.Digest, d.Id, $"{m.Manifest.Name} · {d.Title}")))];
+
+    public async Task<string> InvokeAsync(Desk desk, PackageCommand command, string? worker = null)
+    {
+        var plan = Plan(desk);
+        if (!Commands(plan).Contains(command)) return "This command is no longer available. Check Modules.";
+        if (!OperatingSystem.IsWindows()) return "This command needs the Windows worker.";
+        var course = desk.Course;
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
+        var notes = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        var runtime = new PackageRuntime(worker ?? Worker, plan, Device, () => course,
+            (id, text) => { if (id == command.ModuleId) notes.Enqueue(text); });
+        var host = await CourseModules.StartAsync(plan, bundled ?? [], PackagedModules.Over(runtime)).ConfigureAwait(false);
+        await using (host.ConfigureAwait(false))
+        {
+            // A failed module must never dispatch a colliding name owned by another module.
+            var owner = host.Commands.SingleOrDefault(c => c.Declaration.Id == command.Id);
+            var failure = owner?.ModuleId == command.ModuleId
+                ? await host.InvokeAsync(command.Id).ConfigureAwait(false)
+                : host.Failures.FirstOrDefault(f => f.ModuleId == command.ModuleId)?.Detail ?? "Could not start the module.";
+            var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(started);
+            var message = failure ?? (notes.IsEmpty ? "Completed." : string.Join(" ", notes));
+            return $"{command.Label} ({elapsed.TotalMilliseconds:0} ms) · {message}";
         }
     }
 

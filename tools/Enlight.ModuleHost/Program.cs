@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using Enlight.Application;
 using Enlight.Contracts;
 using Enlight.Plugin.Abstractions;
 using Enlight.Plugin.Hosting;
@@ -99,6 +100,17 @@ static async Task<int> Test(string source, string worker)
 
         device.Trust(root, project, pins);
         var plan = CourseModules.Plan(root, project, pins, [], store.Folder, device, releaseBuild: false);
+        if (manifest.Entry.Player is not null ||
+            manifest.Contributes.Any(c => c.Activity?.Learner is not null))
+        {
+            var modules = PlayerModules.Of(plan, device);
+            if (modules.Length != 1)
+                throw new InvalidDataException("No verified player file and learner field declaration for this activity.");
+            var projected = LearnerProjection.Create(course, modules);
+            var activity = projected.Nodes.Single(n => n.Activity is not null).Activity!;
+            Console.WriteLine($"Verified player file. Projected learner fields = {activity.Data.EnumerateObject().Count()}.");
+        }
+
         await using var host = await CourseModules.StartAsync(plan, [], PackagedModules.Over(new(
             Path.GetFullPath(worker), plan, device, () => course,
             (_, text) => Console.WriteLine($"Notice: {text}"))));
@@ -119,7 +131,7 @@ static async Task<int> Test(string source, string worker)
             Console.Error.WriteLine($"Failed: {failure.Category} {failure.Detail}");
         }
 
-        return host.Failures.Count == 0 ? 0 : 1;
+        return host.Failures.Count == 0 && !findings.Any(f => f.Severity == FindingSeverity.Error) ? 0 : 1;
     }
     catch (Exception error) when (error is IOException or InvalidDataException or JsonException)
     {

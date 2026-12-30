@@ -4,6 +4,8 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../fixtures/warehouse/Warehouse.cs" Link="Warehouse.cs" />
+    <None Include="../fixtures/warehouse/*" Exclude="../fixtures/warehouse/*.cs" CopyToOutputDirectory="PreserveNewest" LinkBase="fixtures/warehouse" />
     <None Include="../fixtures/player/*.json" CopyToOutputDirectory="PreserveNewest" LinkBase="fixtures/player" />
     <None Include="../../sdk/checklist/**" CopyToOutputDirectory="PreserveNewest" LinkBase="sdk/checklist" />
   </ItemGroup>

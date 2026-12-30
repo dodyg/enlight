@@ -81,10 +81,10 @@ public sealed record ModuleChange(
         {
             var manifest = available.First(a => Pin(a) == after[node.Activity!.ModuleId]).Manifest;
             var stored = node.Activity!.SchemaVersion;
-            // A bundled activity says this in its code, which the application keeps able to read.
-            if (manifest.Contributes.FirstOrDefault(c => c.Kind == ContributionKind.Activity)?.Activity is { } type &&
-                type.SchemaVersion != stored &&
-                !manifest.Migrations.Any(m => m.From == stored && m.To == type.SchemaVersion))
+            // A migration declaration alone cannot transform a saved payload. Keep the old lock
+            // until a migration can commit both the data and the new lock together.
+            var declaration = manifest.Contributes.FirstOrDefault(c => c.Kind == ContributionKind.Activity);
+            if (declaration is null || declaration.Activity is { } type && type.SchemaVersion != stored)
             {
                 return No($"{manifest.Id} {manifest.Version} cannot read the data of version {stored} in \"{node.Title}\".");
             }

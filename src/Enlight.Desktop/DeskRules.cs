@@ -3,10 +3,38 @@ using Enlight.Application;
 using Enlight.Contracts;
 using Microsoft.Data.Sqlite;
 
+internal enum ReviewField { Heading, Description, Captions, Transcript }
+
+internal sealed record ReviewIssue(Guid Node, ReviewField Field, string Message);
+
 /// <summary>Completion and grading rules, navigation locks and the theme.</summary>
 internal sealed partial class Desk
 {
     public CourseFinding[] Findings => CourseRules.Check(course);
+
+    public static IEnumerable<ReviewIssue> Accessibility(CourseContent content)
+    {
+        var captions = content.Assets.Where(a => a.MediaType == "text/vtt").Select(a => a.Id).ToHashSet();
+        foreach (var node in content.Nodes)
+        {
+            if (node.Kind is NodeKind.Page or NodeKind.Article && string.IsNullOrWhiteSpace(node.Title))
+                yield return new(node.Id, ReviewField.Heading, "Give this heading a descriptive title.");
+            var kind = node.Activity?.ModuleId;
+            if (kind is not (LearnerContract.ImageModule or LearnerContract.VideoModule or LearnerContract.AudioModule))
+                continue;
+            var fields = FieldsOf(node);
+            if (kind == LearnerContract.ImageModule)
+            {
+                if (!fields.Decorative && (string.IsNullOrWhiteSpace(fields.Alt) || fields.Alt == node.Title))
+                    yield return new(node.Id, ReviewField.Description, $"Review the image description for “{node.Title}”. Describe its purpose or mark it decorative.");
+                continue;
+            }
+            if (kind == LearnerContract.VideoModule && !node.AssetIds.Any(captions.Contains))
+                yield return new(node.Id, ReviewField.Captions, $"Attach captions to “{node.Title}”.");
+            if (string.IsNullOrWhiteSpace(fields.Transcript))
+                yield return new(node.Id, ReviewField.Transcript, $"Add a transcript for “{node.Title}”.");
+        }
+    }
 
     public CourseTheme Theme => view?.Theme ?? project!.Theme;
 
