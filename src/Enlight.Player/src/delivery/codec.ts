@@ -1,6 +1,6 @@
-// A learner's attempt in the 4,096 characters of cmi.suspend_data. Activities and pages are named by the first
-// eight digits of their stable IDs, which the publisher checks are unique, so a later revision still finds them.
-// Scorm12Publisher.StateBound counts the longest text this can give. Keep the two in step.
+// A learner's attempt as the short text an LMS keeps in cmi.suspend_data. Activities and pages are named by the
+// first eight digits of their stable IDs, which the publisher checks are unique, so a later revision still finds
+// them. SavedProgress.Bound in Enlight.Plugin.Abstractions counts the longest text this can give. Keep in step.
 import { contractVersion, parse, type LearnerCourse, type SessionState } from '../contract.js';
 
 type Kept = { submitted?: boolean; open?: boolean | number[]; seen?: number[] };

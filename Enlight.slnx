@@ -13,6 +13,7 @@
     <Project Path="src/Enlight.Plugin.Abstractions/Enlight.Plugin.Abstractions.csproj" />
     <Project Path="src/Enlight.Plugin.Hosting/Enlight.Plugin.Hosting.csproj" />
     <Project Path="src/Enlight.Publishers.Scorm12/Enlight.Publishers.Scorm12.csproj" />
+    <Project Path="src/Enlight.Publishers.Scorm2004/Enlight.Publishers.Scorm2004.csproj" />
     <Project Path="src/Enlight.Publishing/Enlight.Publishing.csproj" />
   </Folder>
   <Folder Name="/tools/">

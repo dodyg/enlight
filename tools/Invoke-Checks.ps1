@@ -21,7 +21,7 @@ try {
     $reports = (New-Item -Force -ItemType Directory "artifacts/reports/$name/$([guid]::NewGuid())").FullName
     Write-Host "Running $name checks in $reports"
     # Built first: the L02 browser fixture loads the compiled player.
-    if ($Full -or $Task -in 'F03','L01','L02','L03','U02','U03','B01','B02','B03') {
+    if ($Full -or $Task -in 'F03','L01','L02','L03','U02','U03','B01','B02','B03','B04') {
         npm.cmd --prefix src/Enlight.Player ci --ignore-scripts --no-audit --no-fund
         npm.cmd --prefix src/Enlight.Player run build
     }

@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text;
-using System.Text.Json;
 using System.Xml;
 using Enlight.Contracts;
 using Enlight.Plugin.Abstractions;
@@ -21,9 +20,6 @@ public static class Scorm12Publisher
     private const string Cp = "http://www.imsproject.org/xsd/imscp_rootv1p1p2";
     private const string Adl = "http://www.adlnet.org/xsd/adlcp_rootv1p2";
     private const string Xsi = "http://www.w3.org/2001/XMLSchema-instance";
-
-    // Mask positions the codec can hold.
-    private const int MostPositions = 30;
 
     // The edition's four schemas. All travel with the package, unchanged.
     private static readonly string[] SchemaNames =
@@ -57,73 +53,12 @@ public static class Scorm12Publisher
         return bytes.ToArray();
     }
 
-    private static List<Finding> Validate(PublicationSnapshot snapshot)
-    {
-        var findings = new List<Finding>();
-        void Error(string code, Guid? node, string message, string repair) =>
-            findings.Add(new(FindingSeverity.Error, code, node, message, repair));
-        var course = snapshot.Course();
-
-        foreach (var node in course.Nodes)
-        {
-            if (node.Activity is not { } activity) continue;
-            if (!LearnerContract.IsBuiltIn(activity.ModuleId))
-                Error("no-component", node.Id, $"“{node.Title}” is drawn by a module, which this package cannot carry.",
-                    "Replace it with a built-in activity.");
-            else if (Count(activity.Data, "choices") > MostPositions || Count(activity.Data, "sections") > MostPositions)
-                Error("too-many", node.Id, $"“{node.Title}” has more than {MostPositions} choices or sections.",
-                    "Split it.");
-        }
-        // Saved progress names a part by the first eight digits of its ID.
-        foreach (var twice in course.Nodes.GroupBy(n => Short(n.Id)).Where(g => g.Count() > 1))
-            Error("short-id", twice.First().Id, $"“{twice.First().Title}” cannot be told from another part in saved progress.",
-                "Delete it and add it again.");
-
-        if (StateBound(course) is var bound && bound > SuspendCharacters)
-        {
-            var largest = course.Nodes.Where(n => n.Activity is not null)
-                .OrderByDescending(n => EntryBound(n.Activity!)).ThenBy(n => n.ReadingOrder).Take(3);
-            Error("suspend-too-large", largest.FirstOrDefault()?.Id,
-                $"Saved progress could need {bound} characters, and SCORM 1.2 holds {SuspendCharacters}. "
-                + $"Largest: {string.Join(", ", largest.Select(n => $"“{n.Title}”"))}.",
-                "Publish fewer activities as one course, or choose a target with more room.");
-        }
-
-        return findings;
-    }
-
-    /// <summary>
-    /// The longest saved progress the adapter's codec can write for this course, in characters. It counts every
-    /// activity done and answered with its longest answer. Keep in step with codec.ts.
-    /// </summary>
-    public static int StateBound(LearnerCourse course) =>
-        // Both IDs, the revision, the event number, the bookmark, the submissions and the best score.
-        170 + course.Nodes.Where(n => n.Activity is not null).Sum(n => EntryBound(n.Activity!));
-
-    // ["12345678",done,selected,submitted,open,seen], with trailing zeros left out.
-    private static int EntryBound(LearnerActivity activity)
-    {
-        const int Done = 15; // ["12345678",1],
-        static int Digits(int positions) =>
-            ((1L << Math.Clamp(positions, 0, MostPositions)) - 1).ToString(CultureInfo.InvariantCulture).Length;
-        if (Count(activity.Data, "choices") is > 0 and var choices) return Done + 1 + Digits(choices) + 2;
-        if (Count(activity.Data, "sections") is > 0 and var sections) return Done + 4 + 2 * (1 + Digits(sections));
-        var discloses = activity.ModuleId == LearnerContract.TextModule
-            && activity.Data.TryGetProperty("summary", out var summary) && summary.GetString() is { Length: > 0 };
-        return discloses ? Done + 6 : Done;
-    }
-
-    private static int Count(JsonElement data, string name) =>
-        data.TryGetProperty(name, out var list) && list.ValueKind == JsonValueKind.Array ? list.GetArrayLength() : 0;
-
-    private static string Short(Guid id) => id.ToString("N")[..8];
+    private static List<Finding> Validate(PublicationSnapshot snapshot) =>
+        SavedProgress.Check(snapshot.Course(), SuspendCharacters, "SCORM 1.2");
 
     private static Package Build(PublicationSnapshot snapshot)
     {
-        // The preview's pages, and the frame for module components, are no part of this delivery.
-        var files = snapshot.Files
-            .Where(f => f.Path is not ("player.html" or "dist/frame.js" or "component.html" or "dist/component.js"))
-            .ToList();
+        var files = PlayerDelivery.Files(snapshot, Launch, "scorm12");
         files.Add(new(Manifest, WriteManifest(snapshot.Course(), files.Select(f => f.Path))));
         // The schemas the manifest names travel with it (S01), and are no part of the resource.
         var schemas = SchemaNames.Select(name => new SnapshotFile(name, Schema(name))).ToArray();

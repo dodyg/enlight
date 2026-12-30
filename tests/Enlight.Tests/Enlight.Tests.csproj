@@ -22,6 +22,7 @@
     <ProjectReference Include="../../src/Enlight.Storage/Enlight.Storage.csproj" />
     <ProjectReference Include="../../src/Enlight.Plugin.Hosting/Enlight.Plugin.Hosting.csproj" />
     <ProjectReference Include="../../src/Enlight.Publishers.Scorm12/Enlight.Publishers.Scorm12.csproj" />
+    <ProjectReference Include="../../src/Enlight.Publishers.Scorm2004/Enlight.Publishers.Scorm2004.csproj" />
     <ProjectReference Include="../../src/Enlight.Publishing/Enlight.Publishing.csproj" />
   </ItemGroup>
 </Project>
