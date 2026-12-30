@@ -53,7 +53,11 @@ internal sealed class StarlingPreview : IPreview, IDisposable
         }
         else if (away is null)
         {
-            var window = new Window { Title = "Enlight preview", Root = new Away(this), Size = new LayoutSize(960, 720) };
+            var window = new Window
+            {
+                Title = "Enlight preview", Icon = Workspace.AppIcon, Root = new Away(this),
+                Size = new LayoutSize(960, 720),
+            };
             // Its own title bar docks it again.
             window.OnClosing = () =>
             {

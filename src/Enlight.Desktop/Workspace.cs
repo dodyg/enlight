@@ -48,6 +48,16 @@ internal sealed partial class Workspace : Cell
     private static partial int SetWindowPos(nint hwnd, nint after, int x, int y, int w, int h, uint flags);
     private int previewTransfers;
 
+    /// <summary>The book on its blue tile, for every window.</summary>
+    internal static ImageSource AppIcon => icon ??= LoadIcon();
+    private static ImageSource? icon;
+
+    private static ImageSource LoadIcon()
+    {
+        using var stream = typeof(Workspace).Assembly.GetManifestResourceStream("Enlight.png")!;
+        return ImageSource.FromStream(stream);
+    }
+
     // Brings the window up to date after the launcher or the open course changed.
     private void Sync()
     {
@@ -231,7 +241,7 @@ internal sealed partial class Workspace : Cell
         else root.LoadLayout(layoutFile);
         var window = new Window
         {
-            Title = "Enlight",
+            Title = "Enlight", Icon = AppIcon,
             Root = root, Size = new LayoutSize(1280, 800), MinSize = new LayoutSize(720, 480),
             InitiallyVisible = false
         };
