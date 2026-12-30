@@ -126,6 +126,9 @@
 .enl-table :is(th, td) { border: 1px solid var(--enl-muted); padding: 0.4rem 0.75rem; text-align: start; vertical-align: top; }
 .enl-table th { background: var(--enl-surface); }
 .enl-task-item { list-style: none; }
+/* In a list with space between its items the text is a paragraph, which would start under its box. */
+.enl-task-item > .enl-task + p { display: inline; }
+.enl-task-item:has(> p) { margin-block: 1rem; }
 .enl-player a { color: var(--enl-accent); }
 .enl-player .enl-course-link { min-height: 0; padding: 0; border: 0; background: none; color: var(--enl-accent); text-decoration: underline; }
 .enl-player dd { margin-block-end: 0.5rem; }
