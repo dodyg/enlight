@@ -29,7 +29,7 @@ internal sealed partial class Workspace : Cell
     [LibraryImport("Enlight.Preview")]
     private static partial int PreviewStatus();
     [LibraryImport("Enlight.Preview", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial void ShowCourse(string assets, string code);
+    private static partial void ShowCourse(string assets, string modules, string code);
     [LibraryImport("Enlight.Preview")]
     private static partial void ShowPreview(int visible);
     [LibraryImport("Enlight.Preview", StringMarshalling = StringMarshalling.Utf16)]

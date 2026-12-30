@@ -12,7 +12,8 @@ internal sealed record Answer(string Text, bool Correct = false);
 internal sealed record Fields(string Title, string Text = "", string Summary = "", string Detail = "",
     string Question = "", Answer[]? Answers = null,
     string Alt = "", bool Decorative = false, string Caption = "", string Transcript = "",
-    string FeedbackCorrect = "", string FeedbackIncorrect = "", AccordionSection[]? Sections = null);
+    string FeedbackCorrect = "", string FeedbackIncorrect = "", AccordionSection[]? Sections = null,
+    ModuleValue[]? Values = null);
 
 /// <summary>What a structural edit did: the node to select, or why nothing changed.</summary>
 internal readonly record struct Edited(Guid? Node, string? Problem)
@@ -65,9 +66,13 @@ internal sealed partial class Desk
         }
     }
 
-    public static Fields FieldsOf(CourseNode node)
+    /// <param name="module">The installed module of the node's activity, when this device may run it.</param>
+    public static Fields FieldsOf(CourseNode node, LearnerModule? module = null)
     {
         var fields = new Fields(node.Title);
+        if (module is not null && node.Activity is { } held && held.ModuleId == module.ModuleId
+            && held.SchemaVersion == module.SchemaVersion)
+            return fields with { Values = ModuleValues(held, module) };
         try
         {
             switch (node.Activity?.ModuleId)
@@ -142,7 +147,9 @@ internal sealed partial class Desk
                 return (node with { Activity = node.Activity with
                     { Payload = JsonSerializer.SerializeToUtf8Bytes(media, LessonJson.Default.MediaData) } }, null);
             default:
-                return (node, null);
+                return fields.Values is { } values && node.Activity is not null
+                    ? ComposeModule(node, values)
+                    : (node, null);
         }
     }
 

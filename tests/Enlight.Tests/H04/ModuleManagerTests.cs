@@ -57,6 +57,8 @@ public sealed class ModuleManagerTests : IDisposable
         {
             manifest["contributes"]![0]!["activity"]!["schemaVersion"] = schema;
             File.Copy(Path.Combine(sample, "editor", "main.js"), Path.Combine(source, "editor", "main.js"), true);
+            Directory.CreateDirectory(Path.Combine(source, "player"));
+            File.Copy(Path.Combine(sample, "player", "main.js"), Path.Combine(source, "player", "main.js"), true);
         }
         else
         {

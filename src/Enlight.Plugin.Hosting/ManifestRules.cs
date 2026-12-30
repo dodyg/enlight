@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Enlight.Contracts;
 using Enlight.Plugin.Abstractions;
 
 namespace Enlight.Plugin.Hosting;
@@ -114,6 +115,15 @@ public static partial class ManifestRules
                 return "Only an activity has a schema version, a state size and completion triggers.";
             }
 
+            if (declared.Activity?.Learner is { } fields && (fields.Count > 30 ||
+                fields.Any(f => !FieldName().IsMatch(f.Key) || f.Value is not ("text" or "texts" or "number" or "flag")) ||
+                declared.Activity.MaxStateCharacters > LearnerContract.MostModuleState ||
+                declared.Activity.Triggers.Any(t => t is not ("view" or "acknowledge" or "completed"))))
+            {
+                return "A learner activity names typed fields, a player trigger and at most "
+                    + $"{LearnerContract.MostModuleState} characters of state.";
+            }
+
             if (!seen.Add((declared.Kind, declared.Id)))
             {
                 return $"{declared.Id} is declared twice.";
@@ -177,6 +187,9 @@ public static partial class ManifestRules
         !string.IsNullOrWhiteSpace(value) && value.Length <= MostLine && !value.Any(char.IsControl);
 
     private static bool IsId(string? id) => id is not null && id.Length <= MostId && ReverseDomain().IsMatch(id);
+
+    [GeneratedRegex(@"\A[a-z][A-Za-z0-9]{0,39}\z")]
+    private static partial Regex FieldName();
 
     [GeneratedRegex(@"\A[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*){2,}\z")]
     private static partial Regex ReverseDomain();

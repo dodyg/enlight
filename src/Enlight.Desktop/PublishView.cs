@@ -83,7 +83,8 @@ internal sealed partial class Workspace
         accepted.Clear();
         launcher.Say("Checking the course…");
         Rebuild();
-        var taken = await desk.FreezeAsync(PlayerFolder, course => launcher.Modules.CheckAsync(desk, course));
+        var taken = await desk.FreezeAsync(PlayerFolder, course => launcher.Modules.CheckAsync(desk, course),
+            launcher.Modules.PlayerModules(desk));
         // A module can take a while; the author may have left or chosen something else meanwhile.
         if (!publishing || shown != desk || choice != asked) return;
         review = launcher.Publishing.Prepare(taken, launcher.Modules.CoursePins(desk), preset,

@@ -8,10 +8,37 @@ H04. A module is a folder with a manifest and JavaScript, packed into a [package
 | --- | --- | --- |
 | `manifest.json` | The [manifest](../src/Enlight.Plugin.Abstractions/plugin-manifest.schema.json). | Yes |
 | `editor/` | The code named by `entry.editor`. | Yes |
-| `player/`, `assets/` | Reserved for learner code and files. | Yes |
+| `player/` | The code named by `entry.player`. | Yes |
+| `assets/` | Reserved for learner files. | Yes |
 | `sample.json` | An activity payload for the test host. | No |
 
 What code can register, what it is given and what it may ask for is in [running package code](plugin-packages.md#running-package-code). Nothing else of the application is reachable. An activity keeps its data in its payload, which the course preserves byte for byte, also while the module is off, missing or uninstalled.
+
+## Learner side
+
+An activity reaches learners when the manifest names `entry.player` and declares under the activity's `learner` which payload properties they receive:
+
+```json
+"activity": { "schemaVersion": 1, "triggers": ["completed"], "maxStateCharacters": 200, "learner": { "items": "texts" } }
+```
+
+| Type | Value |
+| --- | --- |
+| `text` | A string of at most 10,000 characters. |
+| `texts` | At most 100 such strings. |
+| `number`, `flag` | A number, or true or false. |
+
+Every declared property has to be there in its type. Nothing else of the payload leaves the course, and no module code runs to build learner data. Triggers are `view`, `acknowledge` or `completed`.
+
+`entry.player` is one script, loaded in a [sandboxed frame](player-contract.md#hosted-frames) without an origin. It reaches no network, storage, desktop or LMS API, has no inline styles and cannot load further files. It calls `enlightComponent(({ root, data, state, complete, save }) => …)`. `save` takes an object; one whose JSON is longer than `maxStateCharacters` (at most 4096) is ignored. Publishing counts that size against each target's saved-progress limit, and reads `src=`, `href=` or `import` followed by a quoted path in the script as a file the package has to hold.
+
+The code is delivered and previewed only for a course that is trusted here, with the module enabled, pinned, not blocked, and the package unchanged and accepted by the signing rules. It goes into each package as `modules/<id>.js` with the module's name, version, publisher and licence in `modules/NOTICES.txt`.
+
+## In the editor
+
+Once a course uses the module, is trusted and may run it, the command palette (Ctrl+K) offers **Insert** with the module's name, and the inspector shows one field for each declared property, under the property's name. A new activity starts with "New text", one "New item", 0 or off, and with the module's first player trigger. It is required when that trigger is `completed`.
+
+Only a property the author changes is written. Properties the module does not declare stay, and an activity that is only looked at keeps its payload byte for byte. Without the module the inspector keeps the title, completion rules and placement editable and leaves the content alone.
 
 ## Test
 
@@ -41,4 +68,4 @@ A course locks one version and its content digest. Changing the content needs a 
 
 ## Not yet
 
-Player code of a module does not run until the preview host and bridge (L03). Packages cannot add fields, themes, navigation or publishers.
+The test host does not check the learner side. A module has one player file and no learner assets. Packages cannot add fields, themes, navigation or publishers. No real LMS has loaded a module's frame.

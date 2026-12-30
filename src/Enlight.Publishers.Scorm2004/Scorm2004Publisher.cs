@@ -36,7 +36,7 @@ public static class Scorm2004Publisher
             });
 
     private static List<Finding> Validate(PublicationSnapshot snapshot) =>
-        SavedProgress.Check(snapshot.Course(), SuspendCharacters, "SCORM 2004");
+        SavedProgress.Check(snapshot, SuspendCharacters, "SCORM 2004");
 
     private static Package Build(PublicationSnapshot snapshot)
     {

@@ -27,12 +27,16 @@ internal static class PreviewScript
         return $"window.enlightPreview.theme({PlayerTheme.Json(course, theme)})";
     }
 
-    public static string Show(CourseContent course, Guid page)
+    /// <param name="modules">The other modules this device may run for the course. The rest are noted in place.</param>
+    /// <param name="moduleFiles">Names the files of <paramref name="modules"/> that the preview serves.</param>
+    public static string Show(
+        CourseContent course, Guid page, IReadOnlyList<LearnerModule>? modules = null, string moduleFiles = "")
     {
         try
         {
-            var learner = JsonSerializer.Serialize(LearnerProjection.Create(course), LearnerJson.Default.LearnerCourse);
-            return $$"""window.enlightPreview.show({"course":{{learner}},"pageId":"{{page}}","player":"{{Player}}"})""";
+            var learner = JsonSerializer.Serialize(
+                LearnerProjection.Create(course, modules, placeholders: true), LearnerJson.Default.LearnerCourse);
+            return $$"""window.enlightPreview.show({"course":{{learner}},"pageId":"{{page}}","player":"{{Player}}","modules":"{{moduleFiles}}"})""";
         }
         catch (Exception error) when (error is InvalidDataException or JsonException)
         {

@@ -1,6 +1,6 @@
 # Enlight implementation plan
 
-**Status · F01–F06, C01–C05 and H01–H03 complete.** C06 awaits a disconnected two-machine handoff. Release is blocked until **R04** passes.
+**Status · F01–F06, C01–C05, H01–H03, L01–L03 and B01–B04 complete.** C06 awaits a disconnected two-machine handoff. Release is blocked until **R04** passes.
 
 Read the [product requirements](docs/requirements.md), [architecture](docs/architecture.md) and [Larik reuse inventory](docs/larik-reuse.md). This plan follows [Larik's implementation plan](https://github.com/dodyg/larik/blob/3682178c654e6845ea37c9014ed1756a4a1102b4/IMPLEMENTATION-PLAN.md) with explicit dependencies, failing examples, independent checks and a handoff. Enlight requirements control scope. Task IDs here are distinct from requirement IDs.
 
@@ -80,9 +80,9 @@ Full mode runs the complete registered .NET, proof and browser suites and valida
 
 ## L · Shared browser player
 
-- [ ] **L01** (C02, F04) Define `docs/player-contract.md` and shared JSON fixtures for immutable learner data, versioned events, session state, bookmarks and messages. Test schema compatibility from C# and TypeScript. Exclude source history, review threads, local paths, credentials and presets from the learner projection.
-- [ ] **L02** (L01, H01) Implement responsive navigation, theme, text, media, accordion and question renderers. Support required triggers, practice, exact-response grading, retry and resume. Check 3/5 then 4/5 at 80%, an early quiz pass with outstanding activities, an ungraded course, a fresh attempt and retries preserving the best score.
-- [ ] **L03** (L02, H03) Host the shared player in preview with isolated third-party frames and a validated message bridge. Reject unknown senders and stale revisions. Provide adjustable widths, reset and local suspend/resume. Verify editor-only messages are absent from a delivery bundle and browser components cannot obtain host handles or direct LMS access.
+- [x] **L01** (C02, F04) Define `docs/player-contract.md` and shared JSON fixtures for immutable learner data, versioned events, session state, bookmarks and messages. Test schema compatibility from C# and TypeScript. Exclude source history, review threads, local paths, credentials and presets from the learner projection.
+- [x] **L02** (L01, H01) Implement responsive navigation, theme, text, media, accordion and question renderers. Support required triggers, practice, exact-response grading, retry and resume. Check 3/5 then 4/5 at 80%, an early quiz pass with outstanding activities, an ungraded course, a fresh attempt and retries preserving the best score.
+- [x] **L03** (L02, H03) Host the shared player in preview with isolated third-party frames and a validated message bridge. Reject unknown senders and stale revisions. Provide adjustable widths, reset and local suspend/resume. Verify editor-only messages are absent from a delivery bundle and browser components cannot obtain host handles or direct LMS access.
 
 ## U · Authoring workspace
 
@@ -94,10 +94,10 @@ Full mode runs the complete registered .NET, proof and browser suites and valida
 
 ## B · Independent publishing plugins
 
-- [ ] **B01** (L01, H03, C05) Implement Publishing/Snapshot and Publisher SDK. Freeze one revision, include only reachable learner assets and run mandatory validators. Seed private notes and unused files with markers and prove they never reach the publisher. Compare source hashes before and after publishing.
-- [ ] **B02** (B01, L03) Build the deterministic ZIP writer, local schema validator, separate output staging, capability comparison and publish reports. Check fixed metadata, sorted entries, relative paths and retained previous outputs on cancellation. Test a batch in which one profile fails and another completes.
-- [ ] **B03** (B02) Implement Publishers.Scorm12 and its simulated API. Generate a root manifest and single SCO. Cover discovery, initialize, read, write, commit, finish, combined status, score, time, suspend and resume. Exercise the 4,096-character limit and one over. Detect rejected writes without showing a successful save.
-- [ ] **B04** (B02) Implement Publishers.Scorm2004Fourth and its simulator independently. Verify edition schemas, separate completion and success, scaled score, duration, suspend and termination. Exercise 64,000 characters and one over. Show that disabling 1.2 does not affect this build.
+- [x] **B01** (L01, H03, C05) Implement Publishing/Snapshot and Publisher SDK. Freeze one revision, include only reachable learner assets and run mandatory validators. Seed private notes and unused files with markers and prove they never reach the publisher. Compare source hashes before and after publishing.
+- [x] **B02** (B01, L03) Build the deterministic ZIP writer, local schema validator, separate output staging, capability comparison and publish reports. Check fixed metadata, sorted entries, relative paths and retained previous outputs on cancellation. Test a batch in which one profile fails and another completes.
+- [x] **B03** (B02) Implement Publishers.Scorm12 and its simulated API. Generate a root manifest and single SCO. Cover discovery, initialize, read, write, commit, finish, combined status, score, time, suspend and resume. Exercise the 4,096-character limit and one over. Detect rejected writes without showing a successful save.
+- [x] **B04** (B02) Implement Publishers.Scorm2004Fourth and its simulator independently. Verify edition schemas, separate completion and success, scaled score, duration, suspend and termination. Exercise 64,000 characters and one over. Show that disabling 1.2 does not affect this build.
 - [ ] **B05** (B03, B04, U03) Deliver the publish wizard, generic and native Moodle presets, upload checks, redacted simulator logs, deployment baseline selection and change reports. Simulate missing APIs, ambiguous reads, bad resume state, review mode and interrupted exit. Compare a text correction with removal of a bookmarked activity.
 - [ ] **B06** (B05, U05) Smoke-test one saved induction course through both publishers and simulators. Compare source hashes, inspect both ZIPs and verify a representative graded outcome. Disable one adapter and confirm the other still builds. Leave the complete T01–T19 matrix for R04.
 
@@ -168,6 +168,8 @@ Each owner supplies fixtures or observations for its scenarios. These rows defin
 **Current state.** [F04](evidence/F04/result.md) passed on 2026-12-29. [F06](evidence/F06/result.md) passed on 2026-12-30. C06 remains open for the [offline handoff](evidence/C06/offline.md). Physical x64 qualification, LMS access and signing remain pending.
 
 - **H04 rechecked, open** · Updated the SDK host and desktop to use the same resolved plan as worker proxies. The H02 recheck passed 6/6 and H04 passed 6/6, including bundled and packaged checklist parity. The local SDK checklist test exited 0 with the expected repeated-item warning and a successful count command. C06 still gates completion. Native deployment and integrated qualification were outside this focused run.
+
+- **L01–L03 and B01–B04 complete** · Installed activities now reach learners: a module declares its learner fields and one player file, and a trusted, pinned package is previewed and published with both SCORM editions, with saved state in each suspend budget. Fixed two defects: C# accepted revisions and sequence numbers beyond 2^53 − 1, and the preview could carry one course's attempt into another after a failed preview. Checks passed: L01 4/4, L02 9/9, L03 8/8, B01 6/6, B02 5/5, B03 7/7, B04 5/5, H01 10/10, H02 6/6, H03 7/7, H04 6/6, B05 6/6, U01 4/4, U02 5/5, U03 8/8, C06 6/6, the sample on the module test host and the native win-x64 build in both deployment probe modes. [Evidence and limits](evidence/L03/result.md). Simulators only; nothing was operated by hand.
 
 - **H03 complete** · The worker uses the resolved course identity and release mode. Rechecks now cover trust, device blocks, grants and publisher changes during a call as well as before use. H03 passed 7/7 with the shipped worker, including lazy validators, listener isolation and revocation before and during execution. Full integration remains in R04.
 

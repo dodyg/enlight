@@ -65,7 +65,8 @@ internal sealed partial class Workspace
             if (!graded)
                 column.Add(new Checkbox(activity.Required,
                     value => Rule(d => d.SetCompletion(node.Id, value, activity.Trigger)), "Required to complete"));
-            var triggers = CourseRules.Triggers(activity.ModuleId);
+            var triggers = CourseRules.Triggers(activity.ModuleId)
+                .Where(t => ModuleOf(node) is not { } module || module.Triggers.Contains(t)).ToArray();
             if (activity.Required && triggers.Length > 1)
             {
                 column.Add(new Text("Completes when the learner") { FontSize = 13 });

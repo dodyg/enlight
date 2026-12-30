@@ -16,6 +16,14 @@ internal sealed partial class Workspace
         asked = null;
         launcher.Say("");
         ShowPreview(!open && shown is not null ? 1 : 0);
+        // Trust, blocks and versions may all have changed here.
+        if (!open)
+        {
+            launcher.Modules.ForgetPreviewModules();
+            // The inspector's fields come from the module too.
+            Reload();
+            Render();
+        }
         Rebuild();
     }
 

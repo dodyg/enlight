@@ -144,6 +144,64 @@ public sealed class SnapshotTests : IDisposable
     }
 
     [Test]
+    public async Task An_installed_activity_travels_with_its_code_and_declared_fields_only()
+    {
+        var sample = Checklist.Install(root);
+        var taken = await sample.Take();
+        await Assert.That(taken.Findings.Where(f => f.Severity == FindingSeverity.Error)).IsEmpty();
+
+        var files = taken.Snapshot!.Files.ToDictionary(f => f.Path, f =>
+        {
+            using var reader = new StreamReader(f.Open(), Encoding.UTF8);
+            return reader.ReadToEnd();
+        });
+        var id = Checklist.Id;
+        await Assert.That(files[$"modules/{id}.js"]).Contains("enlightComponent(");
+        await Assert.That(files["modules/index.json"]).IsEqualTo($$"""[{"id":"{{id}}","maxState":200}]""");
+        await Assert.That(files["modules/NOTICES.txt"]).Contains("Checklist 1.0.0").And.Contains("License: MIT");
+        await Assert.That(taken.Snapshot.Course().Nodes.Single(n => n.Id == sample.Node).Activity!.Data.GetRawText())
+            .IsEqualTo("""{"items":["Wear a helmet","Check the forklift"]}""");
+        // Neither the undeclared property nor the module's editor code.
+        var everything = string.Join('\n', files.Values);
+        await Assert.That(everything).DoesNotContain(Checklist.Private).And.DoesNotContain("authorNote")
+            .And.DoesNotContain("enlight.validator");
+    }
+
+    [Test]
+    public async Task A_module_that_may_not_be_delivered_blocks_publishing_at_its_activity()
+    {
+        var sample = Checklist.Install(root);
+        await Assert.That(sample.Modules().Length).IsEqualTo(1);
+
+        async Task Blocked(Preparation taken)
+        {
+            await Assert.That(taken.Snapshot).IsNull();
+            var finding = taken.Findings.Single(f => f.Severity == FindingSeverity.Error);
+            await Assert.That((finding.Code, finding.NodeId)).IsEqualTo(("module-unavailable", (Guid?)sample.Node));
+        }
+
+        // Turned off in the course, safe mode, blocked here, no longer the publisher's, or not trusted.
+        await Assert.That(PlayerModules.Of(sample.Plan([sample.Pins[0] with { Enabled = false }]), sample.Device)).IsEmpty();
+        await Assert.That(PlayerModules.Of(sample.Plan(safeMode: true), sample.Device)).IsEmpty();
+        var plan = sample.Plan();
+        sample.Device.Deny(Checklist.Id);
+        await Assert.That(PlayerModules.Of(plan, sample.Device)).IsEmpty();
+        sample.Device.Allow(Checklist.Id);
+        sample.Device.Distrust(root, sample.Course.Header.Id, sample.Pins);
+        await Assert.That(sample.Modules()).IsEmpty();
+        await Blocked(await sample.Take());
+        sample.Device.Trust(root, sample.Course.Header.Id, sample.Pins);
+
+        // A version of the data that the module does not declare, and a payload without what it declares.
+        CourseContent With(Func<Activity, Activity> change) => sample.Course with
+        {
+            Nodes = [.. sample.Course.Nodes.Select(n => n.Id == sample.Node ? n with { Activity = change(n.Activity!) } : n)],
+        };
+        await Blocked(await sample.Take(course: With(a => a with { SchemaVersion = 2 })));
+        await Blocked(await sample.Take(course: With(a => a with { Payload = """{"items":[1]}"""u8.ToArray() })));
+    }
+
+    [Test]
     public async Task A_snapshot_stays_as_it_was_taken()
     {
         using var desk = Open();

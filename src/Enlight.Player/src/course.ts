@@ -58,7 +58,7 @@ function refuse(why: string): never {
 const string = (data: Data, name: string): string =>
     typeof data[name] === 'string' ? data[name] : refuse(`Activity data needs the text "${name}".`);
 
-function readModule(node: CourseNode, assets: Map<string, CourseAsset>, components: ReadonlySet<string>): Module {
+function readModule(node: CourseNode, assets: Map<string, CourseAsset>, components: Pick<ReadonlySet<string>, 'has'>): Module {
     const { moduleId, schemaVersion, data } = node.activity!;
     if (schemaVersion !== 1) refuse(`"${node.title}" uses a newer version of ${moduleId}.`);
     const owned = node.assetIds.map(id => assets.get(id) ?? refuse(`"${node.title}" names a missing file.`));
@@ -112,7 +112,7 @@ function readModule(node: CourseNode, assets: Map<string, CourseAsset>, componen
     }
 }
 
-export function loadCourse(source: LearnerCourse, components: ReadonlySet<string> = new Set()): Course {
+export function loadCourse(source: LearnerCourse, components: Pick<ReadonlySet<string>, 'has'> = new Set()): Course {
     const nodes = new Map(source.nodes.map(n => [n.id, n]));
     const assets = new Map(source.assets.map(a => [a.id, a]));
     if (nodes.size !== source.nodes.length || nodes.has(source.courseId)) refuse('Node IDs are not unique.');

@@ -1,12 +1,12 @@
 # Enlight remaining work
 
-Handoff based on commit `6403749` on `desktop-accessibility-deployment-probes`. At that revision **20 first-release tasks** and **10 later tasks** are unchecked. F01–F06, C01–C05 and H01–H03 are complete. The [implementation plan](IMPLEMENTATION-PLAN.md) owns dependencies and completion status. [Requirements](docs/requirements.md) define acceptance. This file explains where to resume. Older handoff entries describe earlier builds and can be stale.
+Handoff based on the working tree on top of `604e0b5` (uncommitted when written). **13 first-release tasks** and **10 later tasks** are unchecked. F01–F06, C01–C05, H01–H03, L01–L03 and B01–B04 are complete. The [implementation plan](IMPLEMENTATION-PLAN.md) owns dependencies and completion status. [Requirements](docs/requirements.md) define acceptance. This file explains where to resume. Older handoff entries describe earlier builds and can be stale.
 
 ## Start here
 
 1. Check `git status -sb` and recent commits. Reconcile these notes with the plan and current tests before editing. Preserve unrelated work.
-2. **Start with L01** on a single development machine. Both prerequisites passed. Run the focused command below, inspect the privacy boundary, fix any gaps and record the result. Continue with L02 → L03. B01 can start after L01, then B02 needs both B01 and L03. B03 and B04 can proceed independently after B02.
-3. **Run C06 when two offline machines are available.** This unlocks H04 and U01. U02 also needs L02. After U03, B05 can proceed once both publishers pass. U04 also needs H04. U05 and B05 converge at B06. R01–R03 then feed R04.
+2. **Nothing else can be closed on one machine in dependency order.** C06 needs two offline machines and unlocks H04 and U01, and through them U02–U05, B05 and B06.
+3. **Run C06 when two offline machines are available.** U02 also needs L02, which is done. After U03, B05 can proceed. U04 also needs H04. U05 and B05 converge at B06. R01–R03 then feed R04. On one machine, work ahead on the open H04 and U items below without checking their boxes.
 4. At each passing task, check its box in the plan, update the status line and handoff with the command, result and deferred checks, and sync this list. Keep a box open if a prerequisite or acceptance item remains. Record reproducible failures and qualification evidence in `evidence/<ID>/result.md` with revision, environment, fixture, expected and observed outcomes, counts and remaining gaps. Exclude personal data, keys and learner records.
 
 ### Development loop
@@ -14,12 +14,12 @@ Handoff based on commit `6403749` on `desktop-accessibility-deployment-probes`. 
 Use PowerShell 7 on Windows with the SDK from [global.json](global.json), Node/npm, Edge and WebView2. See [build instructions](README.md). Run from the repository root.
 
 ```powershell
-./tools/Invoke-Checks.ps1 -Task L01
+./tools/Invoke-Checks.ps1 -Task H04
 ```
 
 Substitute **one** relevant ID. [Invoke-Checks](tools/Invoke-Checks.ps1) selects tests from [the register](tests/required-checks.json), builds the player or worker for configured tasks and runs the shared Node contract fixtures for L01. Read `artifacts/reports/<ID>/latest.txt` after a pass. Run serially because builds share output directories. Only rerun affected consumers. Reserve `-Full` for R04.
 
-At this revision C06, H04, L01–L03, U01–U03 and B01–B05 have registered checks. U04, U05, B06 and R01–R04 have none. For new automation add `tests/Enlight.Tests/<ID>/` cases under `Enlight.Tests.<ID>`, register fully qualified names and extend the runner's player/worker setup when needed. Record hands-on checks separately. An empty filter fails.
+At this revision C06, H01–H04, L01–L03, U01–U03 and B01–B05 have registered checks. U04, U05, B06 and R01–R04 have none. For new automation add `tests/Enlight.Tests/<ID>/` cases under `Enlight.Tests.<ID>`, register fully qualified names and extend the runner's player/worker setup when needed. Record hands-on checks separately. An empty filter fails.
 
 ### Architecture to preserve
 
@@ -29,23 +29,14 @@ At this revision C06, H04, L01–L03, U01–U03 and B01–B05 have registered ch
 
 ## Player and installed activities
 
-### L01 · Learner contract and projection — C02, F04
+L01–L03 are complete. [Evidence](evidence/L03/result.md) records what passed and what did not get checked. Installed activities are delivered as the [module SDK](docs/module-sdk.md#learner-side) describes: [PlayerModules](src/Enlight.Plugin.Hosting/PlayerModules.cs) reads verified code, [LearnerProjection](src/Enlight.Application/LearnerProjection.cs) writes only declared fields, and the preview and both adapters carry the files.
 
-**Built, ready to recheck.** Compare [contract](docs/player-contract.md), [C# types](src/Enlight.Contracts/Learner.cs), [projection](src/Enlight.Application/LearnerProjection.cs), [TypeScript reader](src/Enlight.Player/src/contract.ts) and [fixtures](tests/fixtures/player). Verify both readers agree on valid and invalid versions, events, messages, session state and bookmarks. Check unknown/private fields and unreachable assets are excluded. Seed identifiable history, review, path, credential and preset markers and inspect serialized output. For contract changes update both readers and matching positive and negative fixtures together. Run L01.
+Left for the tasks named:
 
-### L02 · Shared learner behavior — L01, H01
-
-**Built.** Inspect [player sources](src/Enlight.Player/src) and L02 browser fixtures. Exercise navigation locks, responsive menu, theme, text, images, captions, audio/video, accordions, practice, single and multiple responses. Verify exact-match grading, two submissions at 80%, 3/5 then 4/5, a worse retry preserving the best score, early pass with required work outstanding, ungraded completion, suspend/resume and a clean attempt. Cross-check columns, feedback and progress against U03 content tests before adding UI already present. Run L02 and only affected U03 cases.
-
-### L03 · Preview isolation and packaged activities — L02, H03
-
-**Bridge built, installed activity delivery incomplete.** Follow [preview script](src/Enlight.Desktop/PreviewScript.cs), [WebView host](src/Enlight.Desktop/Preview.cpp), [component](src/Enlight.Player/src/component.ts) and [frame](src/Enlight.Player/src/frame.ts). Run L03 for width, reset, suspend, sender/revision rejection, sandbox isolation and exclusion of editor messages from delivery. Confirm a stale preview cannot overwrite a newer revision.
-
-**Specific gap spanning H04, L03 and B01–B04.** The SDK checklist has editor code. The existing isolated frame fixture alone does not establish end-to-end support. [LearnerProjection.Data](src/Enlight.Application/LearnerProjection.cs) handles known types and [Delivery](src/Enlight.Plugin.Abstractions/Delivery.cs) rejects non-built-ins with `no-component`. Suggested implementation sequence within the relevant tasks:
-
-1. Define a versioned learner projection for a signed sample, with allowed data, required player files, triggers and a bounded saved state. Extend the [SDK sample](sdk/checklist) and [SDK guide](docs/module-sdk.md). Keep opaque author payloads intact on disk. Never forward arbitrary payloads or editor JavaScript into the learner package.
-2. Resolve only trusted, enabled, pinned packages. Validate the projected schema and file digests, isolate player code in the existing sandbox and validate sender, revision, activity ID, event, trigger and state length. Keep direct LMS and desktop access unavailable. Show placeholders for missing or denied modules and block affected publication with a node-specific repair.
-3. Carry validated files and notices through the frozen snapshot and both output adapters. Account for state in both suspend budgets. Replace the blanket refusal only for supported components. Verify completion, suspend, reopen, resume and exact payload restoration after disabling and re-enabling. Inspect output for editor code and private markers. Keep unsupported versions blocked.
+- **H04.** The palette inserts installed activities and the inspector edits their declared fields ([module SDK](docs/module-sdk.md#in-the-editor)). Both were driven through UI Automation, not by hand. Fields are labelled with the property names, because a manifest gives no other label.
+- **H04.** The module test host does not check the learner side, and a module has one player file with no learner assets.
+- **L03 follow-up, any session with the window.** Open a course holding the sample activity in the compiled app and check the module files are served to the preview. Browser tests cover the player side only.
+- **R02.** Load a package with a module activity on a real LMS first: its frame has no origin, so cookie-protected package files may be refused.
 
 ## Offline handoff and module manager
 
@@ -103,25 +94,11 @@ Store a reproducible fixture or generator plus expected learner events and canon
 
 Start with [publishing design](docs/publishing.md), [publishing code](src/Enlight.Publishing) and the S01–S08 requirements. The first release targets **SCORM 1.2 and SCORM 2004 4th Edition**, each independently switchable.
 
-### B01 · Frozen publisher input — L01, H03, C05
-
-**Built for built-ins.** Trace `DeskPublishing.cs` → `Snapshot.cs` → publisher SDK and [PublishCheck](src/Enlight.Plugin.Hosting/PublishCheck.cs). Freeze a single committed revision, run required validators even if unopened and include only reachable learner files. Use a spy publisher to detect private markers, unused assets and editor code. Compare source hashes before and after. Ensure unavailable required activities block the build. Integrate the installed activity path above. Run B01.
-
-### B02 · Deterministic packages — B01, L03
-
-**Built.** Review `PackageRules.cs`, `PackageZip.cs`, `Capabilities.cs`, `PublishReport.cs` and `ReleaseDesk.cs`. Run B02. Compare repeated ZIP hashes with fixed inputs, sorted relative paths and stable metadata. Check schema validation, invalid paths, missing references, capability mismatches, cancellation preserving old outputs and a mixed batch where a failed target leaves the successful one intact. Keep staging separate from the project.
-
-### B03 · SCORM 1.2 — B02
-
-**Adapter and simulator built.** Inspect [publisher](src/Enlight.Publishers.Scorm12), [schema caveats](src/Enlight.Publishers.Scorm12/Schemas/README.md) and [simulator](src/Enlight.Player/simulator). Run B03. Validate a root `imsmanifest.xml` and single SCO. Check API discovery, initialization, reads, combined lesson status, score, session time, suspend/resume, commit and exactly one finish. Test encoded lengths 4,096 and 4,097, rejected writes and truthful save status. Track metadata schema limitations for R02 and licensing for R03.
-
-### B04 · SCORM 2004 4th Edition — B02
-
-**Adapter and simulator built.** Inspect [publisher](src/Enlight.Publishers.Scorm2004) and [schemas](src/Enlight.Publishers.Scorm2004/Schemas/README.md). Run B04 with 1.2 disabled. Validate the edition and SCO, separate completion and success, scaled score, duration, suspend, commit, resume and exactly one termination. Test encoded lengths 64,000 and 64,001. Confirm no dependence on the 1.2 runtime. Record schema redistribution questions for R03.
+B01–B04 are complete against local simulators. Real LMS results belong to R02, metadata schema limits to R02 and schema redistribution to R03.
 
 ### B05 · Publish wizard and release history — B03, B04, U03
 
-**Built.** Inspect `PublishView.cs`, `Targets.cs`, `Tracking.cs` and `ReleaseDesk.cs`. Run B05 and exercise output selection in the window. Verify generic and native Moodle presets (Moodle native allows 1.2 only), upload size, worker validation, disabled targets and invalidation of stale reviews. Simulate missing API, ambiguous reads, corrupt resume, review, interrupted exit and commit failure. Inspect redacted logs. Compare a typo and a deleted bookmarked page against the explicitly deployed baseline. A later draft must leave that baseline unchanged.
+**Built, box open until U03.** Inspect `PublishView.cs`, `Targets.cs`, `Tracking.cs` and `ReleaseDesk.cs`. Run B05 and exercise output selection in the window. Verify generic and native Moodle presets (Moodle native allows 1.2 only), upload size, worker validation, disabled targets and invalidation of stale reviews. Simulate missing API, ambiguous reads, corrupt resume, review, interrupted exit and commit failure. Inspect redacted logs. Compare a typo and a deleted bookmarked page against the explicitly deployed baseline. A later draft must leave that baseline unchanged.
 
 ### B06 · Both editions from one source — B05, U05
 

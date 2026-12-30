@@ -42,6 +42,7 @@ Moving keeps a node's ID, so links and prerequisites still point to it. Undo sel
 ## Lesson groups, accordions, columns and links
 
 - **Insert lesson group** (Ctrl+K) adds a menu group with one lesson in it. With a lesson or group selected, Ctrl+K also offers **Move into group** and **Move out to the top level**. A lesson inserted while a group is selected goes into it. Dragging in the outline still works.
+- An installed module's activity is inserted and edited as the [module SDK](module-sdk.md#in-the-editor) describes.
 - **Insert accordion** adds a component with expandable sections. Each section has a heading and text; sections are added, moved up and removed in the inspector.
 - A block's inspector can show its components in **two columns**. They read left to right, then down, and become one column where the preview is narrow.
 - Under **Offers a button that goes to**, a lesson, article, block or component links to other lessons. A linked lesson cannot be deleted until the link is cleared.

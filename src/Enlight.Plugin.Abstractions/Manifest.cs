@@ -13,7 +13,12 @@ public sealed record ContributionDeclaration(
     ContributionKind Kind, string Id, string Title, string? Shortcut = null, string? On = null,
     ActivityDeclaration? Activity = null);
 
-public sealed record ActivityDeclaration(int SchemaVersion, string[] Triggers, int MaxStateCharacters);
+/// <param name="Learner">
+/// The payload properties a learner may receive, each as <c>text</c>, <c>texts</c>, <c>number</c> or <c>flag</c>.
+/// Without it, or without <see cref="EntryPoints.Player"/>, the player cannot show the activity.
+/// </param>
+public sealed record ActivityDeclaration(
+    int SchemaVersion, string[] Triggers, int MaxStateCharacters, Dictionary<string, string>? Learner = null);
 
 public sealed record PluginDependency(string Id, string Version);
 

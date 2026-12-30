@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Enlight.Contracts;
 using Enlight.Plugin.Abstractions;
 using Enlight.Plugin.Hosting;
@@ -135,6 +137,56 @@ internal sealed class ModuleDesk(
             return await PublishCheck.RunAsync(plan, host, course).ConfigureAwait(false);
         }
     }
+
+    private (string Key, LearnerModule[] Modules)? player;
+
+    /// <summary>The player code of the course's modules that this device may run, verified as it is read.</summary>
+    public LearnerModule[] PlayerModules(Desk desk) =>
+        UsesPackages(desk) ? global::Enlight.Plugin.Hosting.PlayerModules.Of(Plan(desk), Device) : [];
+
+    /// <summary>
+    /// The same for the editor, which asks after every edit: read once for each lock, and again after
+    /// <see cref="ForgetPreviewModules"/>. None when they cannot be read.
+    /// </summary>
+    public LearnerModule[] EditorModules(Desk desk)
+    {
+        var key = $"{desk.Folder}|{SafeMode}|{string.Join('|', CoursePins(desk).Select(p => p.ToString()))}";
+        if (player?.Key != key)
+        {
+            try { player = (key, PlayerModules(desk)); }
+            catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
+            {
+                return [];
+            }
+        }
+        return player.Value.Modules;
+    }
+
+    /// <summary>For the preview: the modules and a folder of their files, named for their content.</summary>
+    public (LearnerModule[] Modules, string Folder) PreviewModules(Desk desk)
+    {
+        var modules = EditorModules(desk);
+        var files = PlayerDelivery.ModuleFiles(modules);
+        if (files.Count == 0) return (modules, "");
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        foreach (var (path, content) in files)
+        {
+            hash.AppendData(Encoding.UTF8.GetBytes($"{path}\n{content.Length}\n"));
+            hash.AppendData(content);
+        }
+        var folder = Path.Combine(preferences, "preview-modules", Convert.ToHexStringLower(hash.GetHashAndReset())[..16]);
+        Directory.CreateDirectory(folder);
+        foreach (var (path, content) in files)
+        {
+            var file = Path.Combine(folder, Path.GetFileName(path));
+            // Never more trusted than what was just verified.
+            if (!File.Exists(file) || !File.ReadAllBytes(file).AsSpan().SequenceEqual(content))
+                File.WriteAllBytes(file, content);
+        }
+        return (modules, folder);
+    }
+
+    public void ForgetPreviewModules() => player = null;
 
     public bool IsTrusted(Desk desk) => Device.IsTrusted(desk.Folder, desk.Course.Header.Id, CoursePins(desk));
 

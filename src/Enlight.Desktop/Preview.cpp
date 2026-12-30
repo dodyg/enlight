@@ -20,8 +20,8 @@ ComPtr<ICoreWebView2Frame2> playerFrame;
 // The last part clicked in the player, and whether a question about it is on its way.
 std::wstring picked;
 bool picking;
-// The player's files, and the originals of the open course's assets.
-std::wstring playerRoot, assetRoot;
+// The player's files, the originals of the open course's assets and the player code of its modules.
+std::wstring playerRoot, assetRoot, moduleRoot;
 // The call that shows the current course, kept until the page is there to take it.
 std::wstring script;
 bool loaded;
@@ -74,6 +74,11 @@ std::wstring FileFor(const std::wstring& uri, bool& local) {
     if (Starts(path, L"assets/")) {
         auto name = path.substr(7);
         return assetRoot.empty() || name.find(L'/') != std::wstring::npos ? L"" : assetRoot + L"\\" + name;
+    }
+    // Only what the editor verified and wrote for this course stands under modules/.
+    if (Starts(path, L"modules/")) {
+        auto name = path.substr(8);
+        return moduleRoot.empty() || name.find(L'/') != std::wstring::npos ? L"" : moduleRoot + L"\\" + name;
     }
     return playerRoot + L"\\" + path;
 }
@@ -372,10 +377,12 @@ API int ProbeKey(int scan, int modifiers) {
     }
     return 1;
 }
-// assets is the folder with the course's asset originals; code is one call into the preview page.
-API void ShowCourse(const wchar_t* assets, const wchar_t* code) {
-    if (!assets || !code) return;
+// assets is the folder with the course's asset originals, modules the one with its modules' player code, or
+// empty; code is one call into the preview page.
+API void ShowCourse(const wchar_t* assets, const wchar_t* modules, const wchar_t* code) {
+    if (!assets || !modules || !code) return;
     assetRoot = assets;
+    moduleRoot = modules;
     script = code;
     Show();
 }

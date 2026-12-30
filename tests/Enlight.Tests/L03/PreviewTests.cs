@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Enlight.Application;
 using Enlight.Contracts;
 using Microsoft.Playwright;
 using static Enlight.Tests.L02.Browser;
@@ -163,6 +164,69 @@ public partial class PreviewTests
     }
 
     [Test]
+    public async Task The_installed_sample_runs_in_its_frame_within_its_declared_state()
+    {
+        var root = Directory.CreateTempSubdirectory("enlight-l03-").FullName;
+        try
+        {
+            var sample = Checklist.Install(root);
+            var module = sample.Modules().Single();
+            var node = sample.Node.ToString();
+            JsonObject Shown(IReadOnlyList<LearnerModule> modules) => JsonNode.Parse(JsonSerializer.Serialize(
+                LearnerProjection.Create(sample.Course, modules, placeholders: true),
+                LearnerJson.Default.LearnerCourse))!.AsObject();
+
+            await using var preview = await Fixture.Open(
+                Encoding.UTF8.GetString(module.Code), module.ModuleId, module.MaxStateCharacters);
+            await preview.Show(Shown([module]), sample.Page.ToString());
+            var activity = preview.Player.FrameLocator($"[data-node='{node}'] iframe");
+            await activity.GetByLabel("Wear a helmet").CheckAsync();
+            await preview.Until($"window.enlightPreview.state.moduleStates.some(m => m.activityId === '{node}')");
+
+            await preview.Click("Suspend");
+            await preview.Click("Resume");
+            await preview.Until("window.enlightPreview.ready");
+            await Assertions.Expect(activity.GetByLabel("Wear a helmet")).ToBeCheckedAsync();
+            await activity.GetByLabel("Check the forklift").CheckAsync();
+            await preview.Until($"window.enlightPreview.state.completedActivities.includes('{node}')");
+
+            // More than the module declared is not kept.
+            var frame = preview.Page.Frames.Single(f => f.Url.Contains("component.html", StringComparison.Ordinal));
+            const string Kept = "() => JSON.stringify(window.enlightPreview.state.moduleStates)";
+            var before = await preview.Page.EvaluateAsync<string>(Kept);
+            await frame.EvaluateAsync("() => parent.postMessage({ type: 'save', state: { big: 'x'.repeat(200) } }, '*')");
+            await Task.Delay(300);
+            await Assert.That(await preview.Page.EvaluateAsync<string>(Kept)).IsEqualTo(before);
+
+            // Without the module the same activity is a note, and the course is still previewed.
+            await preview.Show(Shown([]), sample.Page.ToString());
+            await Assertions.Expect(preview.Player.Locator($"[data-node='{node}']")).ToContainTextAsync("Not shown:");
+            await Assertions.Expect(preview.Player.Locator($"[data-node='{node}'] iframe")).ToHaveCountAsync(0);
+            await Assert.That(preview.Errors).IsEmpty();
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Test]
+    public async Task An_attempt_does_not_follow_into_another_course_after_a_failed_preview()
+    {
+        await using var preview = await Fixture.Open();
+        await preview.Show(Lesson(), Id(10));
+        await preview.Page.EvaluateAsync("() => window.enlightPreview.fail('Not previewed.')");
+
+        const string other = "00000000-0000-0000-0000-00000000beef";
+        var next = Lesson();
+        var old = next["courseId"]!.GetValue<string>();
+        next = JsonNode.Parse(next.ToJsonString().Replace(old, other))!.AsObject();
+        await preview.Show(next, Id(10));
+        await Assert.That(await preview.Page.EvaluateAsync<string>("() => window.enlightPreview.state.courseId"))
+            .IsEqualTo(other);
+    }
+
+    [Test]
     public async Task A_delivery_package_carries_nothing_of_the_editor()
     {
         // What the delivery pages load, followed from their markup through every import.
@@ -210,9 +274,12 @@ public partial class PreviewTests
         public IFrameLocator Player => Page.FrameLocator("iframe[title='Course preview']");
         public IFrame Frame() => Page.Frames.Single(f => f.Url.StartsWith($"{PreviewTests.Player}/player.html", StringComparison.Ordinal));
 
-        public static async Task<Fixture> Open(string? component = null)
+        private string module = Probe;
+        private int maxState = 4096;
+
+        public static async Task<Fixture> Open(string? component = null, string module = Probe, int maxState = 4096)
         {
-            var fixture = new Fixture { playwright = await Playwright.CreateAsync() };
+            var fixture = new Fixture { playwright = await Playwright.CreateAsync(), module = module, maxState = maxState };
             fixture.browser = await fixture.playwright.Chromium.LaunchAsync(new() { Channel = "msedge" });
             fixture.Context = await fixture.browser.NewContextAsync();
             await fixture.Context.RouteAsync("**/*", route => fixture.Serve(route, component));
@@ -247,8 +314,8 @@ public partial class PreviewTests
             byte[]? body = null;
             if (origin is Preview or PreviewTests.Player)
             {
-                if (component is not null && path == "modules/index.json") body = JsonSerializer.SerializeToUtf8Bytes(new[] { Probe });
-                else if (component is not null && path == $"modules/{Probe}.js") body = Encoding.UTF8.GetBytes(component);
+                if (component is not null && path == "modules/index.json") body = Encoding.UTF8.GetBytes($$"""[{"id":"{{module}}","maxState":{{maxState}}}]""");
+                else if (component is not null && path == $"modules/{module}.js") body = Encoding.UTF8.GetBytes(component);
                 else if (File.Exists(file)) body = await File.ReadAllBytesAsync(file);
                 else { await route.FulfillAsync(new() { Status = 404 }); return; }
             }

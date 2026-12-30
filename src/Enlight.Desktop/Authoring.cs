@@ -60,17 +60,32 @@ internal sealed partial class Workspace
     private void Reload()
     {
         if (Selected is null) selected = shown?.Pages.FirstOrDefault()?.Id ?? default;
-        fields = Selected is { } node ? Desk.FieldsOf(node) : new("");
+        fields = Selected is { } node ? Desk.FieldsOf(node, ModuleOf(node)) : new("");
         fieldError = null;
     }
+
+    // The installed module of the node's activity, when this device may run it.
+    private LearnerModule? ModuleOf(CourseNode node) => shown is { } desk && node.Activity is { } a
+        && !LearnerContract.IsBuiltIn(a.ModuleId)
+            ? launcher.Modules.EditorModules(desk).FirstOrDefault(m =>
+                m.ModuleId == a.ModuleId && m.SchemaVersion == a.SchemaVersion)
+            : null;
 
     private void Render()
     {
         if (shown is not { } desk || desk.Pages.Length == 0 || PreviewStatus() < 0) return;
         shownRevision = desk.Course.Header.Revision;
-        ShowCourse(Path.Combine(desk.Folder, "assets", "originals"),
+        LearnerModule[] modules = [];
+        var folder = "";
+        try { (modules, folder) = launcher.Modules.PreviewModules(desk); }
+        catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            // Their activities are noted as not shown; the rest of the course is previewed.
+        }
+        ShowCourse(Path.Combine(desk.Folder, "assets", "originals"), folder,
             PreviewScript.Theme(desk.Course, desk.Theme) + ";"
-                + PreviewScript.Show(desk.Course, desk.PageOf(selected) ?? desk.Pages[0].Id));
+                + PreviewScript.Show(desk.Course, desk.PageOf(selected) ?? desk.Pages[0].Id, modules,
+                    Path.GetFileName(folder)));
     }
 
     // The recovery timer writes typing on its own, and the preview shows what has been written.
@@ -351,7 +366,7 @@ internal sealed partial class Workspace
             LearnerContract.AudioModule => "Audio",
             LearnerContract.VideoModule => "Video",
             LearnerContract.AccordionModule => "Accordion",
-            { } module => module,
+            { } module => ModuleOf(node)?.Name ?? module,
             null => node.Kind.ToString(),
         }, 21));
         if (desk.ReadOnly)
@@ -414,6 +429,13 @@ internal sealed partial class Workspace
                         column.Add(new ActionButton("Remove captions",
                             () => Act(d => d.SetCaptions(selected, null)), ButtonVariant.Outline));
                     if (Tools.Active(DesktopModules.Media)) MediaButtons(column, node);
+                    break;
+                case { } when fields.Values is not null:
+                    ModuleFields(column, node);
+                    break;
+                case { } other when !LearnerContract.IsBuiltIn(other):
+                    column.Add(new Banner("Its content is kept as it is. To edit it, turn its module on and trust "
+                        + "the course under Modules.", Tone.Info));
                     break;
             }
             column.Add(new ActionButton("Apply changes", Submit, ButtonVariant.Primary));
@@ -516,6 +538,73 @@ internal sealed partial class Workspace
             () => Restructure([.. fields.Sections ?? [], new("New section", "")]), ButtonVariant.Outline));
     }
 
+    // One field for each property the module declares, named as it names it.
+    private void ModuleFields(List<Blob> column, CourseNode node)
+    {
+        var values = fields.Values!;
+        void Set(int at, ModuleValue value)
+        {
+            var next = fields.Values!.ToArray();
+            next[at] = value;
+            Type(fields with { Values = next });
+        }
+        for (var i = 0; i < values.Length; i++)
+        {
+            var at = i;
+            var value = values[at];
+            var label = value.Name;
+            switch (value.Kind)
+            {
+                case "flag":
+                    column.Add(new Checkbox(value.Flag, on => { Set(at, fields.Values![at] with { Flag = on }); Rebuild(); },
+                        label) { Key = $"value-{node.Id}-{label}" });
+                    break;
+                case "number":
+                    column.Add(new TextField(value.Text, text => Set(at, fields.Values![at] with { Text = text }), label)
+                    {
+                        Key = $"value-{node.Id}-{label}", Label = label, AccessibilityName = label,
+                        OnSubmit = _ => Submit()
+                    });
+                    break;
+                case "texts":
+                    var items = value.Items ?? [];
+                    void Restructure(IEnumerable<string> next)
+                    {
+                        Set(at, fields.Values![at] with { Items = [.. next] });
+                        Rebuild();
+                    }
+                    column.Add(Heading(label, 15));
+                    for (var j = 0; j < items.Length; j++)
+                    {
+                        var item = j;
+                        var name = $"{label} {item + 1}";
+                        column.Add(new TextField(items[item], text =>
+                            {
+                                var next = fields.Values![at].Items!.ToArray();
+                                next[item] = text;
+                                Set(at, fields.Values![at] with { Items = next });
+                            }, name)
+                            {
+                                Key = $"value-{node.Id}-{label}-{item}", Label = name, AccessibilityName = name,
+                                OnSubmit = _ => Submit()
+                            });
+                        column.Add(Buttons($"value-{label}-{item}", new ActionButton("Remove",
+                            () => Restructure(fields.Values![at].Items!.Where((_, k) => k != item)), ButtonVariant.Ghost)
+                            { AccessibilityName = $"Remove {name}" }));
+                    }
+                    if (items.Length < ModuleValue.MostItems)
+                        column.Add(new ActionButton("Add an item",
+                            () => Restructure([.. fields.Values![at].Items ?? [], ""]), ButtonVariant.Outline)
+                            { AccessibilityName = $"Add to {label}", Key = $"add-{label}" });
+                    break;
+                default:
+                    column.Add(new TextArea(value.Text, text => Set(at, fields.Values![at] with { Text = text }), label)
+                        { Key = $"value-{node.Id}-{label}", Label = label, AccessibilityName = label });
+                    break;
+            }
+        }
+    }
+
     private void MediaButtons(List<Blob> column, CourseNode node)
     {
         var shows = node.AssetIds.FirstOrDefault(id =>
@@ -572,6 +661,10 @@ internal sealed partial class Workspace
                 };
                 commands[$"insert-{kind}"] = ($"Insert {name}", "", () => Act(d => d.Insert(kind, selected)));
             }
+            // Installed activities, of the modules this course locks and this device may run.
+            foreach (var module in launcher.Modules.EditorModules(desk).Where(m => Desk.FirstTrigger(m) is not null))
+                commands[$"insert-module-{module.ModuleId}"] =
+                    ($"Insert {module.Name}", "", () => Act(d => d.InsertModule(module, selected)));
             commands["duplicate"] = ("Duplicate", "Ctrl+D", () => Act(d => d.Duplicate(selected)));
             commands["delete"] = ("Delete", "Del", () => Act(d => d.Delete(selected)));
             commands["up"] = ("Move up", "Alt+Up", () => Act(d => d.Shift(selected, -1)));

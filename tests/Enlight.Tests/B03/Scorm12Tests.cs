@@ -40,6 +40,54 @@ public sealed class Scorm12Tests : IDisposable
     private const string Right = "Stop and report it", Wrong = "Step around it through the vehicle lane";
 
     [Test]
+    public async Task An_installed_activity_is_delivered_completes_and_resumes()
+    {
+        var sample = Checklist.Install(root);
+        var (report, files) = await sample.Publish(Scorm12Publisher.Create());
+        await Assert.That(report.Findings).IsEmpty();
+        await Assert.That(files.Keys).Contains("component.html").And.Contains("dist/component.js")
+            .And.Contains($"modules/{Checklist.Id}.js").And.Contains("modules/NOTICES.txt");
+        await Assert.That(Encoding.UTF8.GetString(files["imsmanifest.xml"])).Contains($"modules/{Checklist.Id}.js");
+
+        await using var lms = await Open(files);
+        await lms.Saved();
+        // The quiz alone leaves the course open: the module's activity is required too.
+        await lms.Answer(Right);
+        await lms.Saved();
+        await Assert.That(await lms.Record("cmi.core.lesson_status")).IsEqualTo("incomplete");
+        var activity = lms.Course.FrameLocator($"[data-node='{sample.Node}'] iframe");
+        await activity.GetByLabel("Wear a helmet").CheckAsync();
+        await lms.Press("Save and exit");
+        await lms.Saved("Saved. You can close this window.");
+        var kept = await lms.Record("cmi.suspend_data");
+        await Assert.That(kept).Contains("""{"ticked":[0]}""");
+
+        await lms.Page.EvaluateAsync("() => window.enlightLms.relaunch()");
+        await lms.Saved();
+        await lms.Go("Marked walkways");
+        await Assertions.Expect(activity.GetByLabel("Wear a helmet")).ToBeCheckedAsync();
+        await activity.GetByLabel("Check the forklift").CheckAsync();
+        await lms.Saved();
+        await Assert.That(await lms.Record("cmi.core.lesson_status")).IsEqualTo("passed");
+        var taken = await sample.Take();
+        await Assert.That((await lms.Record("cmi.suspend_data")).Length)
+            .IsLessThanOrEqualTo(SavedProgress.Bound(taken.Snapshot!.Course(), PlayerDelivery.ModuleStates(taken.Snapshot)));
+        await Assert.That(lms.Errors).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_module_state_too_large_for_1_2_is_blocked_and_2004_still_takes_it()
+    {
+        var sample = Checklist.Install(root, maxState: 4096);
+        var (blocked, _) = await sample.Publish(Scorm12Publisher.Create());
+        await Assert.That(blocked.Package).IsNull();
+        var finding = blocked.Findings.Single(f => f.Code == "suspend-too-large");
+        await Assert.That(finding.NodeId).IsEqualTo(sample.Node);
+        var (built, _) = await sample.Publish(Enlight.Publishers.Scorm2004.Scorm2004Publisher.Create());
+        await Assert.That(built.Package).IsNotNull();
+    }
+
+    [Test]
     public async Task The_package_has_one_launchable_sco_listed_by_its_manifest()
     {
         var (report, files) = await Publish();

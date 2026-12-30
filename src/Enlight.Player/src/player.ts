@@ -1,5 +1,6 @@
 // Draws a course into an element. A page is built once and then refreshed, so focus and media playback
 // survive every change. Author text is only ever set as text.
+import type { Components } from './components.js';
 import type { LearnerCourse, LearnerEvent, SessionState } from './contract.js';
 import { loadCourse, type Activity, type CourseAsset, type CourseNode, type Section } from './course.js';
 import { Session } from './session.js';
@@ -30,8 +31,8 @@ export type PlayerOptions = {
     onState?: (state: SessionState) => void;
     assetUrl?: (asset: CourseAsset) => string;
     newId?: () => string;
-    /** Modules that have their own code at modules/<id>.js. */
-    components?: ReadonlySet<string>;
+    /** Modules that have their own code at modules/<id>.js, and the characters of state each may save. */
+    components?: Components;
 };
 
 export type Player = {
@@ -325,9 +326,12 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
         const message = event.data;
         if (message?.type === 'complete') session.completed(activity.id);
         else if (message?.type === 'save') {
+            // Kept as the JSON that was measured, against what the module declared. Publishing counts on that.
+            const most = activity.module.kind === 'component' ? options.components!.get(activity.module.moduleId)! : 0;
             const state = message.state;
-            if (state && typeof state === 'object' && !Array.isArray(state) && JSON.stringify(state).length <= 4096)
-                session.keep(activity.id, state);
+            if (!state || typeof state !== 'object' || Array.isArray(state)) return;
+            const json = JSON.stringify(state);
+            if (json.length <= most) session.keep(activity.id, JSON.parse(json));
         } else if (message?.type === 'size' && Number.isFinite(message.height))
             frame.style.height = `${Math.min(2000, Math.max(40, message.height))}px`;
     }

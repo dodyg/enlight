@@ -1,5 +1,6 @@
 // Delivery to an LMS: the player in the launched page, and the attempt written through the edition's API object.
 // Each edition names its calls and data elements. Nothing is shown as saved until the LMS has accepted the commit.
+import { loadComponents, type Components } from '../components.js';
 import { parse, type LearnerCourse, type LearnerEvent, type SessionState } from '../contract.js';
 import { createPlayer, type Player } from '../player.js';
 import { themeFrom } from '../theme.js';
@@ -20,6 +21,9 @@ export type Edition = {
     /** What is written as a session ends. `final` when the attempt is not to be resumed. */
     ending(final: boolean, milliseconds: number): [string, string][];
 };
+
+const builtIn = new Set(['text', 'quiz', 'multiple-response', 'accordion', 'image', 'audio', 'video']
+    .map(name => `org.enlight.${name}`));
 
 type Api = { [call: string]: (...values: string[]) => string };
 
@@ -158,9 +162,11 @@ export function deliver(edition: Edition) {
         return response.text();
     }
 
+    let components: Components = new Map();
+
     function show(saved: SessionState | null, theme: string) {
         player = createPlayer(root, {
-            course, state: saved, theme: themeFrom(theme) ?? undefined, onEvent: happened, onState: changed,
+            course, state: saved, theme: themeFrom(theme) ?? undefined, onEvent: happened, onState: changed, components,
         });
         bar.hidden = false;
         leave.disabled = false;
@@ -176,6 +182,8 @@ export function deliver(edition: Edition) {
         try {
             course = parse('course', await file('course.json'));
             theme = await file('theme.json');
+            // Only a course with another module's activity comes with their code.
+            if (course.nodes.some(n => n.activity && !builtIn.has(n.activity.moduleId))) components = await loadComponents();
         } catch {
             alertWith('This course cannot be opened. Its files are incomplete.', ['Retry', () => { void start(); }]);
             return;

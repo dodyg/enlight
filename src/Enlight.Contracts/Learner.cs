@@ -16,6 +16,12 @@ public static class LearnerContract
     public const string AudioModule = "org.enlight.audio";
     public const string VideoModule = "org.enlight.video";
 
+    /// <summary>The most another module's activity can save for a learner, in characters.</summary>
+    public const int MostModuleState = 4096;
+
+    /// <summary>The largest integer both readers hold exactly, for revisions and event numbers.</summary>
+    public const long MostInteger = (1L << 53) - 1;
+
     /// <summary>Whether the player draws this activity itself.</summary>
     public static bool IsBuiltIn(string module) => module is TextModule or QuizModule or MultipleResponseModule
         or AccordionModule or ImageModule or AudioModule or VideoModule;
@@ -33,6 +39,16 @@ public sealed record LearnerNode(Guid Id, Guid ParentId, string Kind, string Tit
 public sealed record LearnerActivity(string ModuleId, int SchemaVersion, bool Required, string Trigger, JsonElement Data);
 public sealed record LearnerAsset(Guid Id, string Path, string Sha256, string MediaType);
 public sealed record LearnerAssessment(Guid[] Questions, int PassPercent, int MaxSubmissions);
+
+/// <summary>
+/// What a trusted module gives the player. It is not part of the contract's documents: the host reads it from a
+/// verified package and uses it to build them.
+/// </summary>
+/// <param name="Fields">The payload properties a learner may receive, each as text, texts, number or flag.</param>
+/// <param name="Code">The player code, which runs in a frame without an origin.</param>
+public sealed record LearnerModule(
+    string ModuleId, string Name, string Version, string Publisher, string License, int SchemaVersion,
+    string[] Triggers, int MaxStateCharacters, IReadOnlyDictionary<string, string> Fields, byte[] Code);
 
 public sealed record TextData(string Text, string Summary, string Detail);
 /// <summary>The feedback is what the author adds under "Correct." or "Not correct.", and may be left out.</summary>
@@ -134,17 +150,19 @@ public partial class LearnerJson : JsonSerializerContext
     // What the serializer cannot express: versions, closed string sets, object data and null elements.
     private static bool Valid(object? value) => value switch
     {
-        LearnerCourse c => c.SchemaVersion == LearnerContract.Version && All(c.Nodes, Node) && All(c.Assets, _ => true),
-        SessionState s => s.SchemaVersion == LearnerContract.Version && Completion(s.Completion) && Success(s.Success)
+        LearnerCourse c => c.SchemaVersion == LearnerContract.Version && Exact(c.Revision) && All(c.Nodes, Node) && All(c.Assets, _ => true),
+        SessionState s => s.SchemaVersion == LearnerContract.Version && Exact(s.Revision) && Exact(s.Sequence)
+            && Completion(s.Completion) && Success(s.Success)
             && All(s.Responses, r => r.Selected is not null) && All(s.ModuleStates, m => Object(m.Data)),
-        LearnerEvent e => e.SchemaVersion == LearnerContract.Version && e switch
+        LearnerEvent e => e.SchemaVersion == LearnerContract.Version && Exact(e.Revision) && Exact(e.Sequence)
+            && e switch
         {
             AnswersSubmitted a => All(a.Answers, r => r.Selected is not null),
             CompletionChanged c => Completion(c.Completion),
             SuccessChanged s => Success(s.Success),
             _ => true,
         },
-        PlayerMessage m => m.SchemaVersion == LearnerContract.Version && m switch
+        PlayerMessage m => m.SchemaVersion == LearnerContract.Version && Exact(m.Revision) && m switch
         {
             Start s => Valid(s.Course) && Same(s, s.Course.CourseId, s.Course.Revision)
                 && (s.State is null || Valid(s.State) && s.State.CourseId == s.CourseId),
@@ -160,6 +178,8 @@ public partial class LearnerJson : JsonSerializerContext
     private static bool Node(LearnerNode n) =>
         n.Kind is "group" or "page" or "article" or "block" or "component"
         && (n.Activity is null || Object(n.Activity.Data));
+    private static bool Exact(long value) =>
+        value is >= -LearnerContract.MostInteger and <= LearnerContract.MostInteger;
     private static bool Object(JsonElement data) => data.ValueKind == JsonValueKind.Object;
     private static bool Completion(string value) => value is "incomplete" or "completed";
     private static bool Success(string value) => value is "unknown" or "passed" or "failed";

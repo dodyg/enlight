@@ -2,7 +2,8 @@
 // published player. The editor calls window.enlightPreview; the player is heard only from its own frame.
 import { contractVersion, parse, type LearnerCourse, type PlayerMessage, type SessionState } from '../contract.js';
 
-type Show = { course: LearnerCourse; pageId: string; player: string };
+/** `modules` changes when other modules' code beside the player does, which the course itself may not show. */
+type Show = { course: LearnerCourse; pageId: string; player: string; modules?: string };
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const stage = element('stage');
@@ -41,9 +42,10 @@ const preview = {
         const before = shown;
         shown = next;
         const same = before !== null && before.course.courseId === next.course.courseId
-            && JSON.stringify(before.course) === JSON.stringify(next.course);
+            && before.modules === next.modules && JSON.stringify(before.course) === JSON.stringify(next.course);
         if (same && state?.bookmark?.pageId === next.pageId) return;
-        if (before && before.course.courseId !== next.course.courseId) state = null;
+        // The attempt belongs to its course, also when another course failed to show in between.
+        if (state && state.courseId !== next.course.courseId) state = null;
         // The author looks at this page; the answers so far stay.
         if (!same || before!.pageId !== next.pageId) load();
     },

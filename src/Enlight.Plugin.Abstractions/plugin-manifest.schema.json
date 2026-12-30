@@ -39,7 +39,14 @@
             "properties": {
               "schemaVersion": { "type": "integer", "minimum": 1 },
               "triggers": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/line" } },
-              "maxStateCharacters": { "type": "integer", "minimum": 0 }
+              "maxStateCharacters": { "type": "integer", "minimum": 0 },
+              "learner": {
+                "type": ["object", "null"],
+                "description": "The payload properties a learner may receive. A package needs it, and entry.player, to be shown.",
+                "maxProperties": 30,
+                "propertyNames": { "pattern": "^[a-z][A-Za-z0-9]{0,39}$" },
+                "additionalProperties": { "enum": ["text", "texts", "number", "flag"] }
+              }
             }
           }
         }

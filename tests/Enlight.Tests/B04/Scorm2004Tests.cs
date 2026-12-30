@@ -57,6 +57,33 @@ public sealed class Scorm2004Tests : IDisposable
     }
 
     [Test]
+    public async Task An_installed_activity_completes_and_resumes_in_2004()
+    {
+        var sample = Checklist.Install(root);
+        var (report, files) = await sample.Publish(Scorm2004Publisher.Create());
+        await Assert.That(report.Findings).IsEmpty();
+
+        await using var lms = await SimulatedLms.Open(files, "scorm2004");
+        await lms.Saved();
+        await lms.Answer(Right);
+        var activity = lms.Course.FrameLocator($"[data-node='{sample.Node}'] iframe");
+        await activity.GetByLabel("Wear a helmet").CheckAsync();
+        await lms.Press("Save and exit");
+        await lms.Saved("Saved. You can close this window.");
+        await Assert.That(await lms.Record("cmi.completion_status")).IsEqualTo("incomplete");
+
+        await lms.Page.EvaluateAsync("() => window.enlightLms.relaunch()");
+        await lms.Saved();
+        await lms.Go("Marked walkways");
+        await Assertions.Expect(activity.GetByLabel("Wear a helmet")).ToBeCheckedAsync();
+        await activity.GetByLabel("Check the forklift").CheckAsync();
+        await lms.Saved();
+        await Assert.That(await lms.Record("cmi.completion_status")).IsEqualTo("completed");
+        await Assert.That(await lms.Record("cmi.success_status")).IsEqualTo("passed");
+        await Assert.That(lms.Errors).IsEmpty();
+    }
+
+    [Test]
     public async Task The_2004_package_is_complete_without_anything_of_1_2()
     {
         // A 1.2 target that fails leaves the 2004 build as it is, and neither publisher uses the other.

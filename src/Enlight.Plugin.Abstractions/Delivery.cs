@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using Enlight.Contracts;
 
@@ -19,13 +20,15 @@ public static class SavedProgress
     /// The longest text the codec can write for this course, in characters. It counts every activity done and
     /// answered with its longest answer. Keep in step with codec.ts.
     /// </summary>
-    public static int Bound(LearnerCourse course) =>
+    /// <param name="modules">The most each other module saves for an activity, see <see cref="PlayerDelivery.ModuleStates"/>.</param>
+    public static int Bound(LearnerCourse course, IReadOnlyDictionary<string, int>? modules = null) =>
         // Both IDs, the revision, the event number, the bookmark, the submissions and the best score.
-        170 + course.Nodes.Where(n => n.Activity is not null).Sum(n => EntryBound(n.Activity!));
+        170 + course.Nodes.Where(n => n.Activity is not null).Sum(n => EntryBound(n.Activity!, modules));
 
     /// <summary>Errors for what stops a course from being delivered by a target that keeps this many characters.</summary>
-    public static List<Finding> Check(LearnerCourse course, int limit, string target)
+    public static List<Finding> Check(PublicationSnapshot snapshot, int limit, string target)
     {
+        var (course, modules) = (snapshot.Course(), PlayerDelivery.ModuleStates(snapshot));
         var findings = new List<Finding>();
         void Error(string code, Guid? node, string message, string repair) =>
             findings.Add(new(FindingSeverity.Error, code, node, message, repair));
@@ -33,9 +36,9 @@ public static class SavedProgress
         foreach (var node in course.Nodes)
         {
             if (node.Activity is not { } activity) continue;
-            if (!LearnerContract.IsBuiltIn(activity.ModuleId))
-                Error("no-component", node.Id, $"“{node.Title}” is drawn by a module, which this package cannot carry.",
-                    "Replace it with a built-in activity.");
+            if (!LearnerContract.IsBuiltIn(activity.ModuleId) && !modules.ContainsKey(activity.ModuleId))
+                Error("no-component", node.Id, $"“{node.Title}” is drawn by a module, which this package does not carry.",
+                    "Turn the module on and trust it, or replace the activity with a built-in one.");
             else if (Count(activity.Data, "choices") > MostPositions || Count(activity.Data, "sections") > MostPositions)
                 Error("too-many", node.Id, $"“{node.Title}” has more than {MostPositions} choices or sections.",
                     "Split it.");
@@ -46,10 +49,10 @@ public static class SavedProgress
                 $"“{twice.First().Title}” cannot be told from another part in saved progress.",
                 "Delete it and add it again.");
 
-        if (Bound(course) is var bound && bound > limit)
+        if (Bound(course, modules) is var bound && bound > limit)
         {
             var largest = course.Nodes.Where(n => n.Activity is not null)
-                .OrderByDescending(n => EntryBound(n.Activity!)).ThenBy(n => n.ReadingOrder).Take(3);
+                .OrderByDescending(n => EntryBound(n.Activity!, modules)).ThenBy(n => n.ReadingOrder).Take(3);
             Error("suspend-too-large", largest.FirstOrDefault()?.Id,
                 $"Saved progress could need {bound} characters, and {target} holds {limit}. "
                 + $"Largest: {string.Join(", ", largest.Select(n => $"“{n.Title}”"))}.",
@@ -58,10 +61,12 @@ public static class SavedProgress
         return findings;
     }
 
-    // ["12345678",done,selected,submitted,open,seen], with trailing zeros left out.
-    private static int EntryBound(LearnerActivity activity)
+    // ["12345678",done,selected,submitted,open,seen,component], with trailing zeros left out.
+    private static int EntryBound(LearnerActivity activity, IReadOnlyDictionary<string, int>? modules)
     {
         const int Done = 15; // ["12345678",1],
+        // The four zeros before another module's state, and its comma.
+        if (modules?.TryGetValue(activity.ModuleId, out var state) == true) return Done + 9 + state;
         static int Digits(int positions) =>
             ((1L << Math.Clamp(positions, 0, MostPositions)) - 1).ToString(CultureInfo.InvariantCulture).Length;
         if (Count(activity.Data, "choices") is > 0 and var choices) return Done + 1 + Digits(choices) + 2;
@@ -77,15 +82,61 @@ public static class SavedProgress
 
 public static class PlayerDelivery
 {
+    /// <summary>Which modules have code beside the player, and the state each may save. See components.ts.</summary>
+    public const string ModuleIndex = "modules/index.json";
+
+    /// <summary>The files that stand beside the player for these modules, with a notice of whose they are.</summary>
+    public static List<(string Path, byte[] Content)> ModuleFiles(IEnumerable<LearnerModule> modules)
+    {
+        var sorted = modules.OrderBy(m => m.ModuleId, StringComparer.Ordinal).ToArray();
+        if (sorted.Length == 0) return [];
+        using var index = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(index))
+        {
+            writer.WriteStartArray();
+            foreach (var module in sorted)
+            {
+                writer.WriteStartObject();
+                writer.WriteString("id", module.ModuleId);
+                writer.WriteNumber("maxState", module.MaxStateCharacters);
+                writer.WriteEndObject();
+            }
+            writer.WriteEndArray();
+        }
+        var notices = string.Concat(sorted.Select(m =>
+            $"{m.Name} {m.Version} ({m.ModuleId}) by {m.Publisher}. License: {m.License}.\n"));
+        return
+        [
+            .. sorted.Select(m => ($"modules/{m.ModuleId}.js", m.Code)),
+            (ModuleIndex, index.ToArray()),
+            ("modules/NOTICES.txt", Encoding.UTF8.GetBytes(notices)),
+        ];
+    }
+
+    /// <summary>The most each module of the snapshot saves for one activity, by module ID.</summary>
+    public static Dictionary<string, int> ModuleStates(PublicationSnapshot snapshot)
+    {
+        if (snapshot.Files.FirstOrDefault(f => f.Path == ModuleIndex) is not { } file) return [];
+        using var stream = file.Open();
+        using var index = JsonDocument.Parse(stream);
+        return index.RootElement.EnumerateArray().ToDictionary(
+            m => m.GetProperty("id").GetString()!, m => m.GetProperty("maxState").GetInt32(), StringComparer.Ordinal);
+    }
+
     /// <summary>
-    /// The snapshot files an LMS package needs: everything but the preview's pages, the frame for module
-    /// components and the adapters of other targets.
+    /// The snapshot files an LMS package needs: everything but the preview's pages and the adapters of other
+    /// targets. The frame for module components goes only with a course that has some.
     /// </summary>
     /// <param name="page">The launched page.</param>
     /// <param name="adapter">The folder of this target's adapter under dist.</param>
-    public static List<SnapshotFile> Files(PublicationSnapshot snapshot, string page, string adapter) =>
-        [.. snapshot.Files.Where(f => f.Path is not ("dist/frame.js" or "dist/component.js")
-            && (f.Path == page || !f.Path.EndsWith(".html", StringComparison.Ordinal))
+    public static List<SnapshotFile> Files(PublicationSnapshot snapshot, string page, string adapter)
+    {
+        var components = snapshot.Files.Any(f => f.Path == ModuleIndex);
+        return [.. snapshot.Files.Where(f => f.Path != "dist/frame.js"
+            && (components || f.Path != "dist/component.js")
+            && (f.Path == page || components && f.Path == "component.html"
+                || !f.Path.EndsWith(".html", StringComparison.Ordinal))
             && (!f.Path.StartsWith("dist/scorm", StringComparison.Ordinal)
                 || f.Path.StartsWith($"dist/{adapter}/", StringComparison.Ordinal)))];
+    }
 }

@@ -15,7 +15,11 @@ namespace Enlight.Publishing;
 /// </param>
 public sealed record PublishSource(
     CourseContent Course, CourseTheme Theme, ModulePin[] Pins, string ProjectFolder, string PlayerFolder,
-    Func<CourseContent, Task<IReadOnlyList<Finding>>>? ModuleChecks = null);
+    Func<CourseContent, Task<IReadOnlyList<Finding>>>? ModuleChecks = null)
+{
+    /// <summary>The player code of other modules that this device may deliver, see <c>PlayerModules.Of</c>.</summary>
+    public IReadOnlyList<LearnerModule> Modules { get; init; } = [];
+}
 
 /// <summary>No snapshot when a finding is an error.</summary>
 public sealed record Preparation(PublicationSnapshot? Snapshot, Finding[] Findings);
@@ -44,15 +48,26 @@ public static class Snapshot
                 "Publish with its modules trusted and running."));
         cancellation.ThrowIfCancellationRequested();
 
+        // Said at the node, before anything is read: an activity is never left out of a package quietly.
+        foreach (var node in course.Nodes)
+            if (LearnerProjection.Problem(node, source.Modules) is { } problem)
+                findings.Add(Error("module-unavailable", node.Id, problem,
+                    "Turn the module on and trust it, correct the activity, or replace it."));
+        if (findings.Any(f => f.Severity == FindingSeverity.Error)) return new(null, [.. findings]);
+
         var files = new SortedDictionary<string, byte[]>(StringComparer.Ordinal);
         try
         {
             var learner = JsonSerializer.SerializeToUtf8Bytes(
-                LearnerProjection.Create(course), LearnerJson.Default.LearnerCourse);
+                LearnerProjection.Create(course, source.Modules), LearnerJson.Default.LearnerCourse);
             // The player refuses what the contract does, so publishing does too.
             var delivered = LearnerJson.Read(learner, LearnerJson.Default.LearnerCourse);
             files[PublicationSnapshot.CoursePath] = learner;
             files[PublicationSnapshot.ThemePath] = Encoding.UTF8.GetBytes(PlayerTheme.Json(course, theme));
+            var shown = delivered.Nodes.Select(n => n.Activity?.ModuleId).ToHashSet();
+            foreach (var (path, content) in PlayerDelivery.ModuleFiles(
+                source.Modules.Where(m => shown.Contains(m.ModuleId))))
+                files[path] = content;
 
             var used = delivered.Assets.Select(a => a.Id).ToHashSet();
             if (theme.Logo is { } logo) used.Add(logo);

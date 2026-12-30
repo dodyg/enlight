@@ -12,7 +12,12 @@
       "kind": "Activity",
       "id": "dev.enlight.sample.checklist",
       "title": "Checklist",
-      "activity": { "schemaVersion": 1, "triggers": ["completed"], "maxStateCharacters": 200 }
+      "activity": {
+        "schemaVersion": 1,
+        "triggers": ["completed"],
+        "maxStateCharacters": 200,
+        "learner": { "items": "texts" }
+      }
     },
     { "kind": "Validator", "id": "dev.enlight.sample.checklist.items", "title": "Checklist items" },
     { "kind": "Command", "id": "dev.enlight.sample.checklist.count", "title": "Count checklists" }
@@ -20,7 +25,7 @@
   "help": [
     { "title": "Checklist", "markdown": "A list that a learner ticks off. Its activity is complete when every item is ticked." }
   ],
-  "entry": { "editor": "editor/main.js" },
+  "entry": { "editor": "editor/main.js", "player": "player/main.js" },
   "permissions": ["course.read"],
   "dataSchemaVersion": 1
 }

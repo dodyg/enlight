@@ -21,21 +21,51 @@ internal sealed partial class LessonData : JsonSerializerContext;
 /// </summary>
 public static class LearnerProjection
 {
-    public static LearnerCourse Create(CourseContent course)
+    private const int MostText = 10_000;
+    private const int MostTexts = 100;
+
+    /// <param name="modules">The other modules this device may deliver for the course.</param>
+    /// <param name="placeholders">
+    /// For the editor's preview only: an activity that cannot be delivered is shown as a note saying so.
+    /// </param>
+    public static LearnerCourse Create(
+        CourseContent course, IReadOnlyList<LearnerModule>? modules = null, bool placeholders = false)
     {
         var used = course.Nodes.SelectMany(n => n.AssetIds).ToHashSet();
         return new(LearnerContract.Version, course.Header.Id, course.Header.Revision, course.Header.Title,
-            course.Nodes.Select(n => new LearnerNode(n.Id, n.ParentId, n.Kind.ToString().ToLowerInvariant(), n.Title,
-                n.ReadingOrder, [.. n.Prerequisites], [.. n.Links], [.. n.AssetIds],
-                n.Activity is { } a
-                    ? new LearnerActivity(a.ModuleId, a.SchemaVersion, a.Required, a.Trigger, Data(a))
-                    : null) { Paired = n.Paired }).ToArray(),
+            course.Nodes.Select(n =>
+            {
+                var activity = n.Activity;
+                var problem = placeholders ? Problem(n, modules) : null;
+                return new LearnerNode(n.Id, n.ParentId, n.Kind.ToString().ToLowerInvariant(), n.Title,
+                    n.ReadingOrder, [.. n.Prerequisites], [.. n.Links], problem is null ? [.. n.AssetIds] : [],
+                    problem is not null ? Placeholder(problem)
+                    : activity is null ? null
+                    : new LearnerActivity(activity.ModuleId, activity.SchemaVersion, activity.Required,
+                        activity.Trigger, Data(n, activity, modules))) { Paired = n.Paired };
+            }).ToArray(),
             course.Assets.Where(a => used.Contains(a.Id)).Select(Deliver).ToArray(),
             course.Assessment is { } s ? new([.. s.Questions], s.PassPercent, s.MaxSubmissions) : null);
     }
 
+    /// <summary>Why another module's activity cannot be delivered, or null. The player's own are not judged.</summary>
+    public static string? Problem(CourseNode node, IReadOnlyList<LearnerModule>? modules)
+    {
+        if (node.Activity is not { } activity || LearnerContract.IsBuiltIn(activity.ModuleId)) return null;
+        try
+        {
+            Data(node, activity, modules);
+            return null;
+        }
+        catch (InvalidDataException error) { return error.Message; }
+    }
+
+    private static LearnerActivity Placeholder(string why) => new(LearnerContract.TextModule, 1, false, "view",
+        JsonSerializer.SerializeToElement(new TextData($"Not shown: {why}", "", ""), LessonData.Default.TextData));
+
     // A payload belongs to its module, so only a module the host knows can say what a learner may see.
-    private static JsonElement Data(Activity activity) => (activity.ModuleId, activity.SchemaVersion) switch
+    private static JsonElement Data(CourseNode node, Activity activity, IReadOnlyList<LearnerModule>? modules) =>
+        (activity.ModuleId, activity.SchemaVersion) switch
     {
         (LearnerContract.TextModule, 1) => Keep(activity.Payload, LessonData.Default.TextData),
         (LearnerContract.QuizModule or LearnerContract.MultipleResponseModule, 1) =>
@@ -44,9 +74,53 @@ public static class LearnerProjection
         (LearnerContract.ImageModule, 1) => Keep(activity.Payload, LessonData.Default.ImageData),
         (LearnerContract.AudioModule or LearnerContract.VideoModule, 1) =>
             Keep(activity.Payload, LessonData.Default.MediaData),
-        _ => throw new InvalidDataException(
-            $"The player cannot show an activity of {activity.ModuleId} (schema {activity.SchemaVersion}) yet."),
+        _ => Declared(node, activity, modules?.FirstOrDefault(m =>
+                m.ModuleId == activity.ModuleId && m.SchemaVersion == activity.SchemaVersion)),
     };
+
+    // Only the declared properties are written, each in its declared type. Whatever else the payload holds stays.
+    private static JsonElement Declared(CourseNode node, Activity activity, LearnerModule? module)
+    {
+        if (module is null)
+            throw new InvalidDataException($"“{node.Title}” needs {activity.ModuleId} "
+                + $"(schema {activity.SchemaVersion}), which this device cannot deliver.");
+        if (!module.Triggers.Contains(activity.Trigger) || activity.Trigger is not ("view" or "acknowledge" or "completed"))
+            throw new InvalidDataException($"“{node.Title}” cannot be completed by “{activity.Trigger}”.");
+        InvalidDataException Wrong(string what) => new($"“{node.Title}” {what}.");
+        try
+        {
+            using var payload = JsonDocument.Parse(activity.Payload);
+            if (payload.RootElement.ValueKind != JsonValueKind.Object) throw Wrong("holds no settings");
+            using var bytes = new MemoryStream();
+            using (var writer = new Utf8JsonWriter(bytes))
+            {
+                writer.WriteStartObject();
+                foreach (var (name, kind) in module.Fields.OrderBy(f => f.Key, StringComparer.Ordinal))
+                {
+                    if (!payload.RootElement.TryGetProperty(name, out var value) || !Is(value, kind))
+                        throw Wrong($"needs “{name}” as {kind}");
+                    writer.WritePropertyName(name);
+                    value.WriteTo(writer);
+                }
+                writer.WriteEndObject();
+            }
+            using var kept = JsonDocument.Parse(bytes.ToArray());
+            return kept.RootElement.Clone();
+        }
+        catch (JsonException) { throw Wrong("cannot be read"); }
+
+        static bool Text(JsonElement value) =>
+            value.ValueKind == JsonValueKind.String && value.GetString()!.Length <= MostText;
+        static bool Is(JsonElement value, string kind) => kind switch
+        {
+            "text" => Text(value),
+            "texts" => value.ValueKind == JsonValueKind.Array && value.GetArrayLength() <= MostTexts
+                && value.EnumerateArray().All(Text),
+            "number" => value.ValueKind == JsonValueKind.Number,
+            "flag" => value.ValueKind is JsonValueKind.True or JsonValueKind.False,
+            _ => false,
+        };
+    }
 
     // Reading into the learner type and writing it out again drops every property the type does not name.
     private static JsonElement Keep<T>(byte[] payload, JsonTypeInfo<T> type)

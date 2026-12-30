@@ -17,9 +17,10 @@ internal sealed partial class Desk
     /// refused unless the modules are asked, see <c>ModuleDesk.CheckAsync</c>.
     /// </summary>
     public Task<Preparation> FreezeAsync(
-        string playerFolder, Func<CourseContent, Task<IReadOnlyList<Finding>>>? moduleChecks = null)
+        string playerFolder, Func<CourseContent, Task<IReadOnlyList<Finding>>>? moduleChecks = null,
+        IReadOnlyList<LearnerModule>? modules = null)
     {
         if (!Flush()) throw new IOException("The last edit could not be saved, so nothing was published.");
-        return Snapshot.TakeAsync(new(Course, Theme, Pins, Folder, playerFolder, moduleChecks));
+        return Snapshot.TakeAsync(new(Course, Theme, Pins, Folder, playerFolder, moduleChecks) { Modules = modules ?? [] });
     }
 }

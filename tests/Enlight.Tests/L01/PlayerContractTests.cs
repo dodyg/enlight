@@ -49,6 +49,29 @@ public class PlayerContractTests
                 .Throws<InvalidDataException>().Because((string)item!["why"]!);
     }
 
+    // TypeScript refuses what it cannot hold exactly, so C# refuses it too.
+    [Test]
+    public async Task Integers_beyond_the_exact_range_are_rejected()
+    {
+        const long most = 9007199254740991;
+        var (course, state, @event, message) = (Fixture("course"), Fixture("state").AsArray()[0]!,
+            Fixture("events").AsArray()[0]!, Fixture("messages").AsArray()[0]!);
+        foreach (var (document, source, name) in new[]
+        {
+            ("course", course, "revision"), ("state", state, "revision"), ("state", state, "sequence"),
+            ("event", @event, "revision"), ("event", @event, "sequence"),
+        })
+        {
+            var changed = source.DeepClone();
+            changed[name] = most;
+            await Assert.That(() => RoundTrip(document, changed)).ThrowsNothing();
+            changed[name] = most + 1;
+            await Assert.That(() => RoundTrip(document, changed)).Throws<InvalidDataException>();
+        }
+        var suspend = JsonNode.Parse($$"""{"type":"suspend","schemaVersion":1,"courseId":"{{message["courseId"]}}","revision":{{most + 1}}}""")!;
+        await Assert.That(() => RoundTrip("message", suspend)).Throws<InvalidDataException>();
+    }
+
     [Test]
     public async Task Projection_drops_private_data_and_matches_fixture()
     {

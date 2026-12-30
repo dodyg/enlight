@@ -12,7 +12,7 @@ A document is UTF-8 JSON with camel-case names. Read it with `LearnerJson.Read` 
 - a string from a closed set differs, including in case;
 - a message disagrees with the course or revision of what it carries.
 
-Every property is always written, with `null` for empty. IDs are hyphenated UUIDs. Counts and ordinals are 32-bit integers. `revision` and `sequence` are integers no larger than 2^53 − 1.
+Every property is always written, with `null` for empty. IDs are hyphenated UUIDs. Counts and ordinals are 32-bit integers. `revision` and `sequence` are integers no larger than 2^53 − 1 in magnitude.
 
 Because unknown properties are refused, any addition needs a new `schemaVersion`. The two module-owned `data` objects are the exception: their contents belong to the module and its `schemaVersion`.
 
@@ -51,7 +51,7 @@ Answer keys are learner data. The player grades offline, so a learner who inspec
 
 `LearnerProjection.Create` builds this data from a course by copying named fields. It leaves out source history, review threads, local and project paths, credentials, publisher presets, module pins and extension values. It keeps only assets that a node names in `assetIds`.
 
-Activity payloads are author data, so they are never copied as they are. A bundled payload is read into the learner type above and written again, which drops every other property. A module or schema without a projection stops the build. H01 and B01 will let other modules supply their own.
+Activity payloads are author data, so they are never copied as they are. A bundled payload is read into the learner type above and written again, which drops every other property. Another module [declares](module-sdk.md#learner-side) the properties a learner may receive, and only those are written, each checked against its type. A module or schema that cannot be delivered stops the build at its activity. The preview shows a note in its place.
 
 Titles, lesson text and other visible strings are copied as written. The projection does not search them for private content.
 
@@ -132,7 +132,7 @@ Every message has `type`, `schemaVersion`, `courseId` and `revision`.
 
 `player.html` is the player in a frame of its own. The page that holds it passes `course`, `revision` and `host` (its origin) in the address. The player reads a message only when it comes from that page at that origin and names that course and revision. It sends `ready`, then a `state` as soon as the course is on screen.
 
-A module other than the bundled seven supplies `modules/<moduleId>.js`, listed in `modules/index.json`. Its code runs in `component.html`, in a frame sandboxed to `allow-scripts` alone, so it has no origin and reaches neither the player, the host nor an LMS API. It registers with `enlightComponent(activity => …)` and receives `root`, `data`, `state`, `complete()` and `save(state)`. The player accepts only those two requests and a height, only from the frame it made, and keeps at most 4096 characters of state. `completed` is the trigger for such an activity, besides `view` and `acknowledge`. A course that names a module without code is refused.
+A module other than the bundled seven supplies `modules/<moduleId>.js`, listed in `modules/index.json` as `{"id", "maxState"}`. Its code runs in `component.html`, in a frame sandboxed to `allow-scripts` alone, so it has no origin and reaches neither the player, the host nor an LMS API. It registers with `enlightComponent(activity => …)` and receives `root`, `data`, `state`, `complete()` and `save(state)`. The player accepts only those two requests and a height, only from the frame it made, and keeps state only up to the module's `maxState` characters of JSON, at most 4096. `completed` is the trigger for such an activity, besides `view` and `acknowledge`. A course that names a module without code is refused.
 
 ## Editor preview
 
@@ -146,8 +146,8 @@ The editor serves these files to its WebView2 from `player/` beside the executab
 
 So that a click can select a part without the pages being able to call the editor, the editor asks the player's frame a few times a second which part was clicked. Parts carry `data-node` (components) or `data-part` (lesson heading, article, block).
 
-Not done: an installed package cannot yet declare code for the player or a learner projection, so only test components use the component frame.
+A trusted, enabled and pinned package supplies the code, see [module SDK](module-sdk.md#learner-side). The editor writes the verified files to a folder of its own on the device and serves it as `modules/`.
 
 ## Checks
 
-`./tools/Invoke-Checks.ps1 -Task L01` round-trips every valid fixture and refuses every entry of `invalid.json` in both languages, and compares the projection of a course holding private markers with `course.json`. C# also refuses duplicate properties. `JSON.parse` keeps the last one, so TypeScript cannot.
+`./tools/Invoke-Checks.ps1 -Task L01` round-trips every valid fixture and refuses every entry of `invalid.json` in both languages, and compares the projection of a course holding private markers with `course.json`. C# also refuses duplicate properties and integers written with a fraction or exponent. `JSON.parse` keeps the last duplicate and cannot tell `7.0` from `7`, so TypeScript cannot refuse either.

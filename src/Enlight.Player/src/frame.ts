@@ -1,5 +1,6 @@
 // The player in its own frame. The page around it, an editor preview or a delivery adapter, sends the course
 // and takes back events and state as contract messages.
+import { loadComponents } from './components.js';
 import { contractVersion, parse, type PlayerMessage } from './contract.js';
 import { createPlayer, type Player, type Theme } from './player.js';
 import { themeFrom } from './theme.js';
@@ -15,17 +16,7 @@ let player: Player | null = null;
 const post = (message: object) =>
     parent.postMessage(JSON.stringify({ schemaVersion: contractVersion, courseId, revision, ...message }), host);
 
-async function components(): Promise<string[]> {
-    try {
-        const response = await fetch('modules/index.json', { cache: 'no-store' });
-        const list: unknown = response.ok ? await response.json() : [];
-        return Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string') : [];
-    } catch {
-        return [];
-    }
-}
-
-const available = components();
+const available = loadComponents();
 
 // The page that holds the frame sets the theme after the #, so changing it reloads nothing and the attempt goes on.
 function theme(): Theme | null {
@@ -54,7 +45,7 @@ addEventListener('message', async event => {
             course: message.course,
             state: message.state,
             theme: theme() ?? undefined,
-            components: new Set(await available),
+            components: await available,
             onEvent: e => post({ type: 'event', event: e }),
             onState: state => post({ type: 'state', state }),
         });

@@ -3,7 +3,7 @@
 // them. SavedProgress.Bound in Enlight.Plugin.Abstractions counts the longest text this can give. Keep in step.
 import { contractVersion, parse, type LearnerCourse, type SessionState } from '../contract.js';
 
-type Kept = { submitted?: boolean; open?: boolean | number[]; seen?: number[] };
+type Kept = { submitted?: boolean; open?: boolean | number[]; seen?: number[]; component?: object };
 
 const hex = (id: string) => id.replaceAll('-', '').toLowerCase();
 const short = (id: string) => hex(id).slice(0, 8);
@@ -17,9 +17,10 @@ export function encode(state: SessionState): string {
     const kept = new Map(state.moduleStates.map(m => [m.activityId, m.data as Kept]));
     const entries = [...new Set([...done, ...answers.keys(), ...kept.keys()])].map(id => {
         const data = kept.get(id) ?? {};
-        const entry: (string | number)[] = [
+        const entry: (string | number | object)[] = [
             short(id), done.has(id) ? 1 : 0, mask(answers.get(id) ?? []), data.submitted ? 1 : 0,
             data.open === true ? 1 : Array.isArray(data.open) ? mask(data.open) : 0, mask(data.seen ?? []),
+            data.component ?? 0,
         ];
         while (entry.length > 1 && entry[entry.length - 1] === 0) entry.pop();
         return entry;
@@ -45,12 +46,18 @@ export function decode(text: string, course: LearnerCourse): SessionState {
     };
     const at = nodes.get(page);
     if (at) state.bookmark = { pageId: at.id, nodeId: nodes.get(node)?.id ?? null };
-    for (const [name, done = 0, selected = 0, submitted = 0, open = 0, seen = 0] of entries as [string, ...number[]][]) {
+    for (const [name, done = 0, selected = 0, submitted = 0, open = 0, seen = 0, component = 0] of
+        entries as [string, number?, number?, number?, number?, number?, unknown?][]) {
         const found = nodes.get(name);
         if (!found?.activity) continue;
         const { moduleId, schemaVersion } = found.activity;
         if (done) state.completedActivities.push(found.id);
         if (selected) state.responses.push({ activityId: found.id, selected: positions(selected) });
+        // Another module's own state, which only its code reads.
+        if (component && typeof component === 'object') {
+            state.moduleStates.push({ activityId: found.id, schemaVersion, data: { component } });
+            continue;
+        }
         const data: Kept = moduleId === 'org.enlight.accordion' ? { open: positions(open), seen: positions(seen) }
             : moduleId === 'org.enlight.text' ? { open: open === 1 } : submitted ? { submitted: true } : {};
         if (open || seen || submitted) state.moduleStates.push({ activityId: found.id, schemaVersion, data });
