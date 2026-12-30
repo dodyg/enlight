@@ -29,6 +29,8 @@ Rank indicates product value. Dependencies determine build order. The first usef
 | 9 | I03 · Image hotspots | Explore a diagram using pointer, keyboard or an equivalent text list | Medium |
 | 10 | I10 · Interactive video | Pause for a question, resume accurately and retain progress | High |
 
+**Status.** Built as switchable modules and checked headlessly: MD01–MD03, MD05, AUTH01–AUTH03, QA01 and X02. None of it has been checked in a native AOT publish or by hand in the desktop app. Y02, I03, I10 and the rest of this roadmap are not started. MD04 code highlighting and MD06 references beyond lesson links are not done.
+
 ## Markdown design
 
 ### Storage and compatibility
