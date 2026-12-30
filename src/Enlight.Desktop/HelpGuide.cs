@@ -97,6 +97,13 @@ internal sealed class HelpGuide
                 ("Review", "Each match shows the words around it. Clear its box to leave it alone, or choose Go to."),
                 ("Replace", "Type the replacement and choose Replace. Use Undo once to return every match.")
             ], "IDs, answer keys, settings, code and link addresses are never changed.", "find replace bulk edit term"),
+        new("exchange", "Build lessons", "Import and export Markdown",
+            "Turn an existing manual into lessons, or write the course out as Markdown.",
+            [
+                ("Import", "Press Ctrl+K and choose Import a Markdown document or a folder. Check the outline and the notes, then choose Import."),
+                ("Shape the outline", "## starts a lesson, ### an article and a horizontal rule a block. An image on its own line becomes an image component."),
+                ("Export", "Choose Export as Markdown and a folder. Read the message for what Markdown cannot hold.")
+            ], "An import adds lessons and changes nothing else. One undo removes them.", "markdown import export manual migrate"),
         new("media", "Build lessons", "Images, video and captions",
             "Library shows the files in this course, their uses and the lessons where they appear.",
             [

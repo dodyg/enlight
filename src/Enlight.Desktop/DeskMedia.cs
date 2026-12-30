@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Enlight.Application;
 using Enlight.Assets;
 using Enlight.Contracts;
 using Microsoft.Data.Sqlite;
@@ -65,6 +66,85 @@ internal sealed partial class Desk
             ? JsonSerializer.SerializeToUtf8Bytes(new ImageData(title, false, ""), LessonJson.Default.ImageData)
             : JsonSerializer.SerializeToUtf8Bytes(new MediaData("", ""), LessonJson.Default.MediaData);
         return InsertComponent(selected, title, new(module, 1, false, "view", payload), [asset]);
+    }
+
+    /// <summary>
+    /// Adds the lessons of a Markdown import after the course's own, as one change that one undo takes back.
+    /// Every image is checked before anything is added; the files stay in the library after an undo.
+    /// </summary>
+    public Edited ImportMarkdown(ImportPlan plan)
+    {
+        if (!Ready(out var problem)) return Edited.Refused(problem);
+        var assets = new Dictionary<string, Guid>();
+        foreach (var path in plan.Images)
+        {
+            try
+            {
+                if (!Enlight.Assets.Library.TypeOf(path).StartsWith("image/", StringComparison.Ordinal))
+                    return Edited.Refused($"{Path.GetFileName(path)} is not an image. Nothing was imported.");
+            }
+            catch (Exception error) when (Storage(error))
+            {
+                return Edited.Refused($"{Path.GetFileName(path)}: {error.Message} Nothing was imported.");
+            }
+        }
+        foreach (var path in plan.Images)
+        {
+            var stored = Import(path);
+            if (stored.Node is not { } id) return stored;
+            assets[path] = id;
+        }
+        var changes = new List<NodeEdit>();
+        Guid Add(Guid parent, NodeKind kind, string title, int at, Activity? activity = null, Guid[]? files = null)
+        {
+            var node = new CourseNode(Guid.NewGuid(), parent, kind, title, 0, [], [], files ?? [], activity);
+            changes.Add(new InsertNode(node, at));
+            return node.Id;
+        }
+        var pages = Children(course.Header.Id).Length;
+        Guid? first = null;
+        foreach (var lesson in plan.Lessons)
+        {
+            var page = Add(course.Header.Id, NodeKind.Page, lesson.Title, pages++);
+            first ??= page;
+            foreach (var (article, a) in lesson.Articles.Select((x, i) => (x, i)))
+            {
+                var section = Add(page, NodeKind.Article, article.Title, a);
+                foreach (var (block, b) in article.Blocks.Select((x, i) => (x, i)))
+                {
+                    var holder = Add(section, NodeKind.Block, article.Title, b);
+                    foreach (var (part, c) in block.Parts.Select((x, i) => (x, i)))
+                    {
+                        if (part.Text is { } text) Add(holder, NodeKind.Component, "Text", c, Templates.Text(text));
+                        else
+                            Add(holder, NodeKind.Component, "Image", c, new(LearnerContract.ImageModule, 1, false, "view",
+                                    JsonSerializer.SerializeToUtf8Bytes(new ImageData(part.Alt, part.Alt.Length == 0, ""),
+                                        LessonJson.Default.ImageData)), [assets[part.Image!]]);
+                    }
+                }
+            }
+        }
+        return first is { } made ? Apply(made, [.. changes]) : Edited.Refused("There is nothing to import.");
+    }
+
+    /// <summary>
+    /// Writes the course as Markdown with its images below a folder. No file that is there is written over.
+    /// </summary>
+    /// <returns>The document written, and what the Markdown leaves out.</returns>
+    public (string File, string[] Notes) ExportMarkdown(string folder)
+    {
+        var export = MarkdownExchange.Write(course, Name);
+        foreach (var image in export.Images)
+        {
+            var target = Path.Combine(folder, image.Name);
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            // Named by its contents, so one that is there is this one.
+            if (!File.Exists(target)) File.Copy(Path.Combine(Folder, image.Asset.RelativePath), target);
+        }
+        var file = Path.Combine(folder, Name + ".md");
+        for (var next = 2; File.Exists(file); next++) file = Path.Combine(folder, $"{Name} {next}.md");
+        File.WriteAllText(file, export.Markdown);
+        return (file, export.Notes);
     }
 
     /// <summary>Attaches a caption file to audio or video in place of any it had, or takes it away.</summary>

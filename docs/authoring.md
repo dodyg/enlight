@@ -104,6 +104,23 @@ Text made before Markdown keeps its old rules (`**bold**`, `*italic*`, simple li
 
 Ctrl+Shift+F, or **Search and replace** in Ctrl+K, finds words in titles, text, disclosures, questions, choices, feedback, accordion sections, media descriptions and module text. Narrow it to the current lesson or to one kind of content. IDs, answer keys, settings, code and link addresses are never searched. Each match shows its context, can be left out of the replacement and has **Go to**. **Replace** changes all chosen matches in one step that one undo takes back, and is refused if the course changed since the search. It is the **Search and replace** module.
 
+## Markdown import and export
+
+**Import a Markdown document** or **Import a folder of Markdown** in Ctrl+K reads files and shows the outline, images and anything it cannot keep. Nothing changes until you choose **Import**. The lessons are added after the course's own, in one step that one undo removes; imported images stay in the library.
+
+| Markdown | Becomes |
+| --- | --- |
+| First `#` heading, or front matter `title` | The document's name. The course keeps its title. |
+| `##` | A lesson |
+| `###` | An article |
+| Horizontal rule | A new block |
+| An image on its own line | An image component, with its alt text |
+| Everything else | A Markdown text component, as written |
+
+Folder files are read in the order of their names. Images must lie beside the document or below it. Other front matter is listed, not imported.
+
+**Export as Markdown** writes the course and an `images` folder, never over an existing file. Text, headings, articles, blocks and images read back. Disclosures become open text, headings inside text move to `####`, and questions, accordions, audio, video, captions and module components are left out; the message names them.
+
 ## Block templates
 
 Select a block, or an article to take all its blocks, and save it from the library page. Templates live in this device's preferences folder, with their own copy of every file, and are searched by name and contents.

@@ -31,7 +31,7 @@ public static class EnlightMarkdown
     private const int MostDepth = 24;
     private const string CoursePrefix = "enlight://lesson/";
 
-    private static readonly MarkdownPipeline Pipeline = Build();
+    internal static readonly MarkdownPipeline Pipeline = Build();
 
     private static MarkdownPipeline Build()
     {

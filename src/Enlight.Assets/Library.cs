@@ -16,7 +16,9 @@ public static class Library
         return project.Session.Execute(new(course.Header.Id, course.Header.Revision, [new RemoveAsset(asset)]));
     }
 
-    public static Asset Import(Project project, string path, Guid? replace = null)
+    /// <summary>The type of a file the library takes, judged by its contents.</summary>
+    /// <exception cref="InvalidDataException">The library does not take it.</exception>
+    public static string TypeOf(string path)
     {
         using var input = File.OpenRead(path);
         if (input.Length == 0) throw new InvalidDataException("Empty asset.");
@@ -52,6 +54,13 @@ public static class Library
                 throw new InvalidDataException("Invalid transcript or caption file.");
             media = extension == ".vtt" ? "text/vtt" : "text/plain";
         }
+        return media;
+    }
+
+    public static Asset Import(Project project, string path, Guid? replace = null)
+    {
+        var media = TypeOf(path);
+        using var input = File.OpenRead(path);
         if (replace is Guid target)
         {
             var old = project.Session.Snapshot().Assets.SingleOrDefault(asset => asset.Id == target)

@@ -16,6 +16,7 @@ internal sealed class DesktopModules : IDisposable
     public const string Appearance = "org.enlight.editor.appearance";
     public const string Markdown = "org.enlight.editor.markdown";
     public const string Search = "org.enlight.editor.search";
+    public const string Exchange = "org.enlight.editor.exchange";
     public const string Image = Media + ".image", Audio = Media + ".audio", Video = Media + ".video";
     public const string SaveTemplate = Templates + ".save";
 
@@ -54,6 +55,8 @@ internal sealed class DesktopModules : IDisposable
             Tool(Templates, "Block templates", (Templates, "Open block templates"), (SaveTemplate, "Save as block template")),
             Tool(Appearance, "Appearance editor", (Appearance, "Edit course appearance")),
             Tool(Search, "Search and replace", (Search, "Search and replace")),
+            Tool(Exchange, "Markdown import and export", (Exchange + ".file", "Import a Markdown document"),
+                (Exchange + ".folder", "Import a folder of Markdown"), (Exchange + ".export", "Export as Markdown")),
             Tool(Markdown, "Markdown editing", [.. new (string, string)[]
             {
                 ("heading", "Heading"), ("bold", "Bold"), ("italic", "Italic"), ("strike", "Strikethrough"),

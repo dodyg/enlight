@@ -127,7 +127,7 @@ internal sealed partial class Workspace
     // The preview is a native window laid over the canvas.
     private void Place(double scale)
     {
-        if (guide is not null || !canvas.IsMounted || !PreviewDocked || browsing || managing || settling || publishing || searching) return;
+        if (guide is not null || !canvas.IsMounted || !PreviewDocked || browsing || managing || settling || publishing || searching || importing is not null) return;
         var box = canvas.BorderBox;
         if (box.Width < 1 || box.Height < 1) return;
         var next = ((int)Math.Round(box.X * scale), (int)Math.Round(box.Y * scale),
@@ -831,6 +831,9 @@ internal sealed partial class Workspace
             case DesktopModules.Audio: InsertFile("audio", "mp3;wav"); break;
             case DesktopModules.Video: InsertFile("a video", "mp4"); break;
             case DesktopModules.Search: ShowSearch(true); break;
+            case DesktopModules.Exchange + ".file": ImportMarkdown(folder: false); break;
+            case DesktopModules.Exchange + ".folder": ImportMarkdown(folder: true); break;
+            case DesktopModules.Exchange + ".export": ExportMarkdown(); break;
             default:
                 if (FormatCommands.FirstOrDefault(c => command == $"{DesktopModules.Markdown}.{c.Id}") is { Id: not null } format)
                     Format(format.Kind);
@@ -870,7 +873,7 @@ internal sealed partial class Workspace
         {
             var id = command.Declaration.Id;
             if (id.StartsWith(DesktopModules.Markdown + ".", StringComparison.Ordinal) && !MarkdownSelected) continue;
-            if (desk.ReadOnly && id is not (DesktopModules.Media or DesktopModules.Templates or DesktopModules.Search)) continue;
+            if (desk.ReadOnly && id is not (DesktopModules.Media or DesktopModules.Templates or DesktopModules.Search or DesktopModules.Exchange + ".export")) continue;
             if (id == DesktopModules.SaveTemplate && Selected is not { Kind: NodeKind.Block or NodeKind.Article }) continue;
             commands[id] = (command.Declaration.Title, "", command.Contribution.Execute);
         }
