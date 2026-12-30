@@ -12,6 +12,8 @@ header,footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10p
 header{background:#f4f7fc;border-bottom:1px solid #dae2ef}
 strong{margin-right:auto;font-weight:600}
 header select,header button{font:inherit;color:inherit;background:white;border:1px solid #9aaac2;padding:4px 10px;border-radius:6px;cursor:pointer}
+/* The preview engine sizes a list to what it shows and draws the arrow over it, so room is kept for both. */
+#width{min-width:11em}
 header select:hover,header button:hover{border-color:#2553c9;background:#e6efff}
 :focus-visible{outline:3px solid #2553c9;outline-offset:2px}
 footer{justify-content:space-between;color:#495b76;font-size:13px}
