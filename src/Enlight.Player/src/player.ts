@@ -436,7 +436,7 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             type: 'button', role: 'tab', class: 'enl-tab', dir: 'auto', id: domId(`${id}-tab-${index}`),
             'aria-controls': domId(`${id}-${index}`), click: () => session.tab(id, index),
         }, section.title));
-        const list = element('div', { role: 'tablist', class: 'enl-tabs', 'aria-label': node.title }, ...headers);
+        const list = element('div', { role: 'tablist', class: 'enl-tablist', 'aria-label': node.title }, ...headers);
         list.addEventListener('keydown', event => {
             const back = getComputedStyle(list).direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
             const on = back === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
@@ -618,8 +618,9 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
         const { id, trigger, required, graded, module } = activity;
         if (module.kind === 'question' || !required) return;
         const hint = {
-            view: '', acknowledge: '', completed: module.kind === 'interactive' ? 'Answer the questions in the video to complete this.' : '', ended: `Play the ${module.kind === 'interactive' ? 'video' : module.kind} to the end to complete this.`,
-            open: 'Open every section to complete this.', submit: '',
+            view: '', acknowledge: '', completed: module.kind === 'interactive' ? 'Answer the questions in the video to complete this.'
+                : module.kind === 'flashcards' ? 'Turn every card to complete this.' : '', ended: `Play the ${module.kind === 'interactive' ? 'video' : module.kind} to the end to complete this.`,
+            open: module.kind === 'tabs' ? 'Visit every tab to complete this.' : 'Open every section to complete this.', submit: '',
         }[trigger];
         const state = element('p', { class: 'enl-state', role: 'status' });
         if (trigger === 'acknowledge') {

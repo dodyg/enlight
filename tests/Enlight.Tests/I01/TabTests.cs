@@ -42,6 +42,9 @@ public sealed class TabTests : HeadlessEditor
         await using var browser = await L02.Browser.Open();
         await browser.Start(json);
         var tabs = browser.Page.GetByRole(AriaRole.Tab);
+        // The title stands above the tabs, not beside them.
+        var title = (await browser.Page.GetByRole(AriaRole.Heading, new() { Name = "Stages" }).BoundingBoxAsync())!;
+        await Assert.That((await tabs.Nth(0).BoundingBoxAsync())!.Y).IsGreaterThan(title.Y + title.Height - 1);
         await tabs.Nth(0).FocusAsync();
         await browser.Page.Keyboard.PressAsync("ArrowRight");
         await Assert.That((await browser.State()).CompletedActivities).DoesNotContain(node.Id);

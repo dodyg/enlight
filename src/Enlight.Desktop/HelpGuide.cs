@@ -180,7 +180,8 @@ internal sealed class HelpGuide
             "Words, reading time, sound and video length and practice time.",
             [
                 ("Open", "Press Ctrl+K and choose Course statistics."),
-                ("Read", "See the whole course first and then each lesson. The page states what it assumes.")
+                ("Read", "See the whole course first and then each lesson. The page states what it assumes."),
+                ("Compare", "Look for lessons far longer than the rest, and for required practice a learner may not expect.")
             ], "Transcripts and descriptions are not counted, and MP3 lengths cannot be read.", "statistics word count duration reading time"),
         new("accessibility", "Build lessons", "Accessibility review",
             "Automatic findings, what needs your judgment and checks to make by hand.",
