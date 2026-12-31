@@ -21,6 +21,7 @@ internal sealed class Launcher(string preferences, IPicker picker, ITimers timer
     public TemplateStore Templates { get; } = new(Path.Combine(preferences, "templates"));
     // What was last copied between courses (AUTH05).
     public TemplateStore Clipboard { get; } = new(Path.Combine(preferences, "clipboard"));
+    public ProfileStore Profiles { get; } = new(Path.Combine(preferences, "module-profiles"));
     public BrandKitStore Brands { get; } = new(Path.Combine(preferences, "brand-kits"));
     public CourseTemplateStore CourseTemplates { get; } = new(Path.Combine(preferences, "course-templates"));
 
@@ -164,6 +165,27 @@ internal sealed class Launcher(string preferences, IPicker picker, ITimers timer
         Try("Not exported", () =>
         {
             desk.Export(file);
+            Say($"Exported to {file}");
+        });
+    }
+
+    public async Task ImportProfileAsync()
+    {
+        if (await picker.OpenFileAsync("Choose a module profile", "Module profile", "json") is not { } file) return;
+        Try("Not imported", () =>
+        {
+            var profile = ProfileStore.Read(file);
+            Profiles.Save(profile);
+            Say($"Imported {profile.Name}. Nothing changes until you apply it.");
+        });
+    }
+
+    public async Task ExportProfileAsync(ModuleProfile profile)
+    {
+        if (await picker.SaveFileAsync("Export the module profile", "module-profile.json") is not { } file) return;
+        Try("Not exported", () =>
+        {
+            ProfileStore.Write(profile, file);
             Say($"Exported to {file}");
         });
     }

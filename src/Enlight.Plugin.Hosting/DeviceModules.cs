@@ -66,6 +66,12 @@ public sealed class DeviceModules(string file)
             : [.. r.OffForNewCourses.Append(moduleId).Distinct()]
     });
 
+    /// <summary>Sets several defaults at once. Modules not named keep theirs.</summary>
+    public void SetNewCourseDefaults(IReadOnlyCollection<string> on, IReadOnlyCollection<string> off) => Change(r => r with
+    {
+        OffForNewCourses = [.. r.OffForNewCourses.Where(id => !on.Contains(id) && !off.Contains(id)), .. off]
+    });
+
     public void ResetNewCourseDefaults() => Change(r => r with { OffForNewCourses = [] });
 
     public void TrustPublisher(TrustedPublisher key) =>

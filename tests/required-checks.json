@@ -1,5 +1,6 @@
 {
   "tests": [
+    "Enlight.Tests.Y01.ProfileTests.A_profile_is_previewed_cancelled_applied_and_grants_nothing",
     "Enlight.Tests.I06.CarouselTests.Items_keep_their_pictures_and_are_browsed_by_the_learner",
     "Enlight.Tests.MEDIA03.VideoTests.Frames_are_written_cut_without_encoding_and_read_back",
     "Enlight.Tests.MEDIA03.VideoTests.A_cut_video_moves_its_stops_and_keeps_its_poster_in_one_undo",

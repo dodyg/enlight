@@ -37,6 +37,30 @@ internal sealed class ModuleDesk(
             .Select(p => p with { Enabled = false })];
     }
 
+    /// <summary>The new course defaults of this device under a name.</summary>
+    public ModuleProfile Profile(string name)
+    {
+        var off = Device.Rules.OffForNewCourses;
+        return new(1, name.Trim(), [.. Available().Select(a => a.Manifest).GroupBy(m => m.Id)
+            .Select(g => g.OrderByDescending(m => m.Version).First())
+            .Select(m => new ProfileModule(m.Id, m.Name, $"{m.Version}", !off.Contains(m.Id)))]);
+    }
+
+    /// <summary>What applying would change. Nothing is written.</summary>
+    public ProfileChange Preview(ModuleProfile profile)
+    {
+        var off = Device.Rules.OffForNewCourses;
+        var here = Available().Select(a => a.Manifest.Id).ToHashSet(StringComparer.Ordinal);
+        // Only built-in modules have a new course default. A package is chosen in each course.
+        return new(
+            [.. profile.Modules.Where(m => BuiltIn(m.Id) && m.On && off.Contains(m.Id))],
+            [.. profile.Modules.Where(m => BuiltIn(m.Id) && !m.On && !off.Contains(m.Id))],
+            [.. profile.Modules.Where(m => !here.Contains(m.Id))]);
+    }
+
+    public void Apply(ProfileChange change) =>
+        Device.SetNewCourseDefaults([.. change.On.Select(m => m.Id)], [.. change.Off.Select(m => m.Id)]);
+
     // Only course code participates in package trust. Changing an editor preference never grants it.
     public ModulePin[] CoursePins(Desk desk) => [.. desk.Pins.Where(p => !BuiltIn(p.ModuleId))];
     public bool UsesPackages(Desk desk) => CoursePins(desk).Any(p => p.Enabled);

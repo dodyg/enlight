@@ -294,6 +294,13 @@ internal sealed class HelpGuide
                 ("Write", "Add events or steps in order. For a timeline write the date, a | and the name."),
                 ("Complete", "A process can require that every step is visited.")
             ], "A timeline is read as an ordered list. Neither takes pictures per step yet.", "timeline process steps procedure history"),
+        new("module-profiles", "Tools and support", "Module profiles",
+            "Keep your new-course module choices under a name.",
+            [
+                ("Save", "On Modules, choose what new courses start with, name the profile and choose Save current choices."),
+                ("Apply", "Choose Apply. Read what will change and which modules are missing here, then confirm or cancel."),
+                ("Share", "Export writes a file that another device can import. Importing changes nothing until you apply it.")
+            ], "A profile carries no permissions, trust, blocks or keys, and changes no existing course.", "profile preset defaults share"),
         new("carousel", "Build lessons", "Carousel",
             "Show captioned items one at a time, each with a picture if you like.",
             [

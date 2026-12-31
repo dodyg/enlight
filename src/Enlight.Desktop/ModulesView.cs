@@ -11,6 +11,7 @@ internal sealed partial class Workspace
     // The built-in module whose details are open.
     private string explained = "";
     private string publisherName = "";
+    private string profileName = "";
     private (string Text, Action Confirm)? asked;
     // The built-in module the question is about, so that it is asked beside the box that was pressed.
     private string askedFor = "";
@@ -259,6 +260,7 @@ internal sealed partial class Workspace
                 () => Do(() => modules.Device.SetDeveloperMode(!developing)), ButtonVariant.Outline)));
         }
         rows.Add(Pair(Panel(installed), Panel(setup)));
+        rows.Add(Profiles(modules));
         var failures = modules.Tools.Failures;
         var diagnostics = new List<Blob>
         {
@@ -271,6 +273,54 @@ internal sealed partial class Workspace
         foreach (var failure in failures)
             diagnostics.Add(Line($"{failure.ModuleId}: {failure.Category}, {failure.Count} times. {failure.Detail}"));
         rows.Add(Panel(diagnostics));
+    }
+
+    private Blob Profiles(ModuleDesk modules)
+    {
+        var rows = new List<Blob>
+        {
+            Section(Icon.Sliders, "Profiles"),
+            Hint("A profile keeps the “New courses” choices under a name, to switch between or pass on. "
+                + "It holds no permission or trust, and changes no existing course."),
+            new TextField(profileName, text => profileName = text, "Profile name")
+                { Label = "Profile name", AccessibilityName = "Profile name", MaxLength = 80 },
+            Buttons("profile",
+                new ActionButton("Save current choices", () => Do(() =>
+                {
+                    if (string.IsNullOrWhiteSpace(profileName)) launcher.Say("Name the profile first.");
+                    else
+                    {
+                        launcher.Profiles.Save(modules.Profile(profileName));
+                        launcher.Say($"Saved {profileName.Trim()}.");
+                        profileName = "";
+                    }
+                }), ButtonVariant.Outline),
+                new ActionButton("Import profile…", () => Run(launcher.ImportProfileAsync), ButtonVariant.Outline)),
+        };
+        foreach (var (file, profile) in launcher.Profiles.List())
+        {
+            ActionButton Press(string label, Action press) => new(label, press, ButtonVariant.Ghost)
+                { AccessibilityName = $"{label} profile {profile.Name}" };
+            rows.Add(new Row(new Column(Line(profile.Name)) { FlexGrow = 1, FlexBasis = 0, MinWidth = 0 },
+                Press("Apply", () =>
+                {
+                    var change = modules.Preview(profile);
+                    launcher.Say("");
+                    askedFor = "profile";
+                    asked = ($"Apply {profile.Name}? {change.Describe()}", () => modules.Apply(modules.Preview(profile)));
+                    Rebuild();
+                }),
+                Press("Export", () => Run(() => launcher.ExportProfileAsync(profile))),
+                Press("Delete", () =>
+                {
+                    askedFor = "profile";
+                    asked = ($"Delete the profile {profile.Name}?", () => launcher.Profiles.Delete(file));
+                    Rebuild();
+                }))
+            { Key = file, Gap = 6, AlignItems = AlignItems.Center, FlexShrink = 0 });
+        }
+        if (asked is { } pending && askedFor == "profile") rows.AddRange(Question(pending));
+        return Panel(rows);
     }
 
     private void Describe(List<Blob> rows, ModuleDesk modules, ModuleRow module)
