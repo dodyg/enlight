@@ -16,7 +16,13 @@ export type Cue = {
     at: number; kind: 'question' | 'note' | 'link'; title: string; text: string;
     choices: string[]; correct: number[]; page: string;
 };
+const interactionForms = ['comparison', 'resources', 'checklist', 'reveal', 'diagram', 'zones', 'sequence', 'chart'] as const;
+export type Interaction = {
+    kind: 'interaction'; form: typeof interactionForms[number];
+    sections: { title: string; body: MarkdownNode[]; asset?: CourseAsset; alt: string; zone: string; targets: number[]; value: number }[];
+};
 export type Module =
+    | Interaction
     | { kind: 'text'; text: string; summary: string; detail: string }
     /** Text written in Markdown, as content to draw. */
     | { kind: 'formatted'; summary: string; body: MarkdownNode[]; detail: MarkdownNode[] }
@@ -83,6 +89,7 @@ const triggers: Record<Module['kind'], readonly Trigger[]> = {
     timeline: ['view', 'acknowledge'],
     process: ['view', 'acknowledge', 'open'],
     glossary: ['view', 'acknowledge'],
+    interaction: ['view', 'acknowledge', 'completed'],
     carousel: ['view', 'acknowledge', 'open'],
     scenario: ['view', 'acknowledge', 'completed'],
     flashcards: ['view', 'acknowledge', 'completed'],
@@ -109,6 +116,39 @@ function readModule(node: CourseNode, assets: Map<string, CourseAsset>, componen
     const owned = node.assetIds.map(id => assets.get(id) ?? refuse(`"${node.title}" names a missing file.`));
     const media = (type: string) => owned.find(a => a.mediaType.startsWith(type))
         ?? refuse(`"${node.title}" has no ${type.slice(0, -1)} file.`);
+    const form = interactionForms.find(f => moduleId === 'org.enlight.' + f);
+    if (form) {
+        const entries = data['sections'];
+        const invalid = () => refuse(`"${node.title}" has incomplete ${form} items.`);
+        if (!Array.isArray(entries) || !entries.length || entries.length > 30 ||
+            (form === 'comparison' && entries.length !== 2) || (form === 'sequence' && entries.length < 2)) return invalid();
+        const titles = entries.map(entry => string(entry ?? {}, 'title').trim());
+        if (titles.some(t => !t) || form === 'diagram' && new Set(titles).size !== entries.length) return invalid();
+        const sections = entries.map((item: Data, index) => {
+            const title = titles[index], body = readMarkdown(item.body) ?? invalid();
+            const alt = typeof item.alt === 'string' ? item.alt.trim() : '';
+            const zone = typeof item.zone === 'string' ? item.zone.trim() : '';
+            const value = typeof item.value === 'string' && item.value.trim() ? Number(item.value) : NaN;
+            const targets = typeof item.connections === 'string' ? item.connections.split('\n').map(t => t.trim())
+                .filter(Boolean).map(t => titles.indexOf(t)) : [];
+            let asset: CourseAsset | undefined;
+            if (form === 'comparison' || form === 'sequence') {
+                asset = owned.find(a => a.id === item.picture && a.mediaType.startsWith('image/'));
+                if (!asset || !alt) return invalid();
+            }
+            if (form === 'resources') {
+                asset = owned.find(a => a.id === item.attachment);
+                if (!asset || !/\.(pdf|txt|docx|xlsx|pptx)$/.test(asset.path)) return invalid();
+            }
+            if (form === 'diagram' && targets.some(i => i < 0 || i === index)
+                || form === 'chart' && !Number.isFinite(value) || form === 'zones' && !zone
+                || form === 'reveal' && !body.length) return invalid();
+            return { title, body, asset, alt, zone, targets: [...new Set(targets)], value };
+        });
+        if (form === 'diagram' && sections.every(s => !s.targets.length)
+            || form === 'zones' && new Set(sections.map(s => s.zone)).size < 2) return invalid();
+        return { kind: 'interaction', form, sections };
+    }
     switch (moduleId) {
         case 'org.enlight.text': {
             if (!formatted)

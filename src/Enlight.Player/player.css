@@ -134,7 +134,8 @@
 .enl-player dd { margin-block-end: 0.5rem; }
 .enl-player dt { font-weight: 600; }
 .enl-footnotes { font-size: 0.875rem; border-top: 1px solid var(--enl-muted); margin-block-start: var(--enl-spacing); }
-.enl-footnotes li p { display: inline; }
+.enl-footnotes li p { display: inline; }
+
 /* Each colour is the theme's own, or a mix of two that are both readable on the background. */
 .enl-tok-keyword { color: var(--enl-accent); font-weight: 600; }
 .enl-tok-string, .enl-tok-number { color: color-mix(in srgb, var(--enl-accent) 55%, var(--enl-text)); }
@@ -182,3 +183,48 @@
 .enl-player .enl-choices { display: flex; flex-direction: column; gap: .5rem; align-items: flex-start; }
 .enl-player .enl-tools { padding: var(--enl-spacing); background: var(--enl-surface); }
 .enl-player .enl-tools textarea, .enl-player .enl-tools input { display: block; width: 100%; max-width: 40rem; font: inherit; }
+
+.enl-compare-stack { cursor: ew-resize; touch-action: pan-y; user-select: none; position: relative; overflow: hidden; border-radius: .45rem; }
+.enl-compare-stack img { display: block; width: 100%; height: auto; }
+.enl-compare-stack img + img { position: absolute; inset: 0; height: 100%; object-fit: contain; background: var(--enl-background); }
+.enl-compare-stack span { position: absolute; inset-block: 0; width: 2px; background: white; box-shadow: 0 0 3px black; }
+.enl-comparison input { width: 100%; margin: 0; min-height: 44px; accent-color: var(--enl-accent); }
+.enl-compare-labels, .enl-card-grid { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+.enl-compare-labels { grid-template-columns: repeat(2, minmax(0,1fr)); direction: ltr; }
+.enl-card-part { border: 1px solid var(--enl-muted, currentColor); border-radius: .5rem; padding: .75rem; }
+.enl-card-part label { display: flex; gap: .5rem; align-items: center; min-height: 44px; cursor: pointer; }
+.enl-card-part input { width: 1.3rem; height: 1.3rem; accent-color: var(--enl-accent); }
+.enl-card-part button { width: 100%; }
+.enl-card-part button[aria-expanded=true] { background: var(--enl-accent); color: var(--enl-accent-text); }
+.enl-resources a { display: inline-block; padding-block: .75rem; }
+.enl-progress-note { font-variant-numeric: tabular-nums; }
+
+.enl-dropzone { padding: 1rem; border: 2px dashed var(--enl-accent); background: var(--enl-surface); border-radius: .5rem; }
+.enl-dropzone.enl-target { border-style: solid; outline: 2px solid var(--enl-accent); }
+.enl-zones .enl-card-grid + .enl-card-grid { margin-top: 1rem; }
+.enl-drag-item { display: block; padding-block: .6rem; cursor: grab; font-weight: bold; }
+.enl-drag-item::before { content: '\283f '; }
+.enl-zones select { width: 100%; font: inherit; min-height: 44px; }
+.enl-steps { padding-inline-start: 1.75rem; }
+.enl-steps li { margin-block: .75rem; padding: .8rem; background: var(--enl-surface); border-radius: .5rem; }
+.enl-steps img { max-height: 12rem; object-fit: contain; }
+.enl-steps strong { display: block; margin-block: .6rem; }
+.enl-steps button { margin: .2rem; }
+.enl-node-map { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem,100%),1fr)); gap: .75rem; }
+.enl-player .enl-node-map button.enl-connection { margin-top: .25rem; border: 0; text-align: start; }
+.enl-player .enl-interaction button[aria-pressed=true] { outline: 2px solid var(--enl-accent); outline-offset: 2px; }
+.enl-player .enl-interaction .enl-read { font-weight: bold; text-decoration: underline; }
+.enl-explanation:not(:empty) { margin-top: 1rem; border-inline-start: .3rem solid var(--enl-accent); padding: 1rem; background: var(--enl-surface); }
+.enl-bars { display: grid; gap: .5rem; }
+.enl-player .enl-bars button { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr) minmax(0,1fr); align-items: center; gap: .5rem; text-align: start; }
+.enl-bars strong { text-align: end; }
+.enl-track { display: block; background: var(--enl-surface); position: relative; height: 1rem; direction: ltr; }
+.enl-track span { position: absolute; background: var(--enl-accent); height: 100%; }
+.enl-chart details { overflow-x: auto; }
+.enl-chart table { width: 100%; text-align: start; border-spacing: .4rem; }
+.enl-graph { display: block; width: min(100%, 24rem); margin: 0 auto 1rem; }
+.enl-graph g { cursor: pointer; }
+.enl-graph circle { fill: var(--enl-background); stroke: var(--enl-accent); stroke-width: 2; }
+.enl-graph text { fill: var(--enl-text); }
+.enl-graph g:is(:hover, .enl-current) circle { fill: var(--enl-accent); }
+.enl-graph g:is(:hover, .enl-current) text { fill: var(--enl-accent-text); }

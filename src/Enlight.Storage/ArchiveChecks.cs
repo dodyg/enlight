@@ -18,7 +18,7 @@ public sealed partial class Project
     private const long MaximumExpandedBytes = 4L << 30;
     private const int MaximumEntries = 100_000;
 
-    [GeneratedRegex(@"\A(?:manifest\.json|modules\.lock\.json|inventory\.json|project\.sqlite|assets/originals/[a-f0-9]{64}\.(?:png|jpg|webp|mp3|mp4|wav|vtt|txt))\z")]
+    [GeneratedRegex(@"\A(?:manifest\.json|modules\.lock\.json|inventory\.json|project\.sqlite|assets/originals/[a-f0-9]{64}\.(?:png|jpg|webp|mp3|mp4|wav|vtt|txt|pdf|docx|xlsx|pptx))\z")]
     private static partial Regex Allowed();
     private static Inventory Check(ZipArchive zip)
     {

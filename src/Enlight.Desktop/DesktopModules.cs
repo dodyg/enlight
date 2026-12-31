@@ -135,6 +135,7 @@ internal sealed class DesktopModules : IDisposable
             Tool(Timeline, "Timeline", (Timeline, "Insert timeline")),
             Tool(Process, "Process steps", (Process, "Insert process steps")),
             Tool(Glossary, "Glossary", (Glossary, "Insert glossary")),
+            .. InteractionTool.All.Select(t => Tool(t.Command, t.Title, (t.Command, $"Insert {t.Title.ToLowerInvariant()}"))),
             Tool(Carousel, "Carousel", (Carousel, "Insert carousel")),
             Tool(Catalog, "Course catalog", (Catalog, "Course catalog")),
             Tool(Flashcards, "Flashcards", (Flashcards, "Insert flashcards")),

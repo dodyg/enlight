@@ -263,3 +263,24 @@ Open **Library** from an open course. The **Asset sourcing** and **Shared librar
 4. On another device choose the shared folder, **Refresh**, review the available revisions and **Pin** the desired one. Enlight checks each copied file. After disconnecting, select a lesson or block and use **Insert layout** or **Add to course** under **Pinned offline**. Pinning a newer revision preserves older pins and existing course copies.
 
 For teams using Git, commit complete revision directories together. Use your normal Git client to synchronize, review simultaneous additions and resolve conflicts before refreshing Enlight. Never merge pieces of two revisions into one. Publish the second change under a new version. Enlight does not store Git credentials or initiate remote operations.
+
+## Interactive components
+
+Select a block or lesson, open **Add content** and choose the activity. You can also use **Ctrl+K** and search for the component name. Enable or disable each insertion tool under **Modules → Content**. Existing activities keep their data when a tool is turned off.
+
+Use Markdown in explanations, instructions, hints and answers. Use the picture and document controls for managed files. Put embedded course references in a separate text component. Missing files or invalid entries show a repair note in preview and a finding in Course Health.
+
+Under **Completion rules**, choose **Required to complete** and **finishes it** to count the interaction. You can also count viewing or explicit acknowledgement. Finishing an activity once records completion. The sorting and ordering activities are ungraded practice with retries.
+
+| Activity | Authoring tips | What counts as finishing |
+| --- | --- | --- |
+| Before and after | Choose two aligned pictures with the same proportions. Add descriptions that explain the difference. | Move the divider directly or adjust the slider with the arrow keys. |
+| Downloadable resources | Attach a PDF, TXT, DOCX, XLSX or PPTX document. Titles become download names. Use trusted files you have permission to distribute. | Request each download. The player cannot verify that a file was saved or read. |
+| Interactive checklist | Write one task per item and add optional instructions. | Check all tasks. |
+| Reveal cards | Give each prompt an answer. | Reveal each answer at least once. |
+| Interactive diagram | Give each node a unique label. Enter destination labels exactly, one per line. Update connections if you rename a node. | Visit all nodes via the numbered diagram, node buttons or connection buttons. |
+| Drag and drop zones | Give every item its correct destination. Use at least two different zone names. | Place every item correctly by dragging or using the destination lists. |
+| Image sequencing | Add a picture and alternative text to each step. Use Move up to establish the correct order. Avoid captions that give the answer away. | Rearrange the pictures into the authored order. |
+| Interactive data chart | Add a label, numeric value and optional annotation to each bar. Use a decimal point and mention units in the title. | Explore every point using the bars or the data table. |
+
+Use up to 30 items per activity. The comparison takes exactly two pictures. Track progress through the learner preview or a publisher with resume support.

@@ -111,7 +111,7 @@ internal sealed partial class Workspace
     // The built-in modules by what they are for. Publishers are told by the targets they name.
     private static readonly (string Group, string[] Ids)[] Groups =
     [
-        ("Content", [DesktopModules.Media, DesktopModules.Sources, DesktopModules.Shared, DesktopModules.Images, DesktopModules.Timing, DesktopModules.Screen, DesktopModules.Hotspots, DesktopModules.InteractiveVideo,
+        ("Content", [.. InteractionTool.All.Select(t => t.Command), DesktopModules.Media, DesktopModules.Sources, DesktopModules.Shared, DesktopModules.Images, DesktopModules.Timing, DesktopModules.Screen, DesktopModules.Hotspots, DesktopModules.InteractiveVideo,
             DesktopModules.Tabs, DesktopModules.Flashcards, DesktopModules.Timeline, DesktopModules.Process, DesktopModules.Glossary, DesktopModules.Carousel, DesktopModules.Scenario, DesktopModules.LearnerTools, DesktopModules.Reports, DesktopModules.Questions, DesktopModules.References, DesktopModules.Banks, DesktopModules.Assessment, DesktopModules.Import]),
         ("Writing and reuse", [DesktopModules.Markdown, DesktopModules.Search, DesktopModules.Exchange, DesktopModules.Handout, DesktopModules.Clipboard,
             DesktopModules.Templates, DesktopModules.CourseTemplates, DesktopModules.Appearance, DesktopModules.Brands, DesktopModules.Certificates]),
@@ -123,7 +123,7 @@ internal sealed partial class Workspace
 
     private const int Cell = 96;
 
-    internal static string? HelpTopicOf(string id) => id["org.enlight.".Length..].Replace("editor.", "") switch
+    internal static string? HelpTopicOf(string id) => InteractionTool.FromCommand(id) != null ? "interactions" : id["org.enlight.".Length..].Replace("editor.", "") switch
     {
         "markdown" or "exchange" => "text", "search" => "search", "health" => "health", "coursetemplates" => "coursetemplates",
         "history" => "history", "banks" => "banks", "media" or "sources" or "shared" => "media", "hotspots" => "hotspots", "references" => "references",

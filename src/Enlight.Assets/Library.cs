@@ -45,6 +45,27 @@ public static class Library
         else
         {
             var extension = Path.GetExtension(path).ToLowerInvariant();
+            if (extension != ".txt" && ResourceFiles.MediaType(extension) is { } document)
+            {
+                if (input.Length > 50 << 20) throw new InvalidDataException("Document exceeds 50 MiB.");
+                if (extension == ".pdf")
+                {
+                    if (!head.StartsWith("%PDF-"u8)) throw new InvalidDataException("Invalid PDF.");
+                }
+                else
+                {
+                    input.Position = 0;
+                    using var archive = new System.IO.Compression.ZipArchive(input);
+                    var part = extension switch
+                    {
+                        ".docx" => "word/document.xml", ".xlsx" => "xl/workbook.xml", _ => "ppt/presentation.xml"
+                    };
+                    if (archive.GetEntry("[Content_Types].xml") == null || archive.GetEntry(part) == null ||
+                        archive.Entries.Any(e => e.Name.Equals("vbaProject.bin", StringComparison.OrdinalIgnoreCase)))
+                        throw new InvalidDataException("Choose a matching Office document without macros.");
+                }
+                return document;
+            }
             if (extension is not (".vtt" or ".txt") || input.Length > 4 << 20)
                 throw new InvalidDataException("Unsupported asset.");
             input.Position = 0;

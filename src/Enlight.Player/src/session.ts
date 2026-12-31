@@ -161,6 +161,55 @@ export class Session {
         });
     }
 
+    /** Recover only positions that still refer to the current interaction. */
+    interaction(id: string) {
+        const module = this.course.activity(id)?.module;
+        if (module?.kind !== 'interaction') throw new Error('Unknown interaction.');
+        const count = module.sections.length;
+        const saved = this.#modules.get(id)?.component ?? {};
+        const max = module.form === 'comparison' ? 100 : count - 1;
+        const at = typeof saved.at === 'number' && Number.isInteger(saved.at) && saved.at >= 0 && saved.at <= max
+            ? saved.at : module.form === 'comparison' ? 50 : 0;
+        const indices = module.sections.map((_, i) => i);
+        const seen = indices.filter(i => Array.isArray(saved.seen) && saved.seen.includes(i));
+        const values = module.form === 'sequence' ? indices.reverse() : indices.map(() => -1);
+        if (Array.isArray(saved.values) && saved.values.length === count &&
+            saved.values.every(v => Number.isInteger(v) && v >= (module.form === 'sequence' ? 0 : -1) && v < count)
+            && (module.form !== 'sequence' || new Set(saved.values).size === count)) {
+            return { at, seen, values: [...saved.values] as number[] };
+        }
+        return { at, seen, values };
+    }
+
+    interact(id: string, index: number, target?: number) {
+        this.#interact(id, a => {
+            const m = a.module;
+            if (m.kind !== 'interaction' || !Number.isInteger(index)) return;
+            const state = this.interaction(id);
+            const { values, seen } = state;
+            let complete = false;
+            if (m.form === 'comparison') {
+                if (index < 0 || index > 100) return;
+                state.at = index;
+                complete = true;
+            } else if (!m.sections[index]) return;
+            else if (m.form === 'sequence' || m.form === 'zones') {
+                if (target === undefined || !Number.isInteger(target) || !m.sections[target]) return;
+                if (m.form === 'sequence') values.splice(target, 0, ...values.splice(index, 1));
+                else values[index] = target;
+                complete = values.every((v, i) => m.form === 'sequence' ? i === v :
+                    m.sections[v]?.zone === m.sections[i].zone);
+            } else {
+                state.at = index;
+                if (!seen.includes(index)) seen.push(index);
+                if (m.form === 'checklist' || m.form === 'reveal') values[index] = values[index] === 0 ? -1 : 0;
+                complete = m.form === 'checklist' ? values.every(v => v === 0) : seen.length === m.sections.length;
+            }
+            this.#modules.set(id, { component: state });
+            if (complete && a.trigger === 'completed') this.#complete(a);
+        });
+    }
+
     /** Shows or hides a disclosure. A text activity has the one section 0. */
     toggle(activityId: string, section: number) {
         this.#interact(activityId, a => {
@@ -463,7 +512,7 @@ export class Session {
             const kept = data as ModuleData;
             if (activity.module.kind === 'question' || activity.module.kind === 'survey') {
                 if (kept.submitted === true && this.#answers.has(activityId)) this.#modules.set(activityId, { submitted: true });
-            } else if (activity.module.kind === 'component' || activity.module.kind === 'interactive'
+            } else if (activity.module.kind === 'component' || activity.module.kind === 'interaction' || activity.module.kind === 'interactive'
                 || activity.module.kind === 'flashcards' || activity.module.kind === 'scenario') {
                 if (kept.component) this.#modules.set(activityId, { component: kept.component });
             } else if (activity.module.kind === 'text' || activity.module.kind === 'formatted') {

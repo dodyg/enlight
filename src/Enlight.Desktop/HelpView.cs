@@ -22,6 +22,7 @@ internal sealed partial class Workspace
         LearnerContract.TabsModule => "tabs",
         LearnerContract.FlashcardsModule => "flashcards",
         LearnerContract.TimelineModule or LearnerContract.ProcessModule => "sequences",
+        var tool when LearnerContract.IsInteraction(tool) => "interactions",
         LearnerContract.CarouselModule => "carousel",
         LearnerContract.GlossaryModule => "glossary",
         LearnerContract.ScenarioModule => "scenarios",

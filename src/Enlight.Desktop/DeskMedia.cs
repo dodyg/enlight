@@ -10,7 +10,8 @@ internal sealed record LibraryItem(Asset Asset, CourseNode[] Uses)
     public string Kind => Asset.MediaType switch
     {
         "text/vtt" => "Captions",
-        "text/plain" => "Transcript",
+        "text/plain" => "Text",
+        var document when ResourceFiles.Extension(document) is { } ext => ext.ToUpperInvariant() + " document",
         var type => char.ToUpperInvariant(type[0]) + type[1..type.IndexOf('/')],
     };
 
@@ -277,12 +278,12 @@ internal sealed partial class Desk
         return removed;
     }
 
-    // A carousel item that showed the file keeps its words.
+    // Unlinking a file keeps the other parts and all authored descriptions.
     private static Activity? Unshown(Activity? activity, Guid asset) =>
-        activity?.ModuleId != LearnerContract.CarouselModule
+        activity is null || !LearnerContract.HasPartAssets(activity.ModuleId)
         || JsonSerializer.Deserialize(activity.Payload, LessonJson.Default.AccordionData) is not { } data ? activity
         : activity with { Payload = JsonSerializer.SerializeToUtf8Bytes(new AccordionData(
-            [.. data.Sections.Select(s => s.Picture == asset ? s with { Picture = null, Alt = null } : s)]), LessonJson.Default.AccordionData) };
+            [.. data.Sections.Select(s => s.Attachment == asset ? s with { Attachment = null } : s.Picture == asset ? s with { Picture = null, Alt = null } : s)]), LessonJson.Default.AccordionData) };
 
     /// <summary>Adds a template's blocks as one change, after copying in the files the course does not have.</summary>
     public Edited InsertBlocks(BlockTemplate template, Func<Asset, string> file, Guid selected)

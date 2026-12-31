@@ -35,7 +35,7 @@ internal sealed partial class Desk
                     yield return new(node.Id, ReviewField.Description, $"Review the image description for “{node.Title}”. Say what the picture shows.");
                 continue;
             }
-            if (kind == LearnerContract.CarouselModule && FieldsOf(node).Sections is { } items
+            if (LearnerContract.HasPartAssets(kind) && FieldsOf(node).Sections is { } items
                 && items.Any(i => i.Picture is not null && string.IsNullOrWhiteSpace(i.Alt)))
                 yield return new(node.Id, ReviewField.Description, $"Say what each picture in “{node.Title}” shows.");
             if (kind == LearnerContract.InteractiveVideoModule) kind = LearnerContract.VideoModule;

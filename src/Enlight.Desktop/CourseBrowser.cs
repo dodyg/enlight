@@ -161,6 +161,7 @@ internal sealed class CourseBrowser : IAsyncDisposable
         ".html" => "text/html", ".js" => "text/javascript", ".css" => "text/css", ".json" => "application/json",
         ".png" => "image/png", ".jpg" => "image/jpeg", ".webp" => "image/webp", ".mp3" => "audio/mpeg",
         ".mp4" => "video/mp4", ".wav" => "audio/wav", ".vtt" => "text/vtt", ".txt" => "text/plain",
+        ".pdf" => "application/pdf", ".docx" or ".xlsx" or ".pptx" => "application/octet-stream",
         _ => "application/octet-stream",
     };
 

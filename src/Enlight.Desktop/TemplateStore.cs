@@ -116,7 +116,7 @@ internal sealed class TemplateStore(string folder)
     public static string[] Missing(Desk desk, BlockTemplate template) => [.. template.Modules.Where(module =>
         !Bundled(module) && !desk.Pins.Any(p => p.ModuleId == module && p.Enabled))];
 
-    private static bool Bundled(string module) => module is LearnerContract.TextModule or LearnerContract.QuizModule
+    private static bool Bundled(string module) => LearnerContract.IsInteraction(module) || module is LearnerContract.TextModule or LearnerContract.QuizModule
         or LearnerContract.MultipleResponseModule or LearnerContract.SurveyModule or LearnerContract.ScenarioModule or LearnerContract.TimelineModule or LearnerContract.ProcessModule
         or LearnerContract.GlossaryModule or LearnerContract.CarouselModule or LearnerContract.AccordionModule or LearnerContract.TabsModule
         or LearnerContract.FlashcardsModule or LearnerContract.ImageModule

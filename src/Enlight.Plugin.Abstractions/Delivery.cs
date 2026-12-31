@@ -88,6 +88,8 @@ public static class SavedProgress
         if (activity.ModuleId == LearnerContract.InteractiveVideoModule) return Done + 9 + 100;
         // The step a scenario is at.
         if (activity.ModuleId == LearnerContract.ScenarioModule) return Done + 24;
+        // Position (0–100), visited items and up to 30 placement indices, with JSON framing.
+        if (LearnerContract.IsInteraction(activity.ModuleId)) return Done + 60 + Count(activity.Data, "sections") * 6;
         // The card shown, and which were turned and which known: two lists of positions.
         if (activity.ModuleId == LearnerContract.FlashcardsModule)
             return Done + 40 + 2 * (1 + Digits(Count(activity.Data, "sections")));

@@ -20,7 +20,8 @@ public sealed partial class Project
         {
             "image/png" => "png", "image/jpeg" => "jpg", "image/webp" => "webp",
             "video/mp4" => "mp4", "audio/mpeg" => "mp3", "audio/wav" => "wav",
-            "text/vtt" => "vtt", "text/plain" => "txt",
+            "text/vtt" => "vtt",
+            _ when ResourceFiles.Extension(type) is { } document => document,
             _ => throw new InvalidDataException("Unsupported media type.")
         };
         return $"assets/originals/{hash}.{extension}";

@@ -136,6 +136,7 @@ public static class CourseSearch
         {
             LearnerContract.TextModule => SearchKind.Text,
             var q when LearnerContract.IsGradable(q) => SearchKind.Questions,
+            var interaction when LearnerContract.IsInteraction(interaction) => SearchKind.Sections,
             LearnerContract.AccordionModule or LearnerContract.HotspotsModule
                 or LearnerContract.TabsModule or LearnerContract.FlashcardsModule or LearnerContract.TimelineModule
                 or LearnerContract.ProcessModule or LearnerContract.GlossaryModule or LearnerContract.CarouselModule => SearchKind.Sections,

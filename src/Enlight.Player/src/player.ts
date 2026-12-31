@@ -7,6 +7,7 @@ import { loadCourse, type Activity, type CourseAsset, type CourseNode, type Cue 
 import { Session } from './session.js';
 import { drawExercise } from './exercise.js';
 import { learnerTools } from './tools.js';
+import { drawInteraction } from './interactions.js';
 import { drawParts, markTerms } from './parts.js';
 
 export type Theme = {
@@ -352,6 +353,9 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             }
             case 'interactive':
                 box.append(...interactive(activity));
+                break;
+            case 'interaction':
+                updates.push(drawInteraction(activity, box, session, { domId, formatted, url }));
                 break;
             case 'timeline':
             case 'process':

@@ -14,6 +14,9 @@ public sealed class CarouselTests : HeadlessEditor
     public async Task Items_keep_their_pictures_and_are_browsed_by_the_learner()
     {
         var (json, id) = Author();
+        // Release Goo on its owner thread before Playwright resumes on another thread.
+        host!.Dispose();
+        host = null;
 
         await using var browser = await L02.Browser.Open();
         await browser.Start(json);

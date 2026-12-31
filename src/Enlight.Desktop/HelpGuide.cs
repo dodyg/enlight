@@ -139,6 +139,12 @@ internal sealed class HelpGuide
                 ("Group", "Press Ctrl+K, choose Question banks and give questions a Topic. Choose Set."),
                 ("Draw", "Enter how many to draw from each topic and choose Set the draw. A bank needs at least that many.")
             ], "A retry and a resumed attempt keep the same questions. A new attempt draws again.", "question bank random draw pool topic assessment"),
+        new("interactions", "Build lessons", "Interactive components",
+            "Select a lesson or block, then choose Add content. You can turn each interaction on or off under Modules.",
+            [
+                .. InteractionTool.All.Select(t => (t.Title, t.Instructions)),
+                ("Completion", "Choose Required to complete and finishes it to track the interaction. Sorting and sequencing allow retries and do not affect assessment scores.")
+            ], "Use Course Health to find incomplete configurations before publishing.", "compare downloads checklist reveal diagram zones sequence chart"),
         new("media", "Build lessons", "Images, video and captions",
             "Library shows the files in this course, their uses and the lessons where they appear.",
             [

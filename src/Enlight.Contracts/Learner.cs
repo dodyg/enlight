@@ -20,11 +20,25 @@ public static class LearnerContract
     public const string TimelineModule = "org.enlight.timeline";
     public const string ProcessModule = "org.enlight.process";
     public const string GlossaryModule = "org.enlight.glossary";
+    public const string ComparisonModule = "org.enlight.comparison";
+    public const string ResourcesModule = "org.enlight.resources";
+    public const string ChecklistModule = "org.enlight.checklist";
+    public const string RevealModule = "org.enlight.reveal";
+    public const string DiagramModule = "org.enlight.diagram";
+    public const string ZonesModule = "org.enlight.zones";
+    public const string SequenceModule = "org.enlight.sequence";
+    public const string ChartModule = "org.enlight.chart";
+
+    public static bool IsInteraction(string? module) => module is ComparisonModule or ResourcesModule
+        or ChecklistModule or RevealModule or DiagramModule or ZonesModule or SequenceModule or ChartModule;
+
+    public static bool HasPartAssets(string? module) => module == CarouselModule || IsInteraction(module);
+
     public const string CarouselModule = "org.enlight.carousel";
 
     /// <summary>An activity of named parts, each a heading and a text.</summary>
     public static bool IsParts(string module) => module is AccordionModule or TabsModule or FlashcardsModule
-        or TimelineModule or ProcessModule or GlossaryModule or CarouselModule;
+        or TimelineModule or ProcessModule or GlossaryModule or CarouselModule || IsInteraction(module);
 
     public const string ShortAnswerModule = "org.enlight.short-answer";
     public const string NumericModule = "org.enlight.numeric";
@@ -166,10 +180,29 @@ public sealed record ExerciseData(string Question, string[] Choices, string[] Op
 public sealed record ScenarioData(string Intro, ScenarioStep[] Steps);
 public sealed record ScenarioStep(string Name, string Text, ScenarioChoice[] Choices);
 public sealed record ScenarioChoice(string Label, int To);
+/// <summary>Projected interaction items carry safe formatted prose and only the settings used by their renderer.</summary>
+public sealed record InteractionData(InteractionItem[] Sections);
+public sealed record InteractionItem(string Title, MarkdownNode[] Body)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Guid? Picture { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Alt { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Guid? Attachment { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Connections { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Zone { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Value { get; init; }
+}
+
 public sealed record AccordionData(AccordionSection[] Sections);
 public sealed record AccordionSection(string Title, string Body)
 {
-    /// <summary>A carousel item may show one of its component's pictures.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? Attachment { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Zone { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Connections { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Value { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Guid? Picture { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

@@ -1,5 +1,13 @@
 {
   "tests": [
+    "Enlight.Tests.I29.ChartTests.Author_play_and_resume",
+    "Enlight.Tests.I21.SequenceTests.Author_play_and_resume",
+    "Enlight.Tests.I19.ZonesTests.Author_play_and_resume",
+    "Enlight.Tests.I13.DiagramTests.Author_play_and_resume",
+    "Enlight.Tests.I27.RevealTests.Author_play_and_resume",
+    "Enlight.Tests.I16.ChecklistTests.Author_play_and_resume",
+    "Enlight.Tests.I15.DownloadTests.Author_play_and_resume",
+    "Enlight.Tests.I14.ComparisonTests.Author_play_and_resume",
     "Enlight.Tests.E01.ExtensionTests.Library_modules_switch_independently_and_keep_copies",
     "Enlight.Tests.E01.ExtensionTests.Panels_are_scoped_to_their_own_declared_properties",
     "Enlight.Tests.E01.ExtensionTests.Local_icons_and_licensed_sources_are_offline_and_safe",

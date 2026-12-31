@@ -88,7 +88,7 @@ internal sealed class LibraryShelf(string folder)
 
     private static string FileName(Asset asset) => asset.Id.ToString("N") + (asset.MediaType switch
     {
-        "text/plain" => ".txt", "text/vtt" => ".vtt", _ => ".bin"
+        "text/vtt" => ".vtt", _ => "." + (ResourceFiles.Extension(asset.MediaType) ?? "bin")
     });
 
     private string FileOf(ShelfEntry entry, Asset asset) => Path.Combine(Folder, entry.Key, FileName(asset));

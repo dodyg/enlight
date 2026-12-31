@@ -394,6 +394,7 @@ internal sealed partial class Workspace
             LearnerContract.ScenarioModule => Icon.Question,
             LearnerContract.ProcessModule => Icon.Bullets,
             LearnerContract.GlossaryModule => Icon.Article,
+            var interaction when LearnerContract.IsInteraction(interaction) => Icon.Frame,
             LearnerContract.CarouselModule => Icon.Frame,
             var exercise when ExerciseTypes.Is(exercise) => Icon.Question,
             _ => Icon.Blocks,
@@ -511,6 +512,7 @@ internal sealed partial class Workspace
                 LearnerContract.ScenarioModule => "Scenario",
                 LearnerContract.ProcessModule => "Process",
                 LearnerContract.GlossaryModule => "Glossary",
+                var interaction when InteractionTool.For(interaction) is { } tool => tool.Title,
                 LearnerContract.CarouselModule => "Carousel",
                 var exercise when ExerciseTypes.Is(exercise) => ExerciseTypes.Name(exercise!),
                 LearnerContract.HotspotsModule => "Image hotspots",
@@ -604,6 +606,10 @@ internal sealed partial class Workspace
                 case LearnerContract.GlossaryModule:
                     column.Add(Hint("Each term is marked where it first appears in a lesson’s text, and opens its definition."));
                     SectionFields(column, node, "Term", "word", "definition");
+                    break;
+                case var interaction when InteractionTool.For(interaction) is { } tool:
+                    column.Add(Hint(tool.Instructions));
+                    SectionFields(column, node, tool.Noun, tool.Heading, tool.Body, tool.Pictures);
                     break;
                 case LearnerContract.CarouselModule:
                     column.Add(Hint("Learners move through the items themselves. Nothing moves on its own."));
@@ -738,10 +744,10 @@ internal sealed partial class Workspace
         var media = Tools.Commands.Where(c => inside(c.Declaration.Id))
             .Select(c => (c.Declaration.Id, c.Declaration.Title, c.Contribution.Execute));
         bool inside(string id) => desk.PageOf(selected) is not null
-            && id is DesktopModules.Image or DesktopModules.Audio or DesktopModules.Video or DesktopModules.Hotspots
+            && (InteractionTool.FromCommand(id) != null || id is DesktopModules.Image or DesktopModules.Audio or DesktopModules.Video or DesktopModules.Hotspots
             or DesktopModules.InteractiveVideo
             or DesktopModules.Tabs
-            or DesktopModules.Flashcards or DesktopModules.Carousel or DesktopModules.Timeline or DesktopModules.Process or DesktopModules.Glossary or DesktopModules.Scenario || id.StartsWith(DesktopModules.Questions, StringComparison.Ordinal);
+            or DesktopModules.Flashcards or DesktopModules.Carousel or DesktopModules.Timeline or DesktopModules.Process or DesktopModules.Glossary or DesktopModules.Scenario) || id.StartsWith(DesktopModules.Questions, StringComparison.Ordinal);
         return new MenuButton("Add content",
             [.. insertions.Select(i => (i.Id, i.Label, i.Run)).Concat(media.Select(m => (m.Id, m.Title, (Action)m.Execute)))
                 .Select(i => new Goo.Widgets.MenuItem(i.Item1, i.Item2, i.Item3, ""))],
@@ -797,6 +803,8 @@ internal sealed partial class Workspace
     private void SectionFields(List<Blob> column, CourseNode node, string noun = "Section", string head = "heading",
         string body = "text", bool pictures = false)
     {
+        var tool = InteractionTool.For(node.Activity?.ModuleId);
+        var fixedPair = tool?.Module == LearnerContract.ComparisonModule;
         var lower = noun.ToLowerInvariant();
         var sections = fields.Sections ?? [];
         void Restructure(IEnumerable<AccordionSection> next)
@@ -824,6 +832,28 @@ internal sealed partial class Workspace
             {
                 Key = $"body-{node.Id}-{at}", Label = $"{noun} {number} {body}", AccessibilityName = $"{noun} {number} {body}"
             });
+            if (tool?.Extra is { } extra)
+            {
+                var part = sections[at];
+                var name = $"{noun} {number} {extra}";
+                if (extra == "connections")
+                    column.Add(new TextArea(part.Connections ?? "", text => Set(at, fields.Sections![at] with { Connections = text }), name)
+                        { Key = $"links-{node.Id}-{at}", Label = name, AccessibilityName = name });
+                else
+                    column.Add(new TextField((extra == "zone" ? part.Zone : part.Value) ?? "", text =>
+                        Set(at, extra == "zone" ? fields.Sections![at] with { Zone = text }
+                            : fields.Sections![at] with { Value = text }), name)
+                        { Key = $"extra-{node.Id}-{at}", Label = name, AccessibilityName = name });
+            }
+            if (tool?.Module == LearnerContract.ResourcesModule)
+            {
+                var attached = sections[at].Attachment;
+                if (attached is { } file && shown?.FindAsset(file) is { } asset)
+                    column.Add(Hint($"{ResourceFiles.Extension(asset.MediaType)} · {asset.Sha256[..12]}"));
+                column.Add(new ActionButton(attached == null ? "Attach document" : "Change document",
+                    () => ChooseItemFile(node.Id, at, document: true), ButtonVariant.Outline)
+                    { AccessibilityName = $"Document for file {number}" });
+            }
             if (pictures && sections[at].Picture is not null)
                 column.Add(new TextField(sections[at].Alt ?? "",
                         text => Set(at, fields.Sections![at] with { Alt = text.Length == 0 ? null : text }), "what the picture shows")
@@ -835,7 +865,7 @@ internal sealed partial class Workspace
             if (pictures)
             {
                 actions.Add(new ActionButton(sections[at].Picture is null ? "Add picture…" : "Change picture…",
-                    () => ChooseItemPicture(node.Id, at), ButtonVariant.Ghost) { AccessibilityName = $"Picture for {lower} {number}" });
+                    () => ChooseItemFile(node.Id, at), ButtonVariant.Ghost) { AccessibilityName = $"Picture for {lower} {number}" });
                 if (sections[at].Picture is not null)
                     actions.Add(new ActionButton("Remove picture",
                         () => { Set(at, fields.Sections![at] with { Picture = null, Alt = null }); Apply(); Rebuild(); },
@@ -845,25 +875,27 @@ internal sealed partial class Workspace
                 actions.Add(new ActionButton("Move up", () => Restructure(
                     fields.Sections!.Select((s, j) => j == at - 1 ? fields.Sections![at] : j == at ? fields.Sections![at - 1] : s)
                         .ToArray()), ButtonVariant.Ghost) { AccessibilityName = $"Move {lower} {number} up" });
-            if (sections.Length > 1)
+            if (!fixedPair && sections.Length > 1)
                 actions.Add(new ActionButton("Remove", () => Restructure(fields.Sections!.Where((_, j) => j != at).ToArray()),
                     ButtonVariant.Ghost) { AccessibilityName = $"Remove {lower} {number}" });
             if (actions.Count > 0) column.Add(Buttons($"section-actions-{at}", [.. actions]));
         }
+        if (fixedPair || tool != null && sections.Length >= 30) return;
         column.Add(new ActionButton($"Add a {lower}",
             () => Restructure([.. fields.Sections ?? [], new($"New {lower}", "")]), ButtonVariant.Outline));
     }
 
-    private void ChooseItemPicture(Guid component, int at) => Run(async () =>
+    private void ChooseItemFile(Guid component, int at, bool document = false) => Run(async () =>
     {
         if (shown is not { } desk || !Apply()
-            || await launcher.ChooseFileAsync("Choose a picture", "Pictures", "png;jpg;jpeg;webp") is not { } path) return;
+            || await launcher.ChooseFileAsync(document ? "Choose a download" : "Choose a picture",
+                document ? "Documents" : "Pictures", document ? ResourceFiles.Picker : "png;jpg;jpeg;webp") is not { } path) return;
         var stored = desk.Import(path);
         if (stored.Node is not { } asset) { launcher.Say($"Not added: {stored.Problem}"); return; }
         // The author may have moved on while the chooser was open.
         if (Selected?.Id != component || fields.Sections is not { } sections || at >= sections.Length) return;
         var next = sections.ToArray();
-        next[at] = next[at] with { Picture = asset };
+        next[at] = document ? next[at] with { Attachment = asset } : next[at] with { Picture = asset };
         Type(fields with { Sections = next });
         Apply();
     });
@@ -966,6 +998,11 @@ internal sealed partial class Workspace
     // Registered desktop command callbacks run on the UI thread, never in the package worker.
     private void RunTool(string command)
     {
+        if (InteractionTool.FromCommand(command) is { } tool)
+        {
+            Act(d => d.InsertParts(selected, tool.Module, tool.Title, tool.Initial));
+            return;
+        }
         switch (command)
         {
             case DesktopModules.Sources: ShowLibrary(true, DesktopModules.Sources); break;

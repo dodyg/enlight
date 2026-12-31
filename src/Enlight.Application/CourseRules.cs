@@ -27,6 +27,7 @@ public static class CourseRules
             ["submit"],
         _ when LearnerContract.IsExercise(module) => ["submit"],
         LearnerContract.InteractiveVideoModule => ["view", "acknowledge", "ended", "completed"],
+        _ when LearnerContract.IsInteraction(module) => ["completed", "view", "acknowledge"],
         LearnerContract.FlashcardsModule or LearnerContract.ScenarioModule => ["view", "acknowledge", "completed"],
         _ => ["view", "acknowledge", "completed"],
     };
@@ -57,6 +58,11 @@ public static class CourseRules
                         found.Add(new(node.Id, $"“{node.Title}” has no image."));
                 }
                 else if (IsQuestion(activity.ModuleId)) Question(node, activity, found);
+                else if (LearnerContract.IsInteraction(activity.ModuleId))
+                {
+                    if (InteractionRules.Problem(activity, course, node) is { } issue)
+                        found.Add(new(node.Id, $"“{node.Title}” {issue}"));
+                }
                 else if (activity.ModuleId == LearnerContract.CarouselModule)
                 {
                     if (MarkdownReferences.Assets(activity).Any(id => !course.Assets.Any(a => a.Id == id && node.AssetIds.Contains(id)

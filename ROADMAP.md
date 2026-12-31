@@ -218,7 +218,22 @@ Add each interaction as a separately switchable component with structured data, 
 | I11 | Glossary | Define terms once, link from prose and open accessible definitions without losing reading position. |
 | I12 / Y05 | Branching scenarios | Edit decisions and outcomes visually or by keyboard. Validate paths and complete through either ending after resume. Use the planned Y05 implementation. |
 
-Build I03 before more complex interactive diagrams. Use MEDIA02 timing controls for I10 where available. Later candidates include before/after sliders, downloadable resources, reusable checklists based on the SDK sample, guided software simulations and isolated coding exercises. Require an execution isolation design before accepting learner code.
+Remaining candidates include guided software simulations (I17) and isolated coding exercises (I18). Require an execution isolation design before accepting learner code.
+
+### Additional interaction delivery
+
+Batch 1 covers I14, I15, I16 and I27. Batch 2 covers I13, I19, I21 and I29. See [authoring instructions](docs/authoring.md#interactive-components). Each entry is an independently switchable built-in editor tool with a shared learner renderer. Focused checks use the headless editor and the browser at 360 px, including a round trip through the SCORM suspend codec. The combined Release run passed 9/9 checks (eight interactions and the I06 carousel regression). An incomplete attachment displays a repair note in preview. Native deployment and real LMS qualification remain separate.
+
+| ID | Component | Implemented behavior and verification |
+| --- | --- | --- |
+| I14 | Before and after | Two described images with a draggable range control. Verified pointer dragging, keyboard adjustment and restored divider position. |
+| I15 | Downloadable resources | Managed PDF, TXT, DOCX, XLSX and PPTX files. Verified PDF archive recovery, a browser download, suggested filename and tracking of requests. |
+| I16 | Interactive checklist | Independent tasks and live totals. Verified partial progress survives resume and checking every task completes the activity. |
+| I27 | Reveal cards | Keyboard-operated prompts, separate disclosures and visit tracking. Verified formatted Markdown and the revealed answer survive resume. |
+| I13 | Interactive diagrams | Labeled nodes, directed connections and selectable explanations. Verified keyboard navigation, restored selection and completion after visiting all nodes. |
+| I19 | Drag and drop zones | Drag items or select a destination. Verified an incorrect placement, resumed assignments and corrected the answer by dragging. |
+| I21 | Image sequencing | Authors define the correct order. Verified keyboard reordering, accessible pictures and resuming the solved sequence. |
+| I29 | Interactive data charts | Signed bar values, annotations and a data table. Verified restored bar selection and keyboard exploration through the table. |
 
 ## Phase C · Professional course development
 

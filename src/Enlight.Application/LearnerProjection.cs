@@ -16,6 +16,7 @@ namespace Enlight.Application;
 [JsonSerializable(typeof(ExerciseData))]
 [JsonSerializable(typeof(ScenarioData))]
 [JsonSerializable(typeof(AccordionData))]
+[JsonSerializable(typeof(InteractionData))]
 [JsonSerializable(typeof(ImageData))]
 [JsonSerializable(typeof(MediaData))]
 [JsonSerializable(typeof(HotspotData))]
@@ -44,6 +45,9 @@ public static class LearnerProjection
             {
                 var activity = n.Activity;
                 var problem = placeholders ? Problem(n, modules) : null;
+                if (placeholders && activity != null && LearnerContract.IsInteraction(activity.ModuleId)
+                    && InteractionRules.Problem(activity, course, n) is { } issue)
+                    problem = $"{n.Title} {issue}";
                 return new LearnerNode(n.Id, n.ParentId, n.Kind.ToString().ToLowerInvariant(), n.Title,
                     n.ReadingOrder, [.. n.Prerequisites], [.. n.Links], problem is null ? [.. n.AssetIds] : [],
                     problem is not null ? Placeholder(problem)
@@ -83,6 +87,7 @@ public static class LearnerProjection
         (LearnerContract.TextModule, MarkdownTextData.Schema) => Formatted(node, activity.Payload),
         (LearnerContract.QuizModule or LearnerContract.MultipleResponseModule, 1) =>
             Keep(activity.Payload, LessonData.Default.QuestionData),
+        (var interaction, 1) when LearnerContract.IsInteraction(interaction) => Interaction(activity),
         (var parts, 1) when LearnerContract.IsParts(parts) => Keep(activity.Payload, LessonData.Default.AccordionData),
         (var exercise, 1) when LearnerContract.IsExercise(exercise) || exercise == LearnerContract.SurveyModule =>
             Exercise(node, exercise, activity.Payload),
@@ -115,6 +120,31 @@ public static class LearnerProjection
     }
 
     // The source stays with the author. The learner receives what it means.
+    private static JsonElement Interaction(Activity activity)
+    {
+        var source = JsonSerializer.Deserialize(activity.Payload, LessonData.Default.AccordionData)
+            ?? throw new InvalidDataException("Missing interaction data.");
+        InteractionItem Project(AccordionSection item)
+        {
+            var read = EnlightMarkdown.Parse(item.Body);
+            if (read.Diagnostics.FirstOrDefault(d => d.Blocks) is { } problem)
+                throw new InvalidDataException(problem.Message);
+            var part = new InteractionItem(item.Title, read.Nodes);
+            return activity.ModuleId switch
+            {
+                LearnerContract.ComparisonModule or LearnerContract.SequenceModule =>
+                    part with { Picture = item.Picture, Alt = item.Alt },
+                LearnerContract.ResourcesModule => part with { Attachment = item.Attachment },
+                LearnerContract.DiagramModule => part with { Connections = item.Connections },
+                LearnerContract.ZonesModule => part with { Zone = item.Zone },
+                LearnerContract.ChartModule => part with { Value = item.Value },
+                _ => part
+            };
+        }
+        return JsonSerializer.SerializeToElement(new InteractionData([.. source.Sections.Select(Project)]),
+            LessonData.Default.InteractionData);
+    }
+
     private static JsonElement Formatted(CourseNode node, byte[] payload)
     {
         var source = JsonSerializer.Deserialize(payload, LessonData.Default.MarkdownTextData)

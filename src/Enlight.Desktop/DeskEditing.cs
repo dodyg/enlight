@@ -168,6 +168,8 @@ internal sealed partial class Desk
             case var parts when parts is not null && LearnerContract.IsParts(parts):
                 if (node.Activity!.ModuleId == LearnerContract.GlossaryModule && fields.Sections?.Length > 30)
                     return (null, "A glossary component has up to 30 terms. Add another for more.");
+                if (LearnerContract.IsInteraction(parts) && fields.Sections?.Length > 30)
+                    return (null, "Use up to 30 items per interaction.");
                 if (node.Activity.ModuleId == LearnerContract.CarouselModule && fields.Sections?.Length > 30)
                     return (null, "A carousel has up to 30 items.");
                 if (node.Activity.ModuleId == LearnerContract.FlashcardsModule && fields.Sections?.Length > 100)
@@ -225,7 +227,7 @@ internal sealed partial class Desk
     /// <summary>Adds beside or inside the selected node, with the article, block and text a new container needs.</summary>
     /// <summary>An activity of named parts, after the selection: tabs or flashcards.</summary>
     public Edited InsertParts(Guid selected, string module, string title, params AccordionSection[] parts) =>
-        InsertComponent(selected, title, new(module, 1, false, "view",
+        InsertComponent(selected, title, new(module, 1, false, LearnerContract.IsInteraction(module) ? "completed" : "view",
             JsonSerializer.SerializeToUtf8Bytes(new AccordionData(parts), LessonJson.Default.AccordionData)), []);
 
     public Edited Insert(Insertable what, Guid selected)
