@@ -25,6 +25,7 @@ export type Module =
     | { kind: 'timeline' | 'process' | 'glossary'; sections: Section[] }
     | { kind: 'scenario'; intro: string; steps: { name: string; text: string; choices: { label: string; to: number }[] }[] }
     | { kind: 'flashcards'; sections: Section[] }
+    | { kind: 'carousel'; sections: (Section & { picture: CourseAsset | null; alt: string })[] }
     /** Places on an image. Also a list of sections, so that nothing depends on seeing the picture. */
     | { kind: 'hotspots'; alt: string; caption: string; asset: CourseAsset; sections: (Section & { x: number; y: number })[] }
     | { kind: 'image'; alt: string; decorative: boolean; caption: string; asset: CourseAsset }
@@ -82,6 +83,7 @@ const triggers: Record<Module['kind'], readonly Trigger[]> = {
     timeline: ['view', 'acknowledge'],
     process: ['view', 'acknowledge', 'open'],
     glossary: ['view', 'acknowledge'],
+    carousel: ['view', 'acknowledge', 'open'],
     scenario: ['view', 'acknowledge', 'completed'],
     flashcards: ['view', 'acknowledge', 'completed'],
     hotspots: ['view', 'acknowledge', 'open'],
@@ -157,6 +159,22 @@ function readModule(node: CourseNode, assets: Map<string, CourseAsset>, componen
             return {
                 kind: moduleId.slice('org.enlight.'.length) as 'timeline' | 'process' | 'glossary',
                 sections: sections.map(s => ({ title: string(s ?? {}, 'title'), body: string(s ?? {}, 'body') })),
+            };
+        }
+        case 'org.enlight.carousel': {
+            const sections = data['sections'];
+            if (!Array.isArray(sections) || !sections.length || sections.length > 30) refuse(`"${node.title}" has no items.`);
+            return {
+                kind: 'carousel',
+                sections: sections.map(s => {
+                    const { picture, alt } = (s ?? {}) as Data;
+                    const held = picture === undefined ? null : owned.find(a => a.id === picture && a.mediaType.startsWith('image/'))
+                        ?? refuse(`"${node.title}" is missing a picture.`);
+                    return {
+                        title: string(s ?? {}, 'title'), body: string(s ?? {}, 'body'), picture: held,
+                        alt: typeof alt === 'string' ? alt : '',
+                    };
+                }),
             };
         }
         case 'org.enlight.accordion': {

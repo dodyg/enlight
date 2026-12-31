@@ -20,10 +20,11 @@ public static class LearnerContract
     public const string TimelineModule = "org.enlight.timeline";
     public const string ProcessModule = "org.enlight.process";
     public const string GlossaryModule = "org.enlight.glossary";
+    public const string CarouselModule = "org.enlight.carousel";
 
     /// <summary>An activity of named parts, each a heading and a text.</summary>
     public static bool IsParts(string module) => module is AccordionModule or TabsModule or FlashcardsModule
-        or TimelineModule or ProcessModule or GlossaryModule;
+        or TimelineModule or ProcessModule or GlossaryModule or CarouselModule;
 
     public const string ShortAnswerModule = "org.enlight.short-answer";
     public const string NumericModule = "org.enlight.numeric";
@@ -166,7 +167,14 @@ public sealed record ScenarioData(string Intro, ScenarioStep[] Steps);
 public sealed record ScenarioStep(string Name, string Text, ScenarioChoice[] Choices);
 public sealed record ScenarioChoice(string Label, int To);
 public sealed record AccordionData(AccordionSection[] Sections);
-public sealed record AccordionSection(string Title, string Body);
+public sealed record AccordionSection(string Title, string Body)
+{
+    /// <summary>A carousel item may show one of its component's pictures.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? Picture { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Alt { get; init; }
+}
 public sealed record ImageData(string Alt, bool Decorative, string Caption);
 /// <summary>
 /// Places marked on an image. They are named sections, so that a learner can read them as a list too and saved

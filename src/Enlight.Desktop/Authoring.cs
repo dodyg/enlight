@@ -394,6 +394,7 @@ internal sealed partial class Workspace
             LearnerContract.ScenarioModule => Icon.Question,
             LearnerContract.ProcessModule => Icon.Bullets,
             LearnerContract.GlossaryModule => Icon.Article,
+            LearnerContract.CarouselModule => Icon.Frame,
             var exercise when ExerciseTypes.Is(exercise) => Icon.Question,
             _ => Icon.Blocks,
         },
@@ -510,6 +511,7 @@ internal sealed partial class Workspace
                 LearnerContract.ScenarioModule => "Scenario",
                 LearnerContract.ProcessModule => "Process",
                 LearnerContract.GlossaryModule => "Glossary",
+                LearnerContract.CarouselModule => "Carousel",
                 var exercise when ExerciseTypes.Is(exercise) => ExerciseTypes.Name(exercise!),
                 LearnerContract.HotspotsModule => "Image hotspots",
                 LearnerContract.InteractiveVideoModule => "Interactive video",
@@ -602,6 +604,10 @@ internal sealed partial class Workspace
                 case LearnerContract.GlossaryModule:
                     column.Add(Hint("Each term is marked where it first appears in a lesson’s text, and opens its definition."));
                     SectionFields(column, node, "Term", "word", "definition");
+                    break;
+                case LearnerContract.CarouselModule:
+                    column.Add(Hint("Learners move through the items themselves. Nothing moves on its own."));
+                    SectionFields(column, node, "Item", "caption", "text", pictures: true);
                     break;
                 case LearnerContract.InteractiveVideoModule:
                     VideoFields(column, properties, desk, node);
@@ -735,7 +741,7 @@ internal sealed partial class Workspace
             && id is DesktopModules.Image or DesktopModules.Audio or DesktopModules.Video or DesktopModules.Hotspots
             or DesktopModules.InteractiveVideo
             or DesktopModules.Tabs
-            or DesktopModules.Flashcards or DesktopModules.Timeline or DesktopModules.Process or DesktopModules.Glossary or DesktopModules.Scenario || id.StartsWith(DesktopModules.Questions, StringComparison.Ordinal);
+            or DesktopModules.Flashcards or DesktopModules.Carousel or DesktopModules.Timeline or DesktopModules.Process or DesktopModules.Glossary or DesktopModules.Scenario || id.StartsWith(DesktopModules.Questions, StringComparison.Ordinal);
         return new MenuButton("Add content",
             [.. insertions.Select(i => (i.Id, i.Label, i.Run)).Concat(media.Select(m => (m.Id, m.Title, (Action)m.Execute)))
                 .Select(i => new Goo.Widgets.MenuItem(i.Item1, i.Item2, i.Item3, ""))],
@@ -789,7 +795,7 @@ internal sealed partial class Workspace
     // Each section has its own heading and text. Adding, removing and reordering apply at once.
     // The parts of an accordion, tabs or flashcards, under the names that fit.
     private void SectionFields(List<Blob> column, CourseNode node, string noun = "Section", string head = "heading",
-        string body = "text")
+        string body = "text", bool pictures = false)
     {
         var lower = noun.ToLowerInvariant();
         var sections = fields.Sections ?? [];
@@ -818,7 +824,23 @@ internal sealed partial class Workspace
             {
                 Key = $"body-{node.Id}-{at}", Label = $"{noun} {number} {body}", AccessibilityName = $"{noun} {number} {body}"
             });
+            if (pictures && sections[at].Picture is not null)
+                column.Add(new TextField(sections[at].Alt ?? "",
+                        text => Set(at, fields.Sections![at] with { Alt = text.Length == 0 ? null : text }), "what the picture shows")
+                    {
+                        Key = $"alt-{node.Id}-{at}", Label = $"{noun} {number} description", AccessibilityName = $"{noun} {number} description",
+                        OnSubmit = _ => Submit()
+                    });
             var actions = new List<Blob>();
+            if (pictures)
+            {
+                actions.Add(new ActionButton(sections[at].Picture is null ? "Add picture…" : "Change picture…",
+                    () => ChooseItemPicture(node.Id, at), ButtonVariant.Ghost) { AccessibilityName = $"Picture for {lower} {number}" });
+                if (sections[at].Picture is not null)
+                    actions.Add(new ActionButton("Remove picture",
+                        () => { Set(at, fields.Sections![at] with { Picture = null, Alt = null }); Apply(); Rebuild(); },
+                        ButtonVariant.Ghost) { AccessibilityName = $"Remove picture of {lower} {number}" });
+            }
             if (at > 0)
                 actions.Add(new ActionButton("Move up", () => Restructure(
                     fields.Sections!.Select((s, j) => j == at - 1 ? fields.Sections![at] : j == at ? fields.Sections![at - 1] : s)
@@ -831,6 +853,20 @@ internal sealed partial class Workspace
         column.Add(new ActionButton($"Add a {lower}",
             () => Restructure([.. fields.Sections ?? [], new($"New {lower}", "")]), ButtonVariant.Outline));
     }
+
+    private void ChooseItemPicture(Guid component, int at) => Run(async () =>
+    {
+        if (shown is not { } desk || !Apply()
+            || await launcher.ChooseFileAsync("Choose a picture", "Pictures", "png;jpg;jpeg;webp") is not { } path) return;
+        var stored = desk.Import(path);
+        if (stored.Node is not { } asset) { launcher.Say($"Not added: {stored.Problem}"); return; }
+        // The author may have moved on while the chooser was open.
+        if (Selected?.Id != component || fields.Sections is not { } sections || at >= sections.Length) return;
+        var next = sections.ToArray();
+        next[at] = next[at] with { Picture = asset };
+        Type(fields with { Sections = next });
+        Apply();
+    });
 
     // One field for each property the module declares, named as it names it.
     private void ModuleFields(List<Blob> column, CourseNode node)
@@ -957,6 +993,9 @@ internal sealed partial class Workspace
                 break;
             case DesktopModules.Glossary:
                 Act(d => d.InsertParts(selected, LearnerContract.GlossaryModule, "Glossary", new AccordionSection("Term", "Definition")));
+                break;
+            case DesktopModules.Carousel:
+                Act(d => d.InsertParts(selected, LearnerContract.CarouselModule, "Carousel", new("First item", ""), new("Second item", "")));
                 break;
             case DesktopModules.Flashcards:
                 Act(d => d.InsertParts(selected, LearnerContract.FlashcardsModule, "Flashcards", new AccordionSection("Front", "Back")));

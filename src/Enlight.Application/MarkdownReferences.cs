@@ -20,11 +20,34 @@ public static partial class MarkdownReferences
 
     /// <summary>The assets the Markdown of a text component names; empty for any other activity.</summary>
     public static Guid[] Assets(Activity? activity) =>
-        [.. Sources(activity).SelectMany(t => AssetAddress().Matches(t)).Select(m => Guid.Parse(m.Groups[1].Value)).Distinct()];
+        [.. Sources(activity).SelectMany(t => AssetAddress().Matches(t)).Select(m => Guid.Parse(m.Groups[1].Value))
+            .Concat(Pictures(activity)).Distinct()];
+
+    // The pictures of a carousel are named by its items.
+    private static IEnumerable<Guid> Pictures(Activity? activity)
+    {
+        if (activity?.ModuleId != LearnerContract.CarouselModule || Parse(activity) is not { } payload
+            || payload["sections"] is not JsonArray sections) yield break;
+        foreach (var item in sections.OfType<JsonObject>())
+            if (item["picture"] is JsonValue value && value.TryGetValue<string>(out var at) && Guid.TryParse(at, out var id))
+                yield return id;
+    }
 
     /// <summary>The activity with each old identity its text names replaced by the new one.</summary>
     public static Activity? Remap(Activity? activity, IReadOnlyDictionary<Guid, Guid> ids)
     {
+        if (activity?.ModuleId == LearnerContract.CarouselModule && Parse(activity) is { } carousel)
+        {
+            var moved = false;
+            foreach (var item in carousel["sections"] is JsonArray items ? items.OfType<JsonObject>() : [])
+                if (item["picture"] is JsonValue shows && shows.TryGetValue<string>(out var held) && Guid.TryParse(held, out var was)
+                    && ids.TryGetValue(was, out var now) && now != was)
+                {
+                    item["picture"] = now.ToString("D");
+                    moved = true;
+                }
+            return moved ? activity with { Payload = System.Text.Encoding.UTF8.GetBytes(carousel.ToJsonString()) } : activity;
+        }
         var video = activity?.ModuleId == LearnerContract.InteractiveVideoModule;
         if (!video && !Formatted(activity) || Parse(activity!) is not { } payload) return activity;
         var changed = false;

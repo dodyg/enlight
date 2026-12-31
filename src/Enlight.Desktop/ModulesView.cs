@@ -111,7 +111,7 @@ internal sealed partial class Workspace
     private static readonly (string Group, string[] Ids)[] Groups =
     [
         ("Content", [DesktopModules.Media, DesktopModules.Images, DesktopModules.Timing, DesktopModules.Screen, DesktopModules.Hotspots, DesktopModules.InteractiveVideo,
-            DesktopModules.Tabs, DesktopModules.Flashcards, DesktopModules.Timeline, DesktopModules.Process, DesktopModules.Glossary, DesktopModules.Scenario, DesktopModules.LearnerTools, DesktopModules.Reports, DesktopModules.Questions, DesktopModules.References, DesktopModules.Banks, DesktopModules.Assessment, DesktopModules.Import]),
+            DesktopModules.Tabs, DesktopModules.Flashcards, DesktopModules.Timeline, DesktopModules.Process, DesktopModules.Glossary, DesktopModules.Carousel, DesktopModules.Scenario, DesktopModules.LearnerTools, DesktopModules.Reports, DesktopModules.Questions, DesktopModules.References, DesktopModules.Banks, DesktopModules.Assessment, DesktopModules.Import]),
         ("Writing and reuse", [DesktopModules.Markdown, DesktopModules.Search, DesktopModules.Exchange, DesktopModules.Handout, DesktopModules.Clipboard,
             DesktopModules.Templates, DesktopModules.CourseTemplates, DesktopModules.Appearance, DesktopModules.Brands, DesktopModules.Certificates]),
         ("Checking and history", [DesktopModules.Health, DesktopModules.Review, DesktopModules.Statistics,
@@ -131,7 +131,7 @@ internal sealed partial class Workspace
         "translation" => "translation", "comments" => "review-comments", "inspection" => "inspection",
         "statistics" => "statistics", "accessibility" => "accessibility", "questions" => "question-types",
         "brands" or "certificates" or "appearance" => "brand-kits", "timeline" or "process" => "sequences",
-        "glossary" => "glossary", "scenario" => "scenarios", "map" => "course-map", "learner-tools" => "learner-tools",
+        "glossary" => "glossary", "carousel" => "carousel", "scenario" => "scenarios", "map" => "course-map", "learner-tools" => "learner-tools",
         "flashcards" => "flashcards", "tabs" => "tabs", "templates" => "templates", "clipboard" => "clipboard",
         "question-import" => "question-import", "screen" => "screen-video", _ => null,
     };

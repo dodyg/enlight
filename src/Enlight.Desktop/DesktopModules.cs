@@ -30,6 +30,7 @@ internal sealed class DesktopModules : IDisposable
     public const string Timeline = "org.enlight.editor.timeline";
     public const string Process = "org.enlight.editor.process";
     public const string Glossary = "org.enlight.editor.glossary";
+    public const string Carousel = "org.enlight.editor.carousel";
     public const string Compare = "org.enlight.editor.compare";
     public const string Consistency = "org.enlight.editor.consistency";
     public const string Writing = "org.enlight.editor.writing";
@@ -129,6 +130,7 @@ internal sealed class DesktopModules : IDisposable
             Tool(Timeline, "Timeline", (Timeline, "Insert timeline")),
             Tool(Process, "Process steps", (Process, "Insert process steps")),
             Tool(Glossary, "Glossary", (Glossary, "Insert glossary")),
+            Tool(Carousel, "Carousel", (Carousel, "Insert carousel")),
             Tool(Flashcards, "Flashcards", (Flashcards, "Insert flashcards")),
             Tool(Tabs, "Tabs", (Tabs, "Insert tabs")),
             Tool(Hotspots, "Image hotspots", (Hotspots, "Insert image hotspots…")),

@@ -267,7 +267,7 @@ internal sealed partial class Desk
         NodeEdit[] changes =
         [
             .. uses.Where(n => !gone.Contains(n.Id))
-                .Select(n => new EditNode(n with { AssetIds = [.. n.AssetIds.Where(a => a != asset)] })),
+                .Select(n => new EditNode(n with { AssetIds = [.. n.AssetIds.Where(a => a != asset)], Activity = Unshown(n.Activity, asset) })),
             .. gone.Select(id => new DeleteNode(id)),
             new RemoveAsset(asset),
         ];
@@ -276,6 +276,13 @@ internal sealed partial class Desk
         if (cover && removed.Problem is null) SetTheme(Theme with { Cover = null, CoverAlt = "" });
         return removed;
     }
+
+    // A carousel item that showed the file keeps its words.
+    private static Activity? Unshown(Activity? activity, Guid asset) =>
+        activity?.ModuleId != LearnerContract.CarouselModule
+        || JsonSerializer.Deserialize(activity.Payload, LessonJson.Default.AccordionData) is not { } data ? activity
+        : activity with { Payload = JsonSerializer.SerializeToUtf8Bytes(new AccordionData(
+            [.. data.Sections.Select(s => s.Picture == asset ? s with { Picture = null, Alt = null } : s)]), LessonJson.Default.AccordionData) };
 
     /// <summary>Adds a template's blocks as one change, after copying in the files the course does not have.</summary>
     public Edited InsertBlocks(BlockTemplate template, Func<Asset, string> file, Guid selected)

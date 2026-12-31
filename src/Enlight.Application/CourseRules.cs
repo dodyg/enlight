@@ -18,7 +18,7 @@ public static class CourseRules
     public static string[] Triggers(string module) => module switch
     {
         LearnerContract.TextModule or LearnerContract.AccordionModule or LearnerContract.HotspotsModule
-            or LearnerContract.TabsModule or LearnerContract.ProcessModule =>
+            or LearnerContract.TabsModule or LearnerContract.ProcessModule or LearnerContract.CarouselModule =>
             ["view", "acknowledge", "open"],
         LearnerContract.ImageModule or LearnerContract.TimelineModule or LearnerContract.GlossaryModule =>
             ["view", "acknowledge"],
@@ -57,6 +57,12 @@ public static class CourseRules
                         found.Add(new(node.Id, $"“{node.Title}” has no image."));
                 }
                 else if (IsQuestion(activity.ModuleId)) Question(node, activity, found);
+                else if (activity.ModuleId == LearnerContract.CarouselModule)
+                {
+                    if (MarkdownReferences.Assets(activity).Any(id => !course.Assets.Any(a => a.Id == id && node.AssetIds.Contains(id)
+                            && a.MediaType.StartsWith("image/", StringComparison.Ordinal))))
+                        found.Add(new(node.Id, $"“{node.Title}” shows a picture that is not in the course."));
+                }
                 else if (activity.ModuleId == LearnerContract.ScenarioModule)
                 {
                     var source = JsonSerializer.Deserialize(activity.Payload, LessonData.Default.ExerciseSource)!;

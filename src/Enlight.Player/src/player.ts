@@ -357,7 +357,8 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             case 'process':
             case 'glossary':
             case 'scenario':
-                updates.push(drawParts(activity, box, session, { domId, prose }));
+            case 'carousel':
+                updates.push(drawParts(activity, box, session, { domId, prose, url }));
                 break;
             case 'question':
                 if (module.form === 'choice') question(activity, box);

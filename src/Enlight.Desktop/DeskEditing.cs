@@ -168,6 +168,8 @@ internal sealed partial class Desk
             case var parts when parts is not null && LearnerContract.IsParts(parts):
                 if (node.Activity!.ModuleId == LearnerContract.GlossaryModule && fields.Sections?.Length > 30)
                     return (null, "A glossary component has up to 30 terms. Add another for more.");
+                if (node.Activity.ModuleId == LearnerContract.CarouselModule && fields.Sections?.Length > 30)
+                    return (null, "A carousel has up to 30 items.");
                 if (node.Activity.ModuleId == LearnerContract.FlashcardsModule && fields.Sections?.Length > 100)
                     return (null, "A set has up to 100 cards.");
                 if (fields.Sections is not { Length: > 0 } sections || sections.Any(s => string.IsNullOrWhiteSpace(s.Title)))

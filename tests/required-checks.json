@@ -1,5 +1,6 @@
 {
   "tests": [
+    "Enlight.Tests.I06.CarouselTests.Items_keep_their_pictures_and_are_browsed_by_the_learner",
     "Enlight.Tests.MEDIA03.VideoTests.Frames_are_written_cut_without_encoding_and_read_back",
     "Enlight.Tests.MEDIA03.VideoTests.A_cut_video_moves_its_stops_and_keeps_its_poster_in_one_undo",
     "Enlight.Tests.X03.RecordStoreTests.XAPI_resumes_and_says_each_thing_once",

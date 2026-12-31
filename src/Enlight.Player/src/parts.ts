@@ -1,8 +1,8 @@
 // Timelines, processes and glossaries: named parts, each drawn as its kind reads best.
-import type { Activity, Course } from './course.js';
+import type { Activity, Course, CourseAsset } from './course.js';
 import type { Session } from './session.js';
 
-type Host = { domId(id: string): string; prose(text: string): HTMLElement[] };
+type Host = { domId(id: string): string; prose(text: string): HTMLElement[]; url(asset: CourseAsset): string };
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, attributes: Record<string, string> = {},
     ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
@@ -31,11 +31,17 @@ export function drawParts(activity: Activity, box: HTMLElement, session: Session
         return () => { };
     }
     if (module.kind === 'scenario') return scenario(activity, box, session, host);
-    if (module.kind !== 'process') return () => { };
+    if (module.kind !== 'process' && module.kind !== 'carousel') return () => { };
+    const carousel = module.kind === 'carousel';
+    const noun = carousel ? 'Item' : 'Step';
     const count = module.sections.length;
     const position = make('p', { class: 'enl-hint', role: 'status' });
-    const panels = module.sections.map(section => make('div', { class: 'enl-step' },
-        make('p', { dir: 'auto' }, make('strong', {}, section.title)), ...host.prose(section.body)));
+    const panels = module.kind === 'carousel'
+        ? module.sections.map(item => make('figure', { class: 'enl-step enl-slide' },
+            ...item.picture ? [make('img', { src: host.url(item.picture), alt: item.alt })] : [],
+            make('figcaption', { dir: 'auto' }, make('strong', {}, item.title)), ...host.prose(item.body)))
+        : module.sections.map(section => make('div', { class: 'enl-step' },
+            make('p', { dir: 'auto' }, make('strong', {}, section.title)), ...host.prose(section.body)));
     let at = 0;
     const move = (label: string, by: number) => {
         const button = make('button', { type: 'button', class: by < 0 ? 'enl-back' : 'enl-forward' }, label);
@@ -45,13 +51,19 @@ export function drawParts(activity: Activity, box: HTMLElement, session: Session
         });
         return button;
     };
-    const back = move('Back', -1), forward = move('Next step', 1);
+    const back = move(carousel ? 'Previous' : 'Back', -1), forward = move(carousel ? 'Next' : 'Next step', 1);
     box.append(position, ...panels, make('div', { class: 'enl-pager' }, back, forward));
+    if (carousel) box.addEventListener('keydown', event => {
+        const by = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
+        if (!by) return;
+        event.preventDefault();
+        (by < 0 ? back : forward).click();
+    });
     return () => {
         const open = session.data(id).open;
         at = Array.isArray(open) ? open[0] ?? 0 : 0;
         panels.forEach((panel, i) => { panel.hidden = i !== at; });
-        position.textContent = `Step ${at + 1} of ${count}`;
+        position.textContent = `${noun} ${at + 1} of ${count}`;
         back.setAttribute('aria-disabled', String(at === 0));
         forward.setAttribute('aria-disabled', String(at === count - 1));
     };
@@ -101,7 +113,7 @@ export function markTerms(content: HTMLElement, course: Course, domId: (id: stri
     close.addEventListener('click', () => dialog.close());
     dialog.append(heading, body, close);
 
-    const places = content.querySelectorAll('.enl-text, .enl-formatted, .enl-accordion, .enl-tabs, .enl-process, .enl-timeline');
+    const places = content.querySelectorAll('.enl-text, .enl-formatted, .enl-accordion, .enl-tabs, .enl-process, .enl-carousel, .enl-timeline');
     const used = new Set<string>();
     for (const place of places) {
         const walker = document.createTreeWalker(place, NodeFilter.SHOW_TEXT, {

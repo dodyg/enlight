@@ -294,6 +294,13 @@ internal sealed class HelpGuide
                 ("Write", "Add events or steps in order. For a timeline write the date, a | and the name."),
                 ("Complete", "A process can require that every step is visited.")
             ], "A timeline is read as an ordered list. Neither takes pictures per step yet.", "timeline process steps procedure history"),
+        new("carousel", "Build lessons", "Carousel",
+            "Show captioned items one at a time, each with a picture if you like.",
+            [
+                ("Insert", "Choose Insert carousel from Add content."),
+                ("Write", "Give each item a caption and text. Add a picture and say what it shows."),
+                ("Browse", "A learner uses Previous and Next, or the arrow keys, and sees which item they are on. Nothing moves on its own.")
+            ], "A carousel holds up to 30 items. It can require that every item is seen.", "carousel gallery slides pictures"),
         new("glossary", "Build lessons", "Glossary",
             "Define terms once and let learners open them from the text.",
             [

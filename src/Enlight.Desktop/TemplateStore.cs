@@ -118,7 +118,7 @@ internal sealed class TemplateStore(string folder)
 
     private static bool Bundled(string module) => module is LearnerContract.TextModule or LearnerContract.QuizModule
         or LearnerContract.MultipleResponseModule or LearnerContract.SurveyModule or LearnerContract.ScenarioModule or LearnerContract.TimelineModule or LearnerContract.ProcessModule
-        or LearnerContract.GlossaryModule or LearnerContract.AccordionModule or LearnerContract.TabsModule
+        or LearnerContract.GlossaryModule or LearnerContract.CarouselModule or LearnerContract.AccordionModule or LearnerContract.TabsModule
         or LearnerContract.FlashcardsModule or LearnerContract.ImageModule
         or LearnerContract.AudioModule or LearnerContract.VideoModule or LearnerContract.HotspotsModule
         or LearnerContract.InteractiveVideoModule;
