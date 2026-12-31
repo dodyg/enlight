@@ -994,6 +994,10 @@ internal sealed partial class Workspace
             case DesktopModules.Glossary:
                 Act(d => d.InsertParts(selected, LearnerContract.GlossaryModule, "Glossary", new AccordionSection("Term", "Definition")));
                 break;
+            case DesktopModules.Catalog:
+                launcher.Catalog.Rebuild();
+                OpenTool(new ToolPageSpec("Course catalog", _ => CatalogRows()));
+                break;
             case DesktopModules.Carousel:
                 Act(d => d.InsertParts(selected, LearnerContract.CarouselModule, "Carousel", new("First item", ""), new("Second item", "")));
                 break;

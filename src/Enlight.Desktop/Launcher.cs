@@ -17,6 +17,7 @@ internal sealed class Launcher(string preferences, IPicker picker, ITimers timer
     public string Message { get; private set; } = "";
     public Recents Recent { get; } = new(preferences, time);
     public Desk? Desk { get; private set; }
+    public CourseCatalog Catalog { get; } = new(preferences, time);
 
     public TemplateStore Templates { get; } = new(Path.Combine(preferences, "templates"));
     // What was last copied between courses (AUTH05).
@@ -253,6 +254,7 @@ internal sealed class Launcher(string preferences, IPicker picker, ITimers timer
         Desk = next;
         discardOfferedFor = null;
         Recent.Add(next.Folder);
+        Catalog.Remember(next.Folder, next.Course);
         try { Modules.Refresh(next); }
         catch (Exception error) when (Expected(error))
         {

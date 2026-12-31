@@ -173,7 +173,7 @@ internal sealed partial class Workspace : Cell
     protected override Blob Build() => Theme.Scope(StudioTheme, Screen, null!, "studio");
 
     private Blob Screen() => guide is { } book ? HelpPage(book) : managing ? ModulesPage()
-        : shown is { } desk ? tool is { } open ? ToolPage(desk, open) : searching ? SearchPage(desk) : examining ? HealthPage(desk) : reviewing ? ReviewPage(desk) : counting ? StatisticsPage(desk) : dating ? VersionsPage(desk) : banking ? BanksPage(desk) : importing is { } plan ? ImportPage(plan) : publishing ? PublishPage(desk) : settling ? CoursePage(desk) : browsing ? LibraryPage(desk) : Editor(desk) : Start();
+        : shown is { } desk ? tool is { } open ? ToolPage(desk, open) : searching ? SearchPage(desk) : examining ? HealthPage(desk) : reviewing ? ReviewPage(desk) : counting ? StatisticsPage(desk) : dating ? VersionsPage(desk) : banking ? BanksPage(desk) : importing is { } plan ? ImportPage(plan) : publishing ? PublishPage(desk) : settling ? CoursePage(desk) : browsing ? LibraryPage(desk) : Editor(desk) : cataloguing && CatalogAllowed ? CatalogPage() : Start();
 
     private Blob Start()
     {
@@ -213,6 +213,8 @@ internal sealed partial class Workspace : Cell
                 new ActionButton("Import archive", () => Run(launcher.ImportAsync), ButtonVariant.Outline)
                     { Leading = Draw(Icon.Fetch) }),
             Hint("Open an .enlight folder or restore a ZIP archive into a new folder."),
+            CatalogAllowed ? Buttons("catalog", new ActionButton("Course catalog", () => Do(() => ShowCatalog(true)), ButtonVariant.Outline)
+                { Leading = Draw(Icon.Shelf) }) : new Column(),
             new Checkbox(launcher.Modules.SafeMode, on =>
             {
                 launcher.Modules.SafeMode = on;

@@ -116,7 +116,7 @@ internal sealed partial class Workspace
         ("Writing and reuse", [DesktopModules.Markdown, DesktopModules.Search, DesktopModules.Exchange, DesktopModules.Handout, DesktopModules.Clipboard,
             DesktopModules.Templates, DesktopModules.CourseTemplates, DesktopModules.Appearance, DesktopModules.Brands, DesktopModules.Certificates]),
         ("Checking and history", [DesktopModules.Health, DesktopModules.Review, DesktopModules.Statistics,
-            DesktopModules.Compare, DesktopModules.Consistency, DesktopModules.Map, DesktopModules.Comments, DesktopModules.Translation, DesktopModules.Writing,
+            DesktopModules.Compare, DesktopModules.Catalog, DesktopModules.Consistency, DesktopModules.Map, DesktopModules.Comments, DesktopModules.Translation, DesktopModules.Writing,
             DesktopModules.Inspection, DesktopModules.History]),
         ("Publishing", []),
     ];
@@ -132,7 +132,7 @@ internal sealed partial class Workspace
         "translation" => "translation", "comments" => "review-comments", "inspection" => "inspection",
         "statistics" => "statistics", "accessibility" => "accessibility", "questions" => "question-types",
         "brands" or "certificates" or "appearance" => "brand-kits", "timeline" or "process" => "sequences",
-        "glossary" => "glossary", "carousel" => "carousel", "scenario" => "scenarios", "map" => "course-map", "learner-tools" => "learner-tools",
+        "glossary" => "glossary", "carousel" => "carousel", "catalog" => "catalog", "scenario" => "scenarios", "map" => "course-map", "learner-tools" => "learner-tools",
         "flashcards" => "flashcards", "tabs" => "tabs", "templates" => "templates", "clipboard" => "clipboard",
         "question-import" => "question-import", "screen" => "screen-video", _ => null,
     };

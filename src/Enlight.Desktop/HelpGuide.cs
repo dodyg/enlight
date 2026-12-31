@@ -294,6 +294,14 @@ internal sealed class HelpGuide
                 ("Write", "Add events or steps in order. For a timeline write the date, a | and the name."),
                 ("Complete", "A process can require that every step is visited.")
             ], "A timeline is read as an ordered list. Neither takes pictures per step yet.", "timeline process steps procedure history"),
+        new("catalog", "Tools and support", "Course catalog",
+            "Find a course and see which are due for review.",
+            [
+                ("Open", "Choose Course catalog on the Courses screen or from the command palette."),
+                ("Fill", "Courses you open are listed. Add a folder of courses to list the rest, then note owner, tags, language, status and review date."),
+                ("Find", "Search, or show one status, overdue reviews or folders that are missing.")
+            ], "Notes are kept on this device only. The catalog never edits a course and nothing in it is published.",
+            "catalog library courses tags owner review status"),
         new("module-profiles", "Tools and support", "Module profiles",
             "Keep your new-course module choices under a name.",
             [
