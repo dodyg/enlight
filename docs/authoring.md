@@ -209,7 +209,7 @@ Short answer, number, fill in the blanks, sorting, matching, ordering, image que
 
 ## Sequences, glossary and scenarios
 
-A timeline, a step-by-step process and a glossary are lists of titled parts. The first use of a glossary term in a lesson opens its meaning. A branching scenario starts each step with `#` and a name, then its text, then a `-> choice => step` line for each way on. A scenario that leads nowhere or cannot end is refused. It is not scored.
+A timeline, a step-by-step process, a carousel and a glossary are lists of titled parts. A carousel item may show a picture with its description; a learner moves with Previous, Next or the arrow keys, and nothing moves on its own. The first use of a glossary term in a lesson opens its meaning. A branching scenario starts each step with `#` and a name, then its text, then a `-> choice => step` line for each way on. A scenario that leads nowhere or cannot end is refused. It is not scored.
 
 ## Brand kits, certificates and learner tools
 
@@ -237,3 +237,9 @@ A brand kit keeps colours, typeface and logo on this device and applies them to 
 ## Modules
 
 The Modules screen filters by category, shows what a built-in module adds with its Help, and reports how long the built-in modules took to start. Turning a module off keeps what was made with it.
+
+A **profile** keeps the new-course choices under a name. It can be exported as a file and imported elsewhere. Applying one says first what will change and which of its modules are missing. It carries no permission, trust, block or key and changes no existing course.
+
+## Course catalog
+
+The catalog lists the courses opened on this device and those in folders you add, with owner, language, tags, status and review date. It shows overdue reviews and missing folders. These notes are kept on this device, never in a course, so no learner receives them.
