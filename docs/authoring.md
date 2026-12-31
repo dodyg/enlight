@@ -243,3 +243,23 @@ A **profile** keeps the new-course choices under a name. It can be exported as a
 ## Course catalog
 
 The catalog lists the courses opened on this device and those in folders you add, with owner, language, tags, status and review date. It shows overdue reviews and missing folders. These notes are kept on this device, never in a course, so no learner receives them.
+
+## Asset sources and shared libraries
+
+Open **Library** from an open course. The **Asset sourcing** and **Shared libraries** modules appear independently under Modules → Content. Disabling either leaves your local copies and existing course content intact.
+
+### Collect images, audio and video
+
+1. In **Asset sources**, enter the creator or source and usage rights. Give the asset a short name or leave it blank to use the filename.
+2. Choose a local stock file and confirm the revision. You can also select a built-in icon. SVG support accepts simple filled paths in a zero-origin viewBox and converts them to a transparent 512 px PNG. Export complex artwork to PNG first.
+3. Search by name, creator or license. Preview an image and choose **Add to course**. In **Course library**, use **Insert** to place the copy in your lesson.
+4. Add any required credit to the lesson before publishing. Attribution and license records are kept in the library. They do not automatically become learner content or authorize redistribution.
+
+### Share and pin revisions
+
+1. In **Shared libraries**, choose a trusted folder. Enlight uses an **Enlight-library** subfolder. A team share, a synchronized directory or a local Git working copy can hold it.
+2. Add licensed media directly. For a reusable layout, first save a block or article under **Course library**. Return to Shared libraries, fill in attribution and rights, then choose **Share** beside the saved template. Review the destination. Template copies include author payloads and referenced files.
+3. Use the same name for the next revision. If two authors publish the same revision, refresh and compare before trying again. Never replace an existing revision directory. If a pinned name and version have different content, keep your local copy and ask the publisher for a new revision.
+4. On another device choose the shared folder, **Refresh**, review the available revisions and **Pin** the desired one. Enlight checks each copied file. After disconnecting, select a lesson or block and use **Insert layout** or **Add to course** under **Pinned offline**. Pinning a newer revision preserves older pins and existing course copies.
+
+For teams using Git, commit complete revision directories together. Use your normal Git client to synchronize, review simultaneous additions and resolve conflicts before refreshing Enlight. Never merge pieces of two revisions into one. Publish the second change under a new version. Enlight does not store Git credentials or initiate remote operations.

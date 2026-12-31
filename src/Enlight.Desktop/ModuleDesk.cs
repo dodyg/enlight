@@ -74,6 +74,7 @@ internal sealed class ModuleDesk(
     {
         if (blocked) Device.Deny(id);
         else Device.Allow(id);
+        ForgetPreviewModules();
         if (desk is not null && BuiltIn(id)) Refresh(desk);
     }
 
@@ -219,6 +220,10 @@ internal sealed class ModuleDesk(
     }
 
     private (string Key, LearnerModule[] Modules)? player;
+    private readonly Dictionary<string, EditorPanel> panels = [];
+
+    public EditorPanel? PanelFor(Desk desk, string id) =>
+        EditorModules(desk).Any(m => m.ModuleId == id) ? panels.GetValueOrDefault(id) : null;
 
     /// <summary>The player code of the course's modules that this device may run, verified as it is read.</summary>
     public LearnerModule[] PlayerModules(Desk desk) =>
@@ -233,7 +238,18 @@ internal sealed class ModuleDesk(
         var key = $"{desk.Folder}|{SafeMode}|{string.Join('|', CoursePins(desk).Select(p => p.ToString()))}";
         if (player?.Key != key)
         {
-            try { player = (key, PlayerModules(desk)); }
+            try
+            {
+                var plan = UsesPackages(desk) ? Plan(desk) : null;
+                var modules = plan is null ? [] : global::Enlight.Plugin.Hosting.PlayerModules.Of(plan, Device);
+                panels.Clear();
+                if (plan != null)
+                    foreach (var entry in plan.Resolution.Order)
+                        if (entry.Manifest.Contributes.FirstOrDefault(c => c.Kind == ContributionKind.Activity)
+                            ?.Activity?.Panel is { } panel)
+                            panels[entry.Manifest.Id] = panel;
+                player = (key, modules);
+            }
             catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
             {
                 return [];

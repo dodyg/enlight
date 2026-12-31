@@ -115,6 +115,23 @@ public static partial class ManifestRules
                 return "Only an activity has a schema version, a state size and completion triggers.";
             }
 
+            if (declared.Activity?.Panel is { } panel)
+            {
+                if (panel.Version != 1 || panel.Fields is not { Length: > 0 and <= 30 }
+                    || declared.Activity.Learner is not { } properties)
+                    return "An editor panel needs version 1 and 1 to 30 declared fields.";
+                var panelNames = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var item in panel.Fields)
+                {
+                    if (item is null || !IsLine(item.Name) || !panelNames.Add(item.Name)
+                        || !properties.TryGetValue(item.Name, out var kind) || !IsLine(item.Label)
+                        || item.Hint != null && !IsLine(item.Hint)
+                        || item.Transform != null && (kind != "text" ||
+                            item.Transform is not ("trim" or "uppercase" or "lowercase")))
+                        return "Invalid editor field, duplicate name or unsupported text transformation.";
+                }
+            }
+
             if (declared.Activity?.Learner is { } fields && (fields.Count > 30 ||
                 fields.Any(f => !FieldName().IsMatch(f.Key) || f.Value is not ("text" or "texts" or "number" or "flag")) ||
                 declared.Activity.MaxStateCharacters > LearnerContract.MostModuleState ||

@@ -18,7 +18,21 @@ public sealed record ContributionDeclaration(
 /// Without it, or without <see cref="EntryPoints.Player"/>, the player cannot show the activity.
 /// </param>
 public sealed record ActivityDeclaration(
-    int SchemaVersion, string[] Triggers, int MaxStateCharacters, Dictionary<string, string>? Learner = null);
+    int SchemaVersion, string[] Triggers, int MaxStateCharacters, Dictionary<string, string>? Learner = null,
+    EditorPanel? Panel = null);
+
+/// <summary>Host-rendered controls for an activity. These hints never enter the learner projection.</summary>
+public sealed record EditorPanel(int Version, EditorProperty[] Fields);
+public sealed record EditorProperty(string Name, string Label, string? Hint = null, string? Transform = null)
+{
+    public string Apply(string text) => Transform switch
+    {
+        "trim" => text.Trim(),
+        "uppercase" => text.ToUpperInvariant(),
+        "lowercase" => text.ToLowerInvariant(),
+        _ => text,
+    };
+}
 
 public sealed record PluginDependency(string Id, string Version);
 

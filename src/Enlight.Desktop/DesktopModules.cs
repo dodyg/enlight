@@ -31,6 +31,8 @@ internal sealed class DesktopModules : IDisposable
     public const string Process = "org.enlight.editor.process";
     public const string Glossary = "org.enlight.editor.glossary";
     public const string Carousel = "org.enlight.editor.carousel";
+    public const string Sources = "org.enlight.editor.sources";
+    public const string Shared = "org.enlight.editor.shared";
     public const string Catalog = "org.enlight.editor.catalog";
     public const string Compare = "org.enlight.editor.compare";
     public const string Consistency = "org.enlight.editor.consistency";
@@ -92,6 +94,8 @@ internal sealed class DesktopModules : IDisposable
 
         Registry =
         [
+            Tool(Sources, "Asset sourcing", (Sources, "Browse asset sources")),
+            Tool(Shared, "Shared libraries", (Shared, "Open shared libraries")),
             Tool(Media, "Media library", (Media, "Open media library"), (Image, "Insert image…"),
                 (Audio, "Insert audio…"), (Video, "Insert video…")),
             Tool(Templates, "Block templates", (Templates, "Open block templates"), (SaveTemplate, "Save as block template")),

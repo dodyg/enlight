@@ -878,21 +878,34 @@ internal sealed partial class Workspace
             next[at] = value;
             Type(fields with { Values = next });
         }
-        for (var i = 0; i < values.Length; i++)
+        var panel = launcher.Modules.PanelFor(shown!, node.Activity!.ModuleId);
+        var controls = panel?.Fields ?? [];
+        var positions = controls.Select((field, position) => (field.Name, position))
+            .ToDictionary(item => item.Name, item => item.position);
+        var order = Enumerable.Range(0, values.Length).OrderBy(i => positions.GetValueOrDefault(values[i].Name, int.MaxValue));
+        foreach (var at in order)
         {
-            var at = i;
             var value = values[at];
-            var label = value.Name;
+            var control = controls.FirstOrDefault(p => p.Name == value.Name);
+            var label = control?.Label ?? value.Name;
+            if (control?.Hint is { } hint) column.Add(Hint(hint));
+            if (control?.Transform is { } transform)
+                column.Add(new ActionButton($"Apply {transform} to {label}", () =>
+                {
+                    var current = fields.Values![at];
+                    Set(at, current with { Text = control.Apply(current.Text) });
+                    Rebuild();
+                }, ButtonVariant.Outline));
             switch (value.Kind)
             {
                 case "flag":
                     column.Add(new Checkbox(value.Flag, on => { Set(at, fields.Values![at] with { Flag = on }); Rebuild(); },
-                        label) { Key = $"value-{node.Id}-{label}" });
+                        label) { Key = $"value-{node.Id}-{value.Name}" });
                     break;
                 case "number":
                     column.Add(new TextField(value.Text, text => Set(at, fields.Values![at] with { Text = text }), label)
                     {
-                        Key = $"value-{node.Id}-{label}", Label = label, AccessibilityName = label,
+                        Key = $"value-{node.Id}-{value.Name}", Label = label, AccessibilityName = label,
                         OnSubmit = _ => Submit()
                     });
                     break;
@@ -915,21 +928,21 @@ internal sealed partial class Workspace
                                 Set(at, fields.Values![at] with { Items = next });
                             }, name)
                             {
-                                Key = $"value-{node.Id}-{label}-{item}", Label = name, AccessibilityName = name,
+                                Key = $"value-{node.Id}-{value.Name}-{item}", Label = name, AccessibilityName = name,
                                 OnSubmit = _ => Submit()
                             });
-                        column.Add(Buttons($"value-{label}-{item}", new ActionButton("Remove",
+                        column.Add(Buttons($"value-{value.Name}-{item}", new ActionButton("Remove",
                             () => Restructure(fields.Values![at].Items!.Where((_, k) => k != item)), ButtonVariant.Ghost)
                             { AccessibilityName = $"Remove {name}" }));
                     }
                     if (items.Length < ModuleValue.MostItems)
                         column.Add(new ActionButton("Add an item",
                             () => Restructure([.. fields.Values![at].Items ?? [], ""]), ButtonVariant.Outline)
-                            { AccessibilityName = $"Add to {label}", Key = $"add-{label}" });
+                            { AccessibilityName = $"Add to {label}", Key = $"add-{value.Name}" });
                     break;
                 default:
                     column.Add(new TextArea(value.Text, text => Set(at, fields.Values![at] with { Text = text }), label)
-                        { Key = $"value-{node.Id}-{label}", Label = label, AccessibilityName = label });
+                        { Key = $"value-{node.Id}-{value.Name}", Label = label, AccessibilityName = label });
                     break;
             }
         }
@@ -946,7 +959,8 @@ internal sealed partial class Workspace
     }
 
     private DesktopModules Tools => launcher.Modules.Tools;
-    private bool HasLibrary => Tools.Active(DesktopModules.Media) || Tools.Active(DesktopModules.Templates);
+    private bool HasLibrary => Tools.Active(DesktopModules.Media) || Tools.Active(DesktopModules.Templates)
+        || Tools.Active(DesktopModules.Sources) || Tools.Active(DesktopModules.Shared);
     private bool CanPublish => Tools.Editions.Length > 0;
 
     // Registered desktop command callbacks run on the UI thread, never in the package worker.
@@ -954,6 +968,8 @@ internal sealed partial class Workspace
     {
         switch (command)
         {
+            case DesktopModules.Sources: ShowLibrary(true, DesktopModules.Sources); break;
+            case DesktopModules.Shared: ShowLibrary(true, DesktopModules.Shared); break;
             case DesktopModules.Media:
             case DesktopModules.Templates:
             case DesktopModules.SaveTemplate: ShowLibrary(true); break;
@@ -1066,7 +1082,7 @@ internal sealed partial class Workspace
         {
             var id = command.Declaration.Id;
             if (id.StartsWith(DesktopModules.Markdown + ".", StringComparison.Ordinal) && !MarkdownSelected) continue;
-            if (desk.ReadOnly && id is not (DesktopModules.Media or DesktopModules.Templates or DesktopModules.Search or DesktopModules.Health
+            if (desk.ReadOnly && id is not (DesktopModules.Sources or DesktopModules.Shared or DesktopModules.Media or DesktopModules.Templates or DesktopModules.Search or DesktopModules.Health
                 or DesktopModules.Review or DesktopModules.Statistics
                     or DesktopModules.Compare or DesktopModules.Consistency or DesktopModules.Map
                     or DesktopModules.Comments or DesktopModules.Translation

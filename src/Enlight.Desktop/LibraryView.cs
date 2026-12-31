@@ -11,10 +11,16 @@ internal sealed partial class Workspace
     private string libraryQuery = "";
     private string templateName = "";
 
-    private void ShowLibrary(bool open)
+    private void ShowLibrary(bool open, string tab = "")
     {
         if (open && (!HasLibrary || !Apply())) return;
         browsing = open;
+        libraryTab = tab == "" && !(Tools.Active(DesktopModules.Media) || Tools.Active(DesktopModules.Templates))
+            ? Tools.Active(DesktopModules.Sources) ? DesktopModules.Sources : DesktopModules.Shared
+            : tab;
+        sourceName = credit = rights = "";
+        if (open) RefreshShelves();
+        else { shelfPreview = null; published = []; localEntries = []; }
         asked = null;
         libraryQuery = "";
         templateName = Selected?.Title ?? "";
@@ -76,6 +82,30 @@ internal sealed partial class Workspace
         }
         column.Add(new TextField(libraryQuery, text => { libraryQuery = text; Rebuild(); }, "Search")
             { Label = "Search the library", AccessibilityName = "Search the library" });
+        var pages = new List<Blob>();
+        void Tab(string id, string label)
+        {
+            if (id != "" && !Tools.Active(id)) return;
+            pages.Add(new ActionButton(label, () =>
+            {
+                libraryTab = id;
+                sourceName = credit = rights = "";
+                libraryQuery = "";
+                asked = null;
+                launcher.Say("");
+                RefreshShelves();
+                Rebuild();
+            }, libraryTab == id ? ButtonVariant.Primary : ButtonVariant.Outline));
+        }
+        if (Tools.Active(DesktopModules.Media) || Tools.Active(DesktopModules.Templates)) Tab("", "Course library");
+        Tab(DesktopModules.Sources, "Asset sources");
+        Tab(DesktopModules.Shared, "Shared libraries");
+        if (pages.Count > 1) column.Add(Buttons("library-tabs", [.. pages]));
+        if (libraryTab != "")
+        {
+            ShelfRows(column, desk);
+            return Page("Library", () => ShowLibrary(false), column);
+        }
         var templates = new List<Blob>();
         var media = new List<Blob>();
         if (Tools.Active(DesktopModules.Templates)) TemplateRows(templates, desk);

@@ -10,14 +10,27 @@ return args switch
 {
     ["pack", var source, var package] => Pack(source, package, null),
     ["pack", var source, var package, "--key", var key] => Pack(source, package, key),
+    ["console", var source, "--worker", var worker] when OperatingSystem.IsWindows() =>
+        await Sandbox(source, worker),
     ["test", var source, "--worker", var worker] when OperatingSystem.IsWindows() => await Test(source, worker),
+    ["new", var folder, var id] => Development.Run(() => Development.Create(folder, id)),
+    ["lint", var source] => Development.Run(() => Development.Lint(source)),
+    ["catalog", var folder, var publisher, "--key", var key] =>
+        Development.Run(() => Development.Catalog(folder, publisher, key, true)),
+    ["verify", var folder, var publisher, "--public", var key] =>
+        Development.Run(() => Development.Catalog(folder, publisher, key, false)),
     _ => Usage(),
 };
 
 static int Usage()
 {
     Console.Error.WriteLine("""
+        new <new folder> <reverse.domain.id>
+        lint <module folder>
+        catalog <repository folder> <publisher> --key <private key.pem>
+        verify <repository folder> <publisher> --public <public key.pem>
         pack <module folder> <file.enlplugin> [--key <private key.pem>]
+        console <module folder> --worker <Enlight.Scripting.Worker.exe>
         test <module folder> --worker <Enlight.Scripting.Worker.exe>
         """);
     return 2;
@@ -46,6 +59,23 @@ static int Pack(string source, string package, string? keyFile)
     {
         Console.Error.WriteLine(error.Message);
         return 1;
+    }
+}
+
+[System.Runtime.Versioning.SupportedOSPlatform("windows")]
+static async Task<int> Sandbox(string source, string worker)
+{
+    Console.WriteLine("Local sandbox. Commands: lint, test, quit. Each test reloads the folder on a fresh temporary device.");
+    while (true)
+    {
+        Console.Write("> ");
+        switch (Console.ReadLine()?.Trim())
+        {
+            case null or "quit": return 0;
+            case "lint": Development.Run(() => Development.Lint(source)); break;
+            case "test": Console.WriteLine(await Test(source, worker) == 0 ? "Passed." : "Failed."); break;
+            default: Console.WriteLine("Use lint, test or quit."); break;
+        }
     }
 }
 

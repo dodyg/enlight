@@ -142,11 +142,13 @@ internal sealed class HelpGuide
         new("media", "Build lessons", "Images, video and captions",
             "Library shows the files in this course, their uses and the lessons where they appear.",
             [
+                ("Collect assets", "Open Library, then Asset sources. Choose an icon or enter the creator, source and license for a local file. Add a copy to the course and include any required credits in the lesson."),
+                ("Reuse a team layout", "Open Shared libraries and choose a team folder. Save a block template first to share it. Compare the revisions and pin one to work offline. Insert the pinned copy into a lesson. Existing copies stay unchanged."),
                 ("Place a file", "Select a block or component. Press Ctrl+K and choose Insert image, Insert audio or Insert video. For a file already in Library, select Insert beside it."),
                 ("Describe an image", "In Description (alternative text), explain what the learner needs to know. Use Decorative only if the image adds no information. A visible caption can give extra context."),
                 ("Make media accessible", "Select audio or video and fill in Transcript. Select Choose a caption file to attach timed WebVTT (.vtt) captions. Play the clip and check the timing and wording."),
                 ("Replace carefully", "Library → Replace changes every use of that file. Check usage before removing a file. Unlinking can remove the component that displays it.")
-            ], "If Library is missing, check Media library and Block templates in Modules. Safe mode pauses both.", "photo picture sound mp4 png jpg webp mp3 wav subtitles alt text import"),
+            ], "If Library is missing, check Media library, Block templates, Asset sourcing and Shared libraries in Modules. Safe mode pauses these tools.", "photo picture sound mp4 png jpg webp mp3 wav subtitles alt text import"),
         new("hotspots", "Build lessons", "Image hotspots",
             "Mark places on a picture. Learners open a place from its number on the picture or from the list under it.",
             [

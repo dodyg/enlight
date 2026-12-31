@@ -31,6 +31,17 @@ Rank indicates product value. Dependencies determine build order. The first usef
 
 **Status.** Built as switchable modules and checked headlessly: MD01–MD03, MD05, AUTH01–AUTH03, QA01, X02, Y02, I01–I03, I10, MD04, MD06, MEDIA02, QA02 and AUTH04. Then, at the owner's request and ahead of the release boundary above: QA03–QA05, MEDIA01, MEDIA03, ASMT01, ASMT02, DESIGN01, DESIGN02, I04, I05, I07–I09, I11, I12, AUTH05, AUTH06, LEARN01, LEARN02, MOD01, Y01, Y03–Y06, I06, AUTH07, X01, X03, X04, PDF handouts and CSV, Moodle XML and QTI question import. None of it has been checked in a native AOT publish or by hand in the desktop app. Narration and screen recording have not been tried by a person. xAPI and cmi5 have met only a stand-in store, and SCORM 3rd Edition no real LMS. Word and PowerPoint import and the rest of this roadmap are not done.
 
+### Extension and library delivery
+
+| Item | Available | Boundaries |
+| --- | --- | --- |
+| MOD02 | Version 1 activity editor panels, property ordering, hints and author-triggered text transformations. Existing package verification, worker and permissions apply. | This is the first extension contract. Introduce additional provider types below with their first concrete consumers. |
+| MOD03 | Starter activity generator, sample course fixture, lint, sandbox console, compatibility report and signed offline organizational catalogs. | One publisher per catalog. Discovery and installation are explicit. |
+| MEDIA04 | Local licensed stock collections, reusable icons, image preview, path-only SVG conversion to PNG, searchable attribution and rights. | Authors supply files and credits. No online provider is configured. |
+| TEAM01 | Shared folder revisions for assets, block templates and article layouts. Compare before pinning, detect version conflicts and use local copies offline. | A Git working copy can host the folder. Synchronization with a remote remains under the team's Git client. |
+
+See [SDK commands](docs/module-sdk.md#developer-workflow-mod03) and [library workflows](docs/authoring.md#asset-sources-and-shared-libraries). E01 covers editor contracts, library toggles, media safety and pinning. The [SDK rehearsal](tools/Test-ModuleSdk.ps1) checks package development and catalog verification. Manual desktop, native AOT and multi-machine qualification remain open.
+
 ## Markdown design
 
 ### Storage and compatibility

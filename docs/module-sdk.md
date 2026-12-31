@@ -14,6 +14,54 @@ H04. A module is a folder with a manifest and JavaScript, packed into a [package
 
 What code can register, what it is given and what it may ask for is in [running package code](plugin-packages.md#running-package-code). Nothing else of the application is reachable. An activity keeps its data in its payload, which the course preserves byte for byte, also while the module is off, missing or uninstalled.
 
+## Activity editor panels (MOD02)
+
+The desktop supports a version 1 `panel` inside an activity declaration. Start with a generated note module or add this to the `activity` object of a package with a `text` property named `note`.
+
+```json
+{
+  "schemaVersion": 1,
+  "triggers": ["completed"],
+  "maxStateCharacters": 0,
+  "learner": { "note": "text" },
+  "panel": {
+    "version": 1,
+    "fields": [
+      { "name": "note", "label": "Note text", "hint": "Write for the learner.", "transform": "trim" }
+    ]
+  }
+}
+```
+
+The host renders fields in panel order, followed by any remaining learner fields. Omit the panel to keep the standard editor. Use 1 to 30 unique field names from this activity. Labels and optional hints are single lines of at most 80 characters. For a single text field choose an optional `trim`, `uppercase` or `lowercase` action. The author must press the action button. The change follows the standard draft and undo workflow.
+
+The panel version is independent of the activity schema version. Unsupported panel versions, undeclared properties and incompatible transforms fail validation. Use this extension only with desktop versions that understand the new manifest field. The host reads it from the resolved, trusted package. Panel metadata never grants new permissions or enters the learner payload. Keep secrets out of learner fields. Package scripts still use the existing permission broker and worker.
+
+## Developer workflow (MOD03)
+
+From the repository root, create a starter activity with a fixture, check its package and run the sandbox console.
+
+```powershell
+dotnet run --project tools/Enlight.ModuleHost -c Release -- new examples/note org.example.note
+dotnet run --project tools/Enlight.ModuleHost -c Release -- lint examples/note
+dotnet run --project tools/Enlight.ModuleHost -c Release -- console examples/note --worker artifacts/worker/Enlight.Scripting.Worker.exe
+```
+
+The console accepts `lint`, `test` and `quit`. Edit the files between commands. Lint verifies the packed folder in temporary developer mode and reports host compatibility, contributions, dependencies and permissions. Test reloads the fixture in an isolated course and runs the worker. It grants declared permissions only on the temporary device. Check actual player behavior separately.
+
+### Signed offline catalogs
+
+Keep one publisher per repository directory. Put its signed `.enlplugin` files there. Keep the private key outside that directory. Recipients should obtain the public key independently.
+
+```powershell
+dotnet run --project tools/Enlight.ModuleHost -c Release -- catalog packages Sample --key publisher.pem
+dotnet run --project tools/Enlight.ModuleHost -c Release -- verify packages Sample --public publisher-public.pem
+```
+
+Catalog verifies every signature and signs a sorted inventory of package IDs, versions and content digests as `catalog.sig`. Verify rechecks signatures, recomputes the inventory and rejects additions, removals, duplicate identities or changed content. Both commands report compatibility with the current host API. Copy the complete directory for offline distribution. Use Modules to review publisher trust and install selected packages separately. There is no background discovery or automatic installation.
+
+Run `./tools/Test-ModuleSdk.ps1 -Worker artifacts/worker/Enlight.Scripting.Worker.exe` to rehearse this flow with an ephemeral key.
+
 ## In-app help
 
 A module can include a `help` array in its manifest. The [checklist sample](../sdk/checklist/manifest.json) shows the format. Each entry has a unique `title` and a `markdown` string. Use up to 20 topics, 80 characters per title and 50,000 characters per body. Keep the title on one line. The desktop displays the body as plain text, so write short instructions that make sense without formatting or external links.
@@ -78,4 +126,4 @@ A course locks one version and its content digest. Changing the content needs a 
 
 ## Not yet
 
-The test host does not check the learner side. A module has one player file and no learner assets. Packages cannot add fields, themes, navigation or publishers. No real LMS has loaded a module's frame.
+The test host does not check the learner side. A module has one player file and no learner assets. Editor panels customize existing activity properties. New native widget types, themes, navigation and publishers remain unavailable to packages. No real LMS has loaded a module's frame.

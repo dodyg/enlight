@@ -1,5 +1,9 @@
 {
   "tests": [
+    "Enlight.Tests.E01.ExtensionTests.Library_modules_switch_independently_and_keep_copies",
+    "Enlight.Tests.E01.ExtensionTests.Panels_are_scoped_to_their_own_declared_properties",
+    "Enlight.Tests.E01.ExtensionTests.Local_icons_and_licensed_sources_are_offline_and_safe",
+    "Enlight.Tests.E01.ExtensionTests.Shared_revisions_are_immutable_verified_and_pinned",
     "Enlight.Tests.AUTH07.CatalogTests.Courses_are_listed_noted_and_found_without_being_changed",
     "Enlight.Tests.Y01.ProfileTests.A_profile_is_previewed_cancelled_applied_and_grants_nothing",
     "Enlight.Tests.I06.CarouselTests.Items_keep_their_pictures_and_are_browsed_by_the_learner",
