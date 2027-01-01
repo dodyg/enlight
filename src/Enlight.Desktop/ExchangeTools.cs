@@ -1,47 +1,11 @@
-using System.Globalization;
 using Enlight.Application;
 using Goo;
 using Goo.Widgets;
 
-// Translation (Y06) and offline review (Y04).
+// Offline review (Y04).
 internal sealed partial class Workspace
 {
-    private string translateTo = "fr-FR", translationReport = "", reviewer = Environment.UserName, remark = "";
-
-    private void ShowTranslation()
-    {
-        if (!Tools.Active(DesktopModules.Translation) || !Apply()) return;
-        translationReport = "";
-        OpenTool(new("Translation", desk =>
-        {
-            var column = new List<Blob>
-            {
-                Hint("Texts go out as XLIFF 1.2 for a translator and come back by their place in the course."),
-                Hint("To keep the original, choose Save as a new course first and import into the copy."),
-                new TextField(translateTo, v => translateTo = v.Trim(), "fr-FR")
-                    { Label = "Translate to", AccessibilityName = "Translate to", MaxLength = 20 },
-                Buttons("xliff",
-                    new ActionButton("Export XLIFF…", () => Run(async () =>
-                    {
-                        if (await launcher.ChooseSaveAsync("Save the texts", $"{desk.Name} {translateTo}.xlf") is not { } path) return;
-                        var (document, count) = Xliff.Export(desk.Course, language, translateTo);
-                        File.WriteAllText(path, document);
-                        translationReport = $"{count} texts written to {Path.GetFileName(path)}.";
-                        Rebuild();
-                    }), ButtonVariant.Primary),
-                    new ActionButton("Import a translation…", () => Run(async () =>
-                    {
-                        if (desk.ReadOnly || await launcher.ChooseFileAsync("Choose the translation", "XLIFF", "xlf") is not { } path) return;
-                        var (applied, problems) = desk.ImportTranslation(await File.ReadAllTextAsync(path));
-                        translationReport = $"{applied} texts translated. {string.Join(" ", problems.Take(8))}";
-                        Rebuild();
-                    }), ButtonVariant.Outline)),
-                Hint("Pictures, sound and video are not translated. Replace them in the copy."),
-            };
-            if (translationReport.Length > 0) column.Add(new Banner(translationReport, Tone.Info));
-            return column;
-        }));
-    }
+    private string reviewer = Environment.UserName, remark = "";
 
     private void ShowExchangeReview()
     {

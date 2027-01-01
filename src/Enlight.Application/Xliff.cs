@@ -15,9 +15,10 @@ public static class Xliff
 {
     private static readonly XNamespace Ns = "urn:oasis:names:tc:xliff:document:1.2";
     // Written answers and scenarios are lines in a form of their own.
-    private static (string Field, string Label, string Value, bool Markdown)[] Segments(CourseNode node)
+    internal static (string Field, string Label, string Value, bool Markdown)[] Segments(CourseNode node,
+        IReadOnlyList<LearnerModule>? modules = null)
     {
-        var found = CourseSearch.Texts(node).ToList();
+        var found = CourseSearch.Texts(node, modules).ToList();
         if (node.Activity is { } activity && (LearnerContract.IsExercise(activity.ModuleId)
             || activity.ModuleId is LearnerContract.SurveyModule or LearnerContract.ScenarioModule)
             && System.Text.Json.Nodes.JsonNode.Parse(activity.Payload)?["source"]?.ToString() is { } source)
@@ -103,14 +104,14 @@ public static class Xliff
                 continue;
             }
             var current = changed.GetValueOrDefault(key, node);
-            var (made, why) = Write(course, current, field, now.Value, target.Value);
+            var (made, why) = Write(current, field, target.Value);
             if (made is null) problems.Add($"“{node.Title}”: {why}");
             else { changed[key] = made; applied++; }
         }
         return new([.. changed.Values], applied, [.. problems]);
     }
 
-    private static (CourseNode?, string?) Write(CourseContent course, CourseNode node, string field, string old, string next)
+    internal static (CourseNode?, string?) Write(CourseNode node, string field, string next)
     {
         if (field == "title")
             return string.IsNullOrWhiteSpace(next) || next.Any(char.IsControl) ? (null, "the title cannot be used.")

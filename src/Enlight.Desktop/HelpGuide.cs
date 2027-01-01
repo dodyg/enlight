@@ -223,12 +223,15 @@ internal sealed class HelpGuide
             ], "A learner handout holds no answer keys. Scripts that need complex shaping, such as Arabic, may not print correctly.",
             "pdf print handout instructor export"),
         new("translation", "Build lessons", "Translate a course",
-            "Send the texts to a translator as XLIFF and bring them back.",
+            "Write a translation beside the original, and see what is missing or out of date. Enlight does not translate by itself.",
             [
-                ("Copy", "Save as a new course, so that the translation has an identity of its own."),
-                ("Export", "Run Translate the course, choose the language and export."),
-                ("Import", "Import the returned file. Out-of-date texts and lost placeholders are named and left alone.")
-            ], "Media files are not translated. Check typed answers and scenarios after importing.", "translate xliff language localise"),
+                ("Start", "Open the original, press Ctrl+K and run Translate the course. Enter both languages and choose Start a translation. It opens as a course of its own, and the original stays as it is."),
+                ("Translate side by side", "The original is on the left. Type the translation on the right, and it is saved as you type. Choose a lesson, or Needs work to see only what is left. For a name or code that does not change, choose Same in both languages."),
+                ("Keep it up to date", "When the original changes, open the translation and run Translate the course again. Changed texts are marked Outdated and show what they said before. Update the translation, or choose Still correct."),
+                ("Link an earlier copy", "For a copy made with Save as, choose Choose the original. Texts that already differ count as translated. Do the same if the original was moved."),
+                ("Use a translator", "In the translated copy, Export XLIFF writes a file for a translation tool. Import the returned file there. Out-of-date texts and lost placeholders are named and left alone.")
+            ], "A part added to the original later is marked Not in the translation. Add it to the translation in the editor. The course title, media files and the player's own buttons are not translated.",
+            "translate xliff language localise multilingual bilingual side by side compare outdated"),
         new("review-comments", "Build lessons", "Offline review",
             "Comment on parts, approve a revision and exchange the file.",
             [

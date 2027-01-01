@@ -84,6 +84,7 @@ internal sealed partial class Workspace : Cell
         Resize();
         FollowDetached();
         Settle();
+        SettleTranslation();
         GiveFocus();
         preview.Fit(scale);
         foreach (var other in comparing)
@@ -308,7 +309,7 @@ internal sealed partial class Workspace : Cell
         }), null, 100, 200);
         window.OnClosing = () =>
         {
-            if ((!probe && !root.ValidDraft()) || !launcher.MayLeave()) return false;
+            if ((!probe && (!root.ValidDraft() || !root.LeaveTranslation())) || !launcher.MayLeave()) return false;
             if (!probe) root.SaveLayout(layoutFile);
             return true;
         };

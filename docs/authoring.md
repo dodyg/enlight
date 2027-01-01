@@ -227,6 +227,23 @@ A timeline, a step-by-step process, a carousel and a glossary are lists of title
 
 **Course → Learner options** decides what the course offers. It can show the learner's progress, have a cover picture above the first lesson, and give a printable completion certificate, which is not proof of identity. **Offer search, bookmarks and notes** adds learner tools that stay in the learner's browser and never reach the learning system.
 
+## Translation
+
+A translation is a course of its own. In the original, run **Translate the course** and choose **Start a translation**. Enlight saves a linked copy and opens it with the original on the left and the translation on the right. Each text is marked:
+
+| Mark | Meaning |
+|---|---|
+| Missing | The copy still has the original's text. Translate it, or choose **Same in both languages**. |
+| Outdated | The original changed after this was translated. What it said before is shown. Update it, or choose **Still correct**. |
+| Translated | It was translated from what the original says now. |
+| Not in the translation | The original has a part or field that the copy lacks. Add it in the editor. |
+
+Translations are saved as you type, and the original is only read. A translation that lost code or a link address is flagged, and one that would break the form of a question's answers is not saved. Parts are matched by ID, so either course can be reordered. For a copy made earlier with **Save as**, use **Choose the original**: texts that already differ count as translated from what the original says now.
+
+The link is kept in `translation.json` in the translated course's folder. It is not carried by an archive, a package or **Save as**; choose the original again there.
+
+**Export XLIFF** and **Import a translation** exchange the same texts with a translation tool. On import, a segment whose source changed, or that lost a code or address placeholder, is left alone. Enlight does not translate by itself. The course title, media and the player's own buttons are not translated.
+
 ## Checking a course
 
 - **Compare** shows the preview at 360, 768 and 1280 px side by side.
@@ -236,7 +253,7 @@ A timeline, a step-by-step process, a carousel and a glossary are lists of title
 
 ## Exchange
 
-- **Translate the course** writes and reads XLIFF 1.2. A segment whose source changed, or that lost a code or address placeholder, is left alone. Media is not translated.
+- **Translate the course** shows a course beside its translation, and writes and reads XLIFF 1.2. See [Translation](#translation).
 - **Review comments** keeps comments and approvals beside the course; export and import the file to exchange them.
 - **Copy to the course clipboard** and **Paste** move a lesson, section, block or activity between courses. Graded marks and module trust are not copied.
 - **Import questions** reads CSV, Moodle XML and QTI 2.x item files into graded questions. Items with partial scores, pictures or unknown grading are left out and named.
