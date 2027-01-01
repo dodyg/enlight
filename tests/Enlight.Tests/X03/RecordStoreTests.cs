@@ -21,6 +21,8 @@ public sealed class RecordStoreTests
         public Dictionary<string, string> States { get; } = [];
         public List<string> Refused { get; } = [];
         public bool Fail;
+        /// <summary>How often the player began to save: each save writes the attempt first.</summary>
+        public int Saves;
         public string[] Verbs => [.. Statements.Select(s => s["verb"]!["id"]!.GetValue<string>().Split('/')[^1])];
     }
 
@@ -57,6 +59,7 @@ public sealed class RecordStoreTests
                 }
                 if (path == "lrs/agents/profile") { await Say(404); return; }
                 var id = query["stateId"];
+                if (request.Method == "PUT" && id == "enlight.attempt") Interlocked.Increment(ref store.Saves);
                 if (request.Method == "PUT") { store.States[id] = request.PostData!; await Say(204); }
                 else if (id == "LMS.LaunchData")
                     await Say(200, """{"launchMode":"Normal","masteryScore":0.8,"contextTemplate":{"extensions":{"x:session":"s1"}}}""");
@@ -95,11 +98,18 @@ public sealed class RecordStoreTests
         await using var __ = browser;
         await Assertions.Expect(page.Locator("#saved")).ToHaveTextAsync("Progress saved.");
         // Refused statements wait and are sent again with the same ID.
-        store.Fail = true;
         await page.Locator(".enl-menu").GetByRole(AriaRole.Button, new() { Name = "Marked walkways" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#saved")).ToHaveTextAsync("Progress saved.");
+        store.Fail = true;
+        var saves = store.Saves;
         await page.GetByLabel("Stop and report it", new() { Exact = true }).CheckAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Submit answers", Exact = true }).ClickAsync();
         await Assertions.Expect(page.Locator("#saved")).ToHaveTextAsync("Progress may not be saved.");
+        // Submitting saves more than once. Each must be refused before the store recovers, or a later one succeeds
+        // by itself and takes Retry away.
+        await Assertions.Expect(page.Locator("#diagnostics li", new() { HasText = "statement: 500" }))
+            .ToHaveCountAsync(store.Saves - saves);
+        await Assert.That(store.Verbs).DoesNotContain("answered");
         store.Fail = false;
         await page.GetByRole(AriaRole.Button, new() { Name = "Retry" }).ClickAsync();
         await Assertions.Expect(page.Locator("#saved")).ToHaveTextAsync("Progress saved.");
