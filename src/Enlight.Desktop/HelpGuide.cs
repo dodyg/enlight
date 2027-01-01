@@ -290,7 +290,7 @@ internal sealed class HelpGuide
         new("brand-kits", "Build lessons", "Brand kits, covers and certificates",
             "Reuse a look across courses, add a cover and offer a printable certificate.",
             [
-                ("Look", "In Course settings pick a look from the gallery, or set your own and Save this look as a kit."),
+                ("Look", "In Course settings pick a look from the gallery, where each is drawn in its own colours, typeface and spacing, or set your own and Save this look as a kit."),
                 ("Cover", "Choose a cover picture and say what it shows."),
                 ("Certificate", "Turn on the printable certificate. It appears when the learner completes, and passes if the course is graded.")
             ], "Kits are kept on this device. A certificate is made by the learner's browser and verifies nothing.",

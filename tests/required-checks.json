@@ -38,6 +38,7 @@
     "Enlight.Tests.QA05.EditorialTests.The_pages_open_over_the_editor",
     "Enlight.Tests.I04.SequenceTests.A_timeline_reads_in_order_a_process_completes_and_a_term_opens",
     "Enlight.Tests.DESIGN01.BrandTests.A_look_is_saved_and_given_to_a_course",
+    "Enlight.Tests.DESIGN01.BrandTests.Kits_are_drawn_and_the_one_in_use_is_marked",
     "Enlight.Tests.DESIGN01.CertificateTests.A_certificate_appears_only_after_completion",
     "Enlight.Tests.ASMT02.PlayerTests.Every_type_is_answered_graded_and_resumed_from_the_saved_text",
     "Enlight.Tests.ASMT02.SourceTests.Each_type_reads_its_example_and_refuses_what_is_wrong",

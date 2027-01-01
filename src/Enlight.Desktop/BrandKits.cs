@@ -18,8 +18,20 @@ internal sealed class BrandKitStore(string folder)
     [
         new("Ocean", new("light", "#0b5f8a", "#f7fbfd", "#10232e"), null),
         new("Forest", new("light", "#2f6b3a", "#fafcf8", "#1b2a1d"), null),
-        new("Plum", new("dark", "#e0a8f0", "#1d1522", "#f5eef8"), null),
+        new("Lagoon", new("light", "#0b6e69", "#f3fbfa", "#0f2a29", Spacing: "roomy"), null),
+        new("Sunrise", new("light", "#b5431a", "#fff8f1", "#33200f"), null),
+        new("Rose", new("light", "#b0305c", "#fff7f9", "#2e1620"), null),
+        new("Lavender", new("light", "#6240b5", "#faf8ff", "#231c38", Spacing: "roomy"), null),
+        new("Sandstone", new("light", "#855216", "#faf4ea", "#33291c", "serif", "roomy"), null),
+        new("Newsprint", new("light", "#8a1c1c", "#fbf9f4", "#1c1a17", "serif", "compact"), null),
+        new("Blueprint", new("light", "#1d4ed8", "#eef4ff", "#0f1f3d", "mono"), null),
         new("High contrast", new("light", "#0000cc", "#ffffff", "#000000"), null),
+        new("Plum", new("dark", "#e0a8f0", "#1d1522", "#f5eef8"), null),
+        new("Midnight", new("dark", "#8ab4ff", "#0f1729", "#e8eefb"), null),
+        new("Ember", new("dark", "#ffab70", "#1f1512", "#f9ece4"), null),
+        new("Library", new("dark", "#e3c178", "#16211c", "#f1eee2", "serif", "roomy"), null),
+        new("Terminal", new("dark", "#5fe08a", "#0d1410", "#d9f2e0", "mono", "compact"), null),
+        new("High contrast dark", new("dark", "#ffe600", "#000000", "#ffffff"), null),
     ];
 
     public BrandKit[] All() => !Directory.Exists(folder) ? []
@@ -27,7 +39,11 @@ internal sealed class BrandKitStore(string folder)
 
     private static BrandKit? Read(string path)
     {
-        try { return JsonSerializer.Deserialize(File.ReadAllBytes(path), BrandJson.Default.BrandKit); }
+        try
+        {
+            return JsonSerializer.Deserialize(File.ReadAllBytes(path), BrandJson.Default.BrandKit)
+                is { Name: not null, Theme: not null } kit ? kit : null;
+        }
         catch (Exception error) when (error is IOException or JsonException or UnauthorizedAccessException) { return null; }
     }
 
@@ -106,14 +122,21 @@ internal sealed partial class Workspace
                 launcher.Say($"“{kit.Name}” applied.");
             }
         });
-        column.Add(Buttons("gallery", [.. BrandKitStore.Gallery.Select(kit => (Blob)new ActionButton(kit.Name,
-            () => Apply(kit, null), ButtonVariant.Outline) { AccessibilityName = $"Use the {kit.Name} look", Key = kit.Name })]));
-        foreach (var kit in launcher.Brands.All())
-            column.Add(Buttons($"kit-{kit.Name}",
-                new ActionButton(kit.Name, () => Apply(kit, launcher.Brands.LogoPath(kit)), ButtonVariant.Outline)
-                    { AccessibilityName = $"Use the {kit.Name} brand kit" },
+        foreach (var (preset, label) in new[] { ("light", "Light"), ("dark", "Dark") })
+        {
+            column.Add(Hint(label));
+            column.Add(Buttons($"gallery-{preset}", [.. BrandKitStore.Gallery.Where(kit => kit.Theme.Preset == preset)
+                .Select(kit => KitCard(kit, $"Use the {kit.Name} look", desk.Theme, () => Apply(kit, null)))]));
+        }
+        var saved = launcher.Brands.All();
+        if (saved.Length > 0)
+        {
+            column.Add(Hint("Saved on this device"));
+            column.Add(Buttons("saved-kits", [.. saved.Select(kit => (Blob)new Column(
+                KitCard(kit, $"Use the {kit.Name} brand kit", desk.Theme, () => Apply(kit, launcher.Brands.LogoPath(kit))),
                 new ActionButton("Remove", () => { launcher.Brands.Remove(kit.Name); Rebuild(); }, ButtonVariant.Ghost)
-                    { AccessibilityName = $"Remove the {kit.Name} brand kit" }));
+                    { AccessibilityName = $"Remove the {kit.Name} brand kit" }) { Key = kit.Name, Gap = 4 })]));
+        }
         column.Add(new TextField(kitName, text => kitName = text, "Name of a new kit")
             { Label = "Brand kit name", AccessibilityName = "Brand kit name", MaxLength = 60 });
         column.Add(Buttons("save-kit", new ActionButton("Save this look", () =>
@@ -124,6 +147,43 @@ internal sealed partial class Workspace
             kitName = "";
             Rebuild();
         }, ButtonVariant.Outline)));
+    }
+
+    /// <summary>A kit drawn as a small lesson in its own colours, typeface and spacing. Pressing it applies the kit.</summary>
+    private static Blob KitCard(BrandKit kit, string action, CourseTheme current, Action apply)
+    {
+        // A saved kit is a file anyone can edit, so a colour that is none falls back to the preset's.
+        static string? Valid(string? colour) => colour is not null && CourseRules.IsColour(colour) ? colour : null;
+        static Color Paint(string colour)
+        {
+            var hex = Convert.ToInt32(colour[1..], 16);
+            return Color.Rgb((byte)(hex >> 16), (byte)(hex >> 8), (byte)hex);
+        }
+        var theme = kit.Theme;
+        var (background, text, accent) = CourseRules.Colours(theme with
+            { Background = Valid(theme.Background), Text = Valid(theme.Text), Accent = Valid(theme.Accent) });
+        var used = theme.Preset == current.Preset && theme.Font == current.Font && theme.Spacing == current.Spacing
+            && CourseRules.Colours(theme) == CourseRules.Colours(current);
+        var font = theme.Font switch { "serif" => "Georgia", "mono" => "Consolas", _ => "Segoe UI" };
+        var sample = new Column(
+            new Text("Lesson title") { FontFamily = font, FontSize = 15, FontWeight = 700, Color = Paint(text) },
+            new Text("Text to read") { FontFamily = font, FontSize = 12, Color = Paint(text) },
+            new Column(new Text("Continue")
+                { FontFamily = font, FontSize = 11, FontWeight = 600, Color = Paint(CourseRules.OnAccent(accent)) })
+                { BackgroundColor = Paint(accent), BorderRadius = 5, Padding = new Edges(4, 9), AlignSelf = AlignSelf.Start })
+        {
+            Height = 100, Padding = 12, JustifyContent = JustifyContent.Center, BackgroundColor = Paint(background),
+            BorderRadius = 7, BorderWidth = 1, BorderColor = LineColor,
+            Gap = theme.Spacing switch { "compact" => 3, "roomy" => 11, _ => 7 },
+        };
+        return new Button(apply, new Column(sample,
+            new Text(used ? $"✓ {kit.Name}" : kit.Name) { FontSize = 13, FontWeight = used ? 600 : 400, Color = used ? Blue : Ink })
+            { Gap = 6 })
+        {
+            Key = kit.Name, AccessibilityName = used ? $"{action}, in use" : action, Width = 164, Padding = 6,
+            AlignItems = AlignItems.Stretch, BorderRadius = 10, BorderWidth = 2, BorderColor = used ? Blue : LineColor,
+            BackgroundColor = White, HoverStyle = new Style { BackgroundColor = Mist },
+        };
     }
 
     private void CoverRows(List<Blob> column, Desk desk)

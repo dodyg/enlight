@@ -19,9 +19,7 @@ public static class PlayerTheme
         if (theme.Accent is { })
         {
             values["accent"] = accent;
-            // Black or white on the accent, whichever reads better.
-            values["accentText"] = CourseRules.Ratio("#ffffff", accent) >= CourseRules.Ratio("#000000", accent)
-                ? "#ffffff" : "#000000";
+            values["accentText"] = CourseRules.OnAccent(accent);
         }
         if (course.Assets.FirstOrDefault(a => a.Id == theme.Logo) is { } logo)
             values["logo"] = new JsonObject

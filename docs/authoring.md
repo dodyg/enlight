@@ -213,7 +213,7 @@ A timeline, a step-by-step process, a carousel and a glossary are lists of title
 
 ## Brand kits, certificates and learner tools
 
-A brand kit keeps colours, typeface and logo on this device and applies them to any course. A course can have a cover picture and a printable completion certificate, which is not proof of identity. **Offer search, bookmarks and notes** adds learner tools that stay in the learner's browser and never reach the learning system.
+A brand kit keeps colours, typeface and logo on this device and applies them to any course. The gallery has sixteen built-in looks, light and dark, each drawn as a small lesson in its own colours, typeface and spacing, with the one in use marked. Saved kits are drawn the same way. A course can have a cover picture and a printable completion certificate, which is not proof of identity. **Offer search, bookmarks and notes** adds learner tools that stay in the learner's browser and never reach the learning system.
 
 ## Checking a course
 

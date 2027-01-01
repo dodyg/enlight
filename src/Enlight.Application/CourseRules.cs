@@ -239,6 +239,10 @@ public static class CourseRules
         ? (theme.Background ?? "#14171c", theme.Text ?? "#eef0f4", theme.Accent ?? "#9dbcff")
         : (theme.Background ?? "#ffffff", theme.Text ?? "#1a1d23", theme.Accent ?? "#1f4fbf");
 
+    /// <summary>Black or white, whichever reads better on the accent.</summary>
+    public static string OnAccent(string accent) =>
+        Ratio("#ffffff", accent) >= Ratio("#000000", accent) ? "#ffffff" : "#000000";
+
     public static bool IsColour(string value) =>
         value.Length == 7 && value[0] == '#' && value.Skip(1).All(char.IsAsciiHexDigit);
 

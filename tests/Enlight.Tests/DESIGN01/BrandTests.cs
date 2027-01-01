@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Enlight.Application;
 using Enlight.Contracts;
 using Microsoft.Playwright;
+using AccessibilityRole = Goo.AccessibilityRole;
 
 namespace Enlight.Tests.DESIGN01;
 
@@ -23,6 +24,25 @@ public sealed class BrandTests : HeadlessEditor
             "The look is the kit's and the certificate stays the course's.");
         foreach (var built in BrandKitStore.Gallery)
             Must(CourseRules.Contrast(built.Theme).Length == 0, $"{built.Name} is readable.");
+    }
+
+    [Test]
+    public void Kits_are_drawn_and_the_one_in_use_is_marked()
+    {
+        Open(height: 2600);
+        Must(launcher!.Brands.Save("Odd", new("light", "no colour"), null) is null, "It is saved.");
+        Must(launcher.Brands.Save("Acme", new("dark", "#e0a8f0"), null) is null, "It is saved.");
+        Click(AccessibilityRole.Button, "Course");
+        foreach (var kit in BrandKitStore.Gallery)
+            Must(Has(AccessibilityRole.Button, $"Use the {kit.Name} look"), $"{kit.Name} is shown.");
+        Must(Has(AccessibilityRole.Button, "Use the Odd brand kit"), "A kit with a wrong colour is still drawn.");
+        Click(AccessibilityRole.Button, "Use the Library look");
+        Must(Desk.Theme is { Preset: "dark", Font: "serif", Spacing: "roomy", Accent: "#e3c178" }, "It is applied.");
+        Must(Has(AccessibilityRole.Button, "Use the Library look, in use"), "The look in use is marked.");
+        if (Environment.GetEnvironmentVariable("ENLIGHT_SHOT") is { } shot) host!.Capture().SavePng(shot);
+        Click(AccessibilityRole.Button, "Use the Acme brand kit");
+        Must(Has(AccessibilityRole.Button, "Use the Acme brand kit, in use"), "So is a saved kit.");
+        Must(!Has(AccessibilityRole.Button, "Use the Library look, in use"), "Only one is marked.");
     }
 }
 
