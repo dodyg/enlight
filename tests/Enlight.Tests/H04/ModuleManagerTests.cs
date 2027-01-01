@@ -294,7 +294,7 @@ public sealed class ModuleManagerTests : IDisposable
         Apply(modules, desk, modules.Use(desk, Sample, "1.0.0"));
         await Assert.That(Lock(desk)).IsEqualTo("checklist:1.0.0:on extra:1.0.0:off");
 
-        var row = modules.Rows(desk, "checklist").Single();
+        var row = modules.Rows(desk, "checklist").Single(r => r.Id == Sample);
         await Assert.That(row.Versions).IsEquivalentTo(["2.0.0", "1.1.0", "1.0.0"]);
         await Assert.That(row.Activities).IsEqualTo(1);
         await Assert.That(row.Unapproved).IsEquivalentTo(["course.read"]);
@@ -302,7 +302,7 @@ public sealed class ModuleManagerTests : IDisposable
         var old = row.Installed.Single(p => p.Manifest.Version == "1.0.0");
         await Assert.That(ModuleDesk.UsedBy(old, [desk.Folder, At("nowhere")])).IsEquivalentTo([desk.Folder]);
         modules.Store.Uninstall(old);
-        await Assert.That(modules.Rows(desk, "checklist").Single().State).Contains("not running");
+        await Assert.That(modules.Rows(desk, "checklist").Single(r => r.Id == Sample).State).Contains("not running");
         await Assert.That(Lock(desk)).IsEqualTo("checklist:1.0.0:on extra:1.0.0:off");
 
         // A second writer of the lock is not there in a course opened for reading.
