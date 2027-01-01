@@ -1,13 +1,20 @@
-# F06 development fixture. No shortcuts, registry changes, update keys or project data.
-param([ValidateSet('win-x64','win-arm64')][string]$Rid = 'win-x64')
+# F06 and C06 development fixtures. No shortcuts, registry changes or existing project data.
+param([ValidateSet('win-x64','win-arm64')][string]$Rid = 'win-x64',
+      [string]$OfflineKit)
 $ErrorActionPreference = 'Stop'
 $source = Join-Path (Split-Path $PSScriptRoot) "artifacts/$Rid"
+if ($OfflineKit) {
+    $OfflineKit = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OfflineKit)
+    if (Test-Path -LiteralPath $OfflineKit) { throw "Choose a new ZIP file for the offline kit." }
+}
 $payload = @(
-    'Enlight.exe', 'Enlight.Preview.dll', 'SDL3.dll',
-    'goo-accesskit-0.23.dll', 'AccessKit-LICENSE.txt',
+    'Enlight.exe', 'Enlight.Probe.dll', 'SDL3.dll', 'e_sqlite3.dll',
+    'goo-accesskit-0.23.dll', 'AccessKit-LICENSE.txt', 'libSkiaSharp.dll', 'SkiaSharp-LICENSE.txt', 'SkiaSharp-NOTICES.txt',
     'goo-harfbuzz.dll', 'goo-harfbuzz-gpu.dll', 'Vulkan/Runtime/HarfBuzz-COPYING.txt',
-    'WebView2-LICENSE.txt', 'scripts/Enlight.Scripting.Worker.exe'
+    'Starling-NOTICES.md', 'wasmtime.dll', 'scripts/Enlight.Scripting.Worker.exe'
 )
+$payload += Get-ChildItem -LiteralPath (Join-Path $source 'player') -Recurse -File |
+    ForEach-Object { [IO.Path]::GetRelativePath($source, $_.FullName).Replace('\', '/') }
 $manifest = foreach ($name in $payload) {
     $path = Join-Path $source $name
     if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing published file $name" }
@@ -39,7 +46,24 @@ try {
             Write-Host "F06 $Rid $mode"
             & (Join-Path $installRoot "versions/$version/Enlight.exe") probe-deployment (Join-Path $installRoot 'profile') $mode
             if ($LASTEXITCODE -ne 0) { throw "Deployment probe $mode failed with exit $LASTEXITCODE" }
+            if ($mode -eq 'missing') {
+                # Only the archive crosses installations. The first instance supplies the expected digest.
+                $sender = Join-Path $root 'timeout/profile'
+                $archive = Join-Path $installRoot 'received.enlight.zip'
+                Copy-Item -LiteralPath (Join-Path $sender 'handoff.enlight.zip') -Destination $archive
+                $expected = Get-Content -Raw -LiteralPath (Join-Path $sender 'handoff.sha256')
+                & (Join-Path $installRoot "versions/$version/Enlight.exe") probe-transfer $archive (Join-Path $installRoot 'received.enlight') $expected
+                if ($LASTEXITCODE -ne 0) { throw "C06 cross-installation handoff failed with exit $LASTEXITCODE" }
+            }
         } finally { Pop-Location }
+    }
+    if ($OfflineKit) {
+        # Use only the verified full payload, never the device preferences or browser profile.
+        $app = Join-Path $root 'timeout/versions/0.1.0'
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../evidence/C06/offline.md') -Destination $app
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../LICENSE') -Destination $app
+        [IO.Compression.ZipFile]::CreateFromDirectory($app, $OfflineKit)
+        Write-Host "C06 offline kit: $OfflineKit"
     }
 } finally {
     # Only this invocation's unique child of the per-user probe folder is disposable.
@@ -48,12 +72,14 @@ try {
         (Get-Item -LiteralPath $resolved).Attributes.HasFlag([IO.FileAttributes]::ReparsePoint)) {
         throw "Unexpected probe directory. Cleanup stopped."
     }
-    for ($i = 0; $i -lt 20; $i++) {
+    # A process that is still closing can hold the fresh profile for several seconds after the shell exits.
+    $deadline = [DateTime]::UtcNow.AddSeconds(20)
+    while ($true) {
         try {
             Remove-Item -LiteralPath $resolved -Recurse -Force -ErrorAction Stop
             break
         } catch {
-            if ($i -eq 19) { throw }
+            if ([DateTime]::UtcNow -ge $deadline) { throw }
             Start-Sleep -Milliseconds 250
         }
     }

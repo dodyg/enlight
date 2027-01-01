@@ -36,9 +36,18 @@ public sealed partial class Project : IProjectStore, IDisposable
         catch { writer.Dispose(); throw; }
     }
 
-    public static Project Create(string folder, CourseContent initial) => CreateCopy(folder, initial, null);
+    public static Project Create(string folder, CourseContent initial) => CreateCopy(folder, initial, null, [], null);
 
-    private static Project CreateCopy(string folder, CourseContent initial, Project? source)
+    public static Project Create(string folder, CourseContent initial, ModulePin[] pins) =>
+        CreateCopy(folder, initial, null, pins, null);
+
+    /// <summary>A new project whose media is copied from a folder laid out like a project.</summary>
+    public static Project Create(string folder, CourseContent initial, ModulePin[] pins, string mediaSource,
+        CourseTheme theme) => CreateCopy(folder, initial, mediaSource, pins, theme);
+
+    // A source folder and its pins are given when the new project is a copy that keeps media.
+    private static Project CreateCopy(string folder, CourseContent initial, string? source, ModulePin[] pins,
+        CourseTheme? theme)
     {
         var manifest = new ProjectManifest("enlight", 1, 1, initial.Header.Id, []);
         manifest.RequireWritable(initial.Header.Id);
@@ -61,9 +70,10 @@ public sealed partial class Project : IProjectStore, IDisposable
             Directory.CreateDirectory(Path.Combine(folder, "assets", "originals"));
             if (source != null)
                 foreach (var item in initial.Assets)
-                    File.Copy(source.Original(item), project.Original(item));
+                    File.Copy(Original(source, item), project.Original(item));
             project.PrepareAssets(initial);
-            if (source != null) project.SetPins(source.Pins);
+            project.SetPins(pins);
+            if (theme != null) project.SetTheme(theme);
             using var file = new FileStream(Path.Combine(folder, "manifest.json"), FileMode.CreateNew);
             JsonSerializer.Serialize(file, manifest, ProjectJson.Default.ProjectManifest);
             file.Flush(true);
@@ -127,14 +137,11 @@ public sealed partial class Project : IProjectStore, IDisposable
             """, ("$revision", revision), ("$content", JsonSerializer.SerializeToUtf8Bytes(next, Codec)),
             ("$time", Now()), ("$id", next.Header.Id.ToString())) != 1)
             throw new InvalidDataException("Stale database revision.");
-        if (pending != null)
-        {
-            Write(tx, "DELETE FROM asset_intent WHERE singleton=1");
-            Reached?.Invoke("before-commit");
-        }
+        if (pending != null) Write(tx, "DELETE FROM asset_intent WHERE singleton=1");
+        Reached?.Invoke("before-commit");
         tx.Commit();
         catalog = next.Assets;
-        if (pending != null) Reached?.Invoke("after-commit");
+        Reached?.Invoke("after-commit");
     }
 
     public void Save()
@@ -142,6 +149,14 @@ public sealed partial class Project : IProjectStore, IDisposable
         using var tx = db.BeginTransaction();
         Write(tx, "INSERT OR REPLACE INTO checkpoint SELECT 'manual',revision,content FROM project");
         tx.Commit();
+    }
+
+    // The last explicit Save replaces recovered edits. Undo can bring them back.
+    public Rejection RevertToManualSave()
+    {
+        var saved = ManualSave;
+        var header = Session.Snapshot().Header;
+        return Session.Execute(new(header.Id, header.Revision, [new RevertContent(saved.Nodes, saved.Assets), new SetAssessment(saved.Assessment)]));
     }
 
     private static CourseContent Decode(byte[] content) =>

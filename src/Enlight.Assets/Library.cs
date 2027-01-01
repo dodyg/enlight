@@ -16,7 +16,9 @@ public static class Library
         return project.Session.Execute(new(course.Header.Id, course.Header.Revision, [new RemoveAsset(asset)]));
     }
 
-    public static Asset Import(Project project, string path, Guid? replace = null)
+    /// <summary>The type of a file the library takes, judged by its contents.</summary>
+    /// <exception cref="InvalidDataException">The library does not take it.</exception>
+    public static string TypeOf(string path)
     {
         using var input = File.OpenRead(path);
         if (input.Length == 0) throw new InvalidDataException("Empty asset.");
@@ -43,6 +45,27 @@ public static class Library
         else
         {
             var extension = Path.GetExtension(path).ToLowerInvariant();
+            if (extension != ".txt" && ResourceFiles.MediaType(extension) is { } document)
+            {
+                if (input.Length > 50 << 20) throw new InvalidDataException("Document exceeds 50 MiB.");
+                if (extension == ".pdf")
+                {
+                    if (!head.StartsWith("%PDF-"u8)) throw new InvalidDataException("Invalid PDF.");
+                }
+                else
+                {
+                    input.Position = 0;
+                    using var archive = new System.IO.Compression.ZipArchive(input);
+                    var part = extension switch
+                    {
+                        ".docx" => "word/document.xml", ".xlsx" => "xl/workbook.xml", _ => "ppt/presentation.xml"
+                    };
+                    if (archive.GetEntry("[Content_Types].xml") == null || archive.GetEntry(part) == null ||
+                        archive.Entries.Any(e => e.Name.Equals("vbaProject.bin", StringComparison.OrdinalIgnoreCase)))
+                        throw new InvalidDataException("Choose a matching Office document without macros.");
+                }
+                return document;
+            }
             if (extension is not (".vtt" or ".txt") || input.Length > 4 << 20)
                 throw new InvalidDataException("Unsupported asset.");
             input.Position = 0;
@@ -52,6 +75,13 @@ public static class Library
                 throw new InvalidDataException("Invalid transcript or caption file.");
             media = extension == ".vtt" ? "text/vtt" : "text/plain";
         }
+        return media;
+    }
+
+    public static Asset Import(Project project, string path, Guid? replace = null)
+    {
+        var media = TypeOf(path);
+        using var input = File.OpenRead(path);
         if (replace is Guid target)
         {
             var old = project.Session.Snapshot().Assets.SingleOrDefault(asset => asset.Id == target)

@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Enlight plugin manifest, version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifestVersion", "id", "name", "publisher", "license", "version", "hostApi"],
+  "properties": {
+    "manifestVersion": { "const": 1 },
+    "id": { "$ref": "#/$defs/id" },
+    "name": { "$ref": "#/$defs/line" },
+    "publisher": { "$ref": "#/$defs/line" },
+    "license": { "$ref": "#/$defs/line" },
+    "version": { "type": "string", "description": "Semantic version 2.0.0." },
+    "hostApi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max"],
+      "properties": { "min": { "type": "integer", "minimum": 1 }, "max": { "type": "integer", "minimum": 1 } }
+    },
+    "optional": { "type": "boolean", "default": false, "description": "Left out in safe mode." },
+    "contributes": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "id", "title"],
+        "properties": {
+          "kind": { "enum": ["Command", "Field", "Validator", "Activity", "Theme", "Navigation", "Publisher", "Listener"] },
+          "id": { "$ref": "#/$defs/id", "description": "The module ID, or the module ID followed by dot-separated names. An activity uses the module ID." },
+          "title": { "$ref": "#/$defs/line" },
+          "shortcut": { "type": ["string", "null"], "maxLength": 40, "description": "Commands only." },
+          "on": { "enum": ["courseOpened", "courseSaved", "activitySelected", null], "description": "Listeners only, and required for them." },
+          "activity": {
+            "type": ["object", "null"],
+            "description": "Activities only. A package needs it.",
+            "additionalProperties": false,
+            "required": ["schemaVersion", "triggers", "maxStateCharacters"],
+            "properties": {
+              "schemaVersion": { "type": "integer", "minimum": 1 },
+              "triggers": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/line" } },
+              "maxStateCharacters": { "type": "integer", "minimum": 0 },
+              "panel": {
+                "type": ["object", "null"], "additionalProperties": false,
+                "required": ["version", "fields"],
+                "properties": {
+                  "version": { "const": 1 },
+                  "fields": { "type": "array", "minItems": 1, "maxItems": 30,
+                    "items": { "type": "object", "additionalProperties": false,
+                      "required": ["name", "label"],
+                      "properties": {
+                        "name": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]{0,39}$" },
+                        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+                        "hint": { "type": ["string", "null"], "maxLength": 80 },
+                        "transform": { "enum": ["trim", "uppercase", "lowercase", null] }
+                      }
+                    }
+                  }
+                }
+              },
+              "learner": {
+                "type": ["object", "null"],
+                "description": "The payload properties a learner may receive. A package needs it, and entry.player, to be shown.",
+                "maxProperties": 30,
+                "propertyNames": { "pattern": "^[a-z][A-Za-z0-9]{0,39}$" },
+                "additionalProperties": { "enum": ["text", "texts", "number", "flag"] }
+              }
+            }
+          }
+        }
+      }
+    },
+    "help": {
+      "type": "array",
+      "maxItems": 20,
+      "description": "Titles differ from each other.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "markdown"],
+        "properties": {
+          "title": { "$ref": "#/$defs/line" },
+          "markdown": { "type": "string", "minLength": 1, "maxLength": 50000 }
+        }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "editor": { "type": ["string", "null"] }, "player": { "type": ["string", "null"] } }
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "version"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "version": { "$ref": "#/$defs/line", "description": "An exact version, or ^x.y.z for that release and later compatible ones." }
+        }
+      }
+    },
+    "conflicts": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+    "permissions": { "type": "array", "items": { "$ref": "#/$defs/line" } },
+    "targets": { "type": "array", "items": { "$ref": "#/$defs/line" } },
+    "dataSchemaVersion": { "type": "integer", "minimum": 0 },
+    "migrations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "to"],
+        "properties": { "from": { "type": "integer", "minimum": 1 }, "to": { "type": "integer", "minimum": 2 } }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "maxLength": 100, "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*){2,}$" },
+    "line": { "type": "string", "minLength": 1, "maxLength": 80 }
+  }
+}

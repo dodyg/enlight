@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; media-src 'self'; connect-src 'self'; frame-src 'self'">
+<title>Course</title>
+<link rel="stylesheet" href="player.css">
+<style>
+html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;font:1rem/1.45 system-ui,sans-serif}
+#root{flex:1;overflow:auto}
+#tracking{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:flex-end;padding:8px 16px;border-top:1px solid #9aaac2}
+#tracking p{margin:0;margin-inline-end:auto}
+#problem{padding:8px 16px;border-bottom:2px solid #a4301f;background:#fdece9;color:#40120b}
+button{font:inherit;padding:4px 12px;margin-inline-end:8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="problem" role="alert" hidden></div>
+<div id="root"></div>
+<footer id="tracking" hidden>
+<p id="saved" role="status"></p>
+<details><summary>Tracking messages</summary><ul id="diagnostics" lang="en" dir="ltr"></ul></details>
+<button type="button" id="leave" disabled>Save and exit</button>
+</footer>
+<script type="module" src="dist/scorm2004-3/adapter.js"></script>
+</body>
+</html>

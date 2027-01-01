@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="Markdig" />
     <ProjectReference Include="../Enlight.Core/Enlight.Core.fsproj" />
   </ItemGroup>
 </Project>

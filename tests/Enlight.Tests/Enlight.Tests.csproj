@@ -4,15 +4,29 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../fixtures/warehouse/Warehouse.cs" Link="Warehouse.cs" />
+    <None Include="../fixtures/warehouse/*" Exclude="../fixtures/warehouse/*.cs" CopyToOutputDirectory="PreserveNewest" LinkBase="fixtures/warehouse" />
+    <None Include="../fixtures/player/*.json" CopyToOutputDirectory="PreserveNewest" LinkBase="fixtures/player" />
+    <None Include="../../sdk/checklist/**" CopyToOutputDirectory="PreserveNewest" LinkBase="sdk/checklist" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../src/Enlight.Assets/Enlight.Assets.csproj" />
+    <ProjectReference Include="../../src/Enlight.Desktop/Enlight.Desktop.csproj" />
     <ProjectReference Include="../../src/Enlight.Search/Enlight.Search.csproj" />
     <ProjectReference Include="../Enlight.FaultHost/Enlight.FaultHost.csproj" ReferenceOutputAssembly="false" />
     <PackageReference Include="TUnit" />
     <PackageReference Include="FsCheck" />
+    <PackageReference Include="Microsoft.Playwright" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <ProjectReference Include="../../src/Enlight.Reactive/Enlight.Reactive.csproj" />
     <ProjectReference Include="../../src/Enlight.Core/Enlight.Core.fsproj" />
     <ProjectReference Include="../../src/Enlight.Application/Enlight.Application.csproj" />
     <ProjectReference Include="../../src/Enlight.Storage/Enlight.Storage.csproj" />
+    <ProjectReference Include="../../src/Enlight.Plugin.Hosting/Enlight.Plugin.Hosting.csproj" />
+    <ProjectReference Include="../../src/Enlight.Publishers.Scorm12/Enlight.Publishers.Scorm12.csproj" />
+    <ProjectReference Include="../../src/Enlight.Publishers.Scorm2004/Enlight.Publishers.Scorm2004.csproj" />
+    <ProjectReference Include="../../src/Enlight.Publishers.Html5/Enlight.Publishers.Html5.csproj" />
+    <ProjectReference Include="../../src/Enlight.Publishers.Xapi/Enlight.Publishers.Xapi.csproj" />
+    <ProjectReference Include="../../src/Enlight.Publishing/Enlight.Publishing.csproj" />
   </ItemGroup>
 </Project>

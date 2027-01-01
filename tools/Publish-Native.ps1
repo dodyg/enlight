@@ -1,8 +1,10 @@
 [CmdletBinding(DefaultParameterSetName='Default')]
 param([Parameter(Mandatory)][ValidateSet('win-x64','win-arm64')][string]$Rid,
       [Parameter(ParameterSetName='Preview')][switch]$PreviewOnly,
-      [Parameter(ParameterSetName='Deployment')][switch]$DeploymentOnly)
+      [Parameter(ParameterSetName='Deployment')][switch]$DeploymentOnly,
+      [Parameter(ParameterSetName='Deployment')][string]$OfflineKit)
 $ErrorActionPreference = 'Stop'
+if ($OfflineKit -and !$DeploymentOnly) { throw "Use -OfflineKit with -DeploymentOnly." }
 $root = Split-Path $PSScriptRoot
 $output = Join-Path $root "artifacts/$Rid"
 $arch = $Rid.Substring(4)
@@ -18,17 +20,28 @@ foreach ($line in $log) {
         throw "Unexpected native diagnostic: $line"
     }
 }
-$web = dotnet msbuild "$root/src/Enlight.Desktop/Enlight.Desktop.csproj" -getProperty:PkgMicrosoft_Web_WebView2
-if ($LASTEXITCODE -or !$web) { throw "WebView2 SDK unavailable" }
 $work = New-Item -ItemType Directory -Force "$root/artifacts/bridge/$Rid"
 Push-Location $work
 try {
-    cl.exe /nologo /EHsc /std:c++17 /MT /LD /O2 "/I$web/build/native/include" "$root/src/Enlight.Desktop/AccessibilityProbe.cpp" "$root/src/Enlight.Desktop/Preview.cpp" "$web/build/native/$arch/WebView2LoaderStatic.lib" user32.lib ole32.lib comctl32.lib advapi32.lib version.lib shlwapi.lib /link "/OUT:$output/Enlight.Preview.dll" "/IMPLIB:Preview.lib"
+    cl.exe /nologo /EHsc /std:c++17 /MT /LD /O2 "$root/src/Enlight.Desktop/AccessibilityProbe.cpp" "$root/src/Enlight.Desktop/ProbeKeys.cpp" user32.lib ole32.lib /link "/OUT:$output/Enlight.Probe.dll" "/IMPLIB:Probe.lib"
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
     $access = dotnet msbuild "$root/src/Enlight.Desktop/Enlight.Desktop.csproj" -getProperty:PkgGoo_Accessibility
     if ($LASTEXITCODE -or !$access) { throw "Goo.Accessibility unavailable" }
     Copy-Item "$access/LICENSE-MIT" "$output/AccessKit-LICENSE.txt"
-    Copy-Item "$web/LICENSE.txt" "$output/WebView2-LICENSE.txt"
+    $starling = dotnet msbuild "$root/src/Enlight.Desktop/Enlight.Desktop.csproj" -getProperty:PkgStarling_Engine
+    if ($LASTEXITCODE -or !$starling) { throw "Starling.Engine unavailable" }
+    Copy-Item "$starling/THIRD_PARTY_NOTICES.md" "$output/Starling-NOTICES.md"
+    $skia = dotnet msbuild "$root/src/Enlight.Assets/Enlight.Assets.csproj" -getProperty:NuGetPackageRoot
+    if ($LASTEXITCODE -or !$skia) { throw "SkiaSharp package unavailable" }
+    $packages = [xml](Get-Content "$root/Directory.Packages.props")
+    $version = ($packages.Project.ItemGroup.PackageVersion | Where-Object Include -eq 'SkiaSharp.NativeAssets.Win32').Version
+    Copy-Item "$skia/skiasharp.nativeassets.win32/$version/LICENSE.txt" "$output/SkiaSharp-LICENSE.txt"
+    Copy-Item "$skia/skiasharp.nativeassets.win32/$version/THIRD-PARTY-NOTICES.txt" "$output/SkiaSharp-NOTICES.txt"
+    # The preview serves the same player that a delivery package carries, from beside the executable.
+    if (!(Test-Path "$root/src/Enlight.Player/node_modules")) { npm ci --prefix "$root/src/Enlight.Player"; if ($LASTEXITCODE) { exit $LASTEXITCODE } }
+    npm run build --prefix "$root/src/Enlight.Player"
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    Copy-Item "$root/src/Enlight.Player/dist" "$output/player" -Recurse -Force
 } finally { Pop-Location }
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 $exe = Get-Item "$output/Enlight.exe"
@@ -44,7 +57,7 @@ if (!$DeploymentOnly) {
 dotnet publish "$root/src/Enlight.Scripting.Worker" -r $Rid -c Release --self-contained true -p:PublishSingleFile=true -p:DebugType=none -o "$output/scripts"
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 if ($DeploymentOnly) {
-    & "$PSScriptRoot/Test-Deployment.ps1" -Rid $Rid
+    & "$PSScriptRoot/Test-Deployment.ps1" -Rid $Rid -OfflineKit $OfflineKit
     exit $LASTEXITCODE
 }
 & $exe.FullName probe-preview

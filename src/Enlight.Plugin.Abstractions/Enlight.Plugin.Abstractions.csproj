@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Enlight.Contracts/Enlight.Contracts.csproj" />
+  </ItemGroup>
+</Project>

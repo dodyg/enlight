@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>SCORM 1.2 simulator</title>
+<style>
+html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;font:14px/1.45 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:8px 16px;border-bottom:1px solid #9aaac2}
+#stage{flex:1;display:flex}
+iframe{flex:1;border:0}
+details{max-height:35%;overflow:auto;padding:8px 16px;border-top:1px solid #9aaac2}
+</style>
+</head>
+<body>
+<header>
+<strong>Simulated LMS, SCORM 1.2</strong>
+<button type="button" id="relaunch">Relaunch</button>
+<button type="button" id="reset">Reset attempt</button>
+<label><input type="checkbox" id="fail"> Refuse commits</label>
+<label><input type="checkbox" id="fail-read"> Fail reading progress</label>
+<label><input type="checkbox" id="no-api"> No LMS API</label>
+<label><input type="checkbox" id="review"> Review mode</label>
+<button type="button" id="damage">Damage saved progress</button>
+<button type="button" id="interrupt">Close without warning</button>
+<button type="button" id="save-log">Save log</button>
+</header>
+<div id="stage"></div>
+<details><summary>Call log</summary><ol id="log"></ol></details>
+<script type="module" src="../dist/simulator/scorm12.js"></script>
+</body>
+</html>

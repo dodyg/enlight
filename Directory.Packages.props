@@ -13,9 +13,11 @@
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
     <PackageVersion Include="Jint" Version="4.18.2" />
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.1" />
-    <PackageVersion Include="Goo" Version="0.34.2" />
-    <PackageVersion Include="Goo.Accessibility" Version="0.34.2" />
+    <PackageVersion Include="Goo" Version="0.34.3" />
+    <PackageVersion Include="Goo.Accessibility" Version="0.34.3" />
     <PackageVersion Include="Goo.Widgets" Version="0.25.0" />
-    <PackageVersion Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+    <PackageVersion Include="Markdig" Version="1.8.0" />
+    <PackageVersion Include="Microsoft.Playwright" Version="1.66.1" />
+    <PackageVersion Include="Starling.Engine" Version="0.10.0" />
   </ItemGroup>
 </Project>

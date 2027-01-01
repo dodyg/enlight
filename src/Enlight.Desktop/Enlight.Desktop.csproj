@@ -2,18 +2,39 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>Enlight</AssemblyName>
+    <!-- The program file's icon. The windows show the same picture from the PNG below. -->
+    <ApplicationIcon>Enlight.ico</ApplicationIcon>
     <PublishAot>true</PublishAot>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Enlight.Assets/Enlight.Assets.csproj" />
+    <ProjectReference Include="../Enlight.Publishing/Enlight.Publishing.csproj" />
+    <ProjectReference Include="../Enlight.Publishers.Scorm12/Enlight.Publishers.Scorm12.csproj" />
+    <ProjectReference Include="../Enlight.Publishers.Scorm2004/Enlight.Publishers.Scorm2004.csproj" />
+    <ProjectReference Include="../Enlight.Publishers.Html5/Enlight.Publishers.Html5.csproj" />
+    <ProjectReference Include="../Enlight.Publishers.Xapi/Enlight.Publishers.Xapi.csproj" />
     <ProjectReference Include="../Enlight.Core/Enlight.Core.fsproj" />
+    <ProjectReference Include="../Enlight.Storage/Enlight.Storage.csproj" />
+    <ProjectReference Include="../Enlight.Plugin.Hosting/Enlight.Plugin.Hosting.csproj" />
+    <InternalsVisibleTo Include="Enlight.Tests" />
     <PackageReference Include="Goo" />
     <PackageReference Include="Goo.Accessibility" GeneratePathProperty="true" />
     <PackageReference Include="Goo.Widgets" />
-    <PackageReference Include="Microsoft.Web.WebView2" ExcludeAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="Starling.Engine" GeneratePathProperty="true" />
     <ProjectReference Include="../Enlight.Reactive/Enlight.Reactive.csproj" />
     <ProjectReference Include="../Enlight.Scripting.Hosting/Enlight.Scripting.Hosting.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Enlight.png" LogicalName="Enlight.png" />
+  </ItemGroup>
+  <!-- The preview serves the built player from beside the executable. -->
+  <ItemGroup>
+    <Content Include="../Enlight.Player/*.html;../Enlight.Player/player.css" Link="player/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../Enlight.Player/dist/**/*" Link="player/dist/%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,52 @@
+[
+ {
+  "schemaVersion": 1,
+  "courseId": "00000000-0000-0000-0000-000000000001",
+  "revision": 7,
+  "attemptId": "00000000-0000-0000-0000-000000000008",
+  "sequence": 0,
+  "bookmark": null,
+  "completion": "incomplete",
+  "success": "unknown",
+  "completedActivities": [],
+  "responses": [],
+  "submissions": 0,
+  "bestPercent": null,
+  "moduleStates": []
+ },
+ {
+  "schemaVersion": 1,
+  "courseId": "00000000-0000-0000-0000-000000000001",
+  "revision": 7,
+  "attemptId": "00000000-0000-0000-0000-000000000008",
+  "sequence": 7,
+  "bookmark": {
+   "pageId": "00000000-0000-0000-0000-000000000002",
+   "nodeId": "00000000-0000-0000-0000-000000000006"
+  },
+  "completion": "completed",
+  "success": "passed",
+  "completedActivities": [
+   "00000000-0000-0000-0000-000000000006"
+  ],
+  "responses": [
+   {
+    "activityId": "00000000-0000-0000-0000-000000000006",
+    "selected": [
+     0
+    ]
+   }
+  ],
+  "submissions": 1,
+  "bestPercent": 100,
+  "moduleStates": [
+   {
+    "activityId": "00000000-0000-0000-0000-000000000005",
+    "schemaVersion": 1,
+    "data": {
+     "open": true
+    }
+   }
+  ]
+ }
+]

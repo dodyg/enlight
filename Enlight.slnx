@@ -10,6 +10,16 @@
     <Project Path="src/Enlight.Scripting.Hosting/Enlight.Scripting.Hosting.csproj" />
     <Project Path="src/Enlight.Scripting.Worker/Enlight.Scripting.Worker.csproj" />
     <Project Path="src/Enlight.Desktop/Enlight.Desktop.csproj" />
+    <Project Path="src/Enlight.Plugin.Abstractions/Enlight.Plugin.Abstractions.csproj" />
+    <Project Path="src/Enlight.Plugin.Hosting/Enlight.Plugin.Hosting.csproj" />
+    <Project Path="src/Enlight.Publishers.Scorm12/Enlight.Publishers.Scorm12.csproj" />
+    <Project Path="src/Enlight.Publishers.Html5/Enlight.Publishers.Html5.csproj" />
+    <Project Path="src/Enlight.Publishers.Scorm2004/Enlight.Publishers.Scorm2004.csproj" />
+    <Project Path="src/Enlight.Publishers.Xapi/Enlight.Publishers.Xapi.csproj" />
+    <Project Path="src/Enlight.Publishing/Enlight.Publishing.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Enlight.ModuleHost/Enlight.ModuleHost.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Enlight.FaultHost/Enlight.FaultHost.csproj" />

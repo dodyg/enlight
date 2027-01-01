@@ -1,145 +1,272 @@
 using System.Runtime.InteropServices;
+using Enlight.Contracts;
+using Enlight.Reactive;
+using Enlight.Storage;
 using Goo;
 using Goo.Widgets;
 
 internal sealed partial class Workspace : Cell
 {
-    private int selection;
-    private readonly ElementHandle[] topics = [new(), new()];
-    private string status = "Starting local preview…";
-    private readonly string[] titles = ["Safety equipment", "Marked walkways"];
+    private const string Starting = "Starting local preview…";
+    private readonly Launcher launcher;
+    private Desk? shown;
+    private string previewState = Starting;
+    private string shownStatus = "";
     private readonly ElementHandle titleBox = new();
-    private string draft = "Safety equipment";
-    private string? titleError;
+    private readonly ElementHandle questionBox = new();
     private int focusReturns;
+    private int? lastFocusResult;
+    private Goo.Key? lastEditorKey;
+    private bool busy;
 
-    [LibraryImport("Enlight.Preview", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial int OpenPreview(nint parent, string directory, int probe);
-    [LibraryImport("Enlight.Preview")]
-    private static partial int PreviewStatus();
-    [LibraryImport("Enlight.Preview", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial void SelectPage(int page, string title);
-    [LibraryImport("Enlight.Preview")]
-    private static partial int ProbeTab();
-    [LibraryImport("Enlight.Preview")]
+    private readonly IPreview preview;
+
+    internal Workspace(Launcher launcher, IPreview preview)
+    {
+        this.launcher = launcher;
+        this.preview = preview;
+        preview.Picked += id =>
+        {
+            if (Previewing && !Testing) Pick(id);
+        };
+        preview.Left += help =>
+        {
+            if (guide is not null || !HelpFromEditor) return;
+            focusReturns++;
+            if (help) OpenHelp("preview");
+            else ReturnFromPreview();
+        };
+        launcher.Changed += Sync;
+        launcher.Modules.Tools.Requested += RunTool;
+    }
+
+    [LibraryImport("Enlight.Probe")]
+    private static partial int ProbeKey(int key, int modifiers = 0);
+    [LibraryImport("Enlight.Probe")]
     private static partial int ProbeAccessibility(nint window);
     [LibraryImport("user32.dll")]
     private static partial int SetWindowPos(nint hwnd, nint after, int x, int y, int w, int h, uint flags);
-    [LibraryImport("Enlight.Preview")]
-    private static partial int FocusPreview();
     private int previewTransfers;
-    [LibraryImport("Enlight.Preview")]
-    private static partial int TakeFocusReturn();
-    [LibraryImport("Enlight.Preview")]
-    private static partial int ProbeScale(int dpi, int expectedLeft);
-    [LibraryImport("Enlight.Preview")]
-    private static partial int ProbeKey(int key);
-    [LibraryImport("Enlight.Preview")]
-    private static partial void ClosePreview();
 
-    private void Choose(int index)
+    /// <summary>The book on its blue tile, for every window.</summary>
+    internal static ImageSource AppIcon => icon ??= LoadIcon();
+    private static ImageSource? icon;
+
+    private static ImageSource LoadIcon()
     {
-        if (!ApplyTitle()) return;
-        selection = index;
-        draft = titles[index];
-        titleError = null;
-        if (PreviewStatus() >= 0) SelectPage(index, draft);
-        Rebuild();
-        topics[index].Focus();
+        using var stream = typeof(Workspace).Assembly.GetManifestResourceStream("Enlight.png")!;
+        return ImageSource.FromStream(stream);
     }
 
-    private bool ApplyTitle()
+    // Brings the window up to date after the launcher or the open course changed.
+    private void Sync()
     {
-        var value = draft.Trim();
-        if (value.Length == 0 || value.Any(char.IsControl))
+        if (launcher.Desk != shown)
         {
-            titleError = "Enter a lesson title.";
-            Rebuild();
-            titleBox.Focus();
-            return false;
+            guide = null;
+            shown = launcher.Desk;
+            reviewOrder = false;
+            Forget();
+            (managing, browsing, settling, publishing, searching, examining, dating, banking, reviewing, counting) =
+            (false, false, false, false, false, false, false, false, false, false);
+        (importing, asked) = (null, null);
+            CloseTool(rebuild: false);
+            if (detached && shown is null) detached = preview.Detach(false);
+            ShowPreview(shown is null ? 0 : 1);
+            Render();
         }
-        titles[selection] = value;
-        return true;
+        Rebuild();
     }
 
-    private void SubmitTitle() => Choose(selection);
+    /// <summary>What has to be looked at between key presses. The window calls it on a timer.</summary>
+    internal void Tick(double scale)
+    {
+        Resize();
+        FollowDetached();
+        Settle();
+        SettleTranslation();
+        GiveFocus();
+        preview.Fit(scale);
+        foreach (var other in comparing)
+        {
+            other.Fit(scale);
+            other.Mark(PreviewScript.Overflow);
+        }
+        // The preview cannot call the editor, so the editor keeps telling it what to mark and to report.
+        if (Previewing)
+            preview.Mark(PreviewScript.Mark(Testing ? null : selected)
+                + (reviewOrder ? PreviewScript.Review : PreviewScript.Normal));
+        if (pendingPreviewFocus && canvas.IsMounted && PreviewVisible)
+        {
+            pendingPreviewFocus = false;
+            EnterPreview();
+        }
+        // The recovery timer writes on its own, so the status can change without a key press.
+        if (shown is { } desk && desk.Status != shownStatus) Rebuild();
+        Follow();
+    }
+
+    // Whether the editor is in front, so that what the preview reports belongs to what the author sees.
+    private bool Previewing => guide is null && shown is not null && !(palette || browsing || managing || settling
+        || publishing || searching || examining || dating || banking || reviewing || counting || importing is not null || tool is not null);
+
+    private void Save()
+    {
+        if (shown is null || !Apply()) { Rebuild(); return; }
+        shown.Save();
+        Rebuild();
+    }
+
+    private void ReturnToLastSave()
+    {
+        if (shown?.ReturnToLastSave() == true)
+        {
+            Reload();
+            Render();
+        }
+        Rebuild();
+    }
+
+    private void Close()
+    {
+        // Launcher owns the flush and the second-close decision after a failed write.
+        if (ValidDraft()) launcher.Close();
+    }
+
+    private bool ValidDraft()
+    {
+        if (fieldError is null) return true;
+        titleBox.Focus();
+        return false;
+    }
+
+    // One chooser at a time. A failed action says so and leaves the window open.
+    private async void Run(Func<Task> action)
+    {
+        if (busy) return;
+        busy = true;
+        try { await action(); }
+        catch (Exception error) { launcher.Say($"Not done: {error.Message}"); }
+        finally
+        {
+            busy = false;
+            Rebuild();
+        }
+    }
 
     private void EnterPreview()
     {
-        if (FocusPreview() >= 0) previewTransfers++;
-    }
-
-    private bool Navigate(Goo.Key key)
-    {
-        if (titleBox.IsFocused && key is Goo.Key.Down or Goo.Key.Up) return false;
-        switch (key)
+        if (!detached && !PreviewVisible)
         {
-            case Goo.Key.Up: Choose(Math.Max(0, selection - 1)); return true;
-            case Goo.Key.Down: Choose(Math.Min(titles.Length - 1, selection + 1)); return true;
-            case Goo.Key.F2: titleBox.Focus(); return true;
-            case Goo.Key.F6: EnterPreview(); return true;
-            default: return false;
+            modeBeforeTransfer = mode;
+            ChangeMode(editorWidth >= SplitMinimum ? ViewMode.Split : ViewMode.Preview);
+            pendingPreviewFocus = true;
+            return;
         }
+        lastFocusResult = preview.Focus();
+        if (lastFocusResult >= 0) previewTransfers++;
     }
 
-    protected override Blob Build()
+    private readonly Theme StudioTheme = new Theme { Color = Ink, FontFamily = "Segoe UI", FontSize = 14 }
+        .SetColor("accent", Blue).SetColor("on-accent", White).SetColor("border", LineColor)
+        .SetColor("hover", Mist).SetColor("text", Ink);
+
+    protected override Blob Build() => Theme.Scope(StudioTheme, Screen, null!, "studio");
+
+    private Blob Screen() => guide is { } book ? HelpPage(book) : managing ? ModulesPage()
+        : shown is { } desk ? tool is { } open ? ToolPage(desk, open) : searching ? SearchPage(desk) : examining ? HealthPage(desk) : reviewing ? ReviewPage(desk) : counting ? StatisticsPage(desk) : dating ? VersionsPage(desk) : banking ? BanksPage(desk) : importing is { } plan ? ImportPage(plan) : publishing ? PublishPage(desk) : settling ? CoursePage(desk) : browsing ? LibraryPage(desk) : Editor(desk) : cataloguing && CatalogAllowed ? CatalogPage() : Start();
+
+    private Blob Start()
     {
-        Blob Topic(int index) => new ActionButton(titles[index], () => Choose(index),
-            selection == index ? ButtonVariant.Primary : ButtonVariant.Outline)
+        var recent = new List<Blob> { Section(Icon.Shelf, "Recent courses") };
+        if (launcher.Recent.Projects.Count == 0)
+            recent.Add(Hint("Courses you create or open on this device will appear here."));
+        foreach (var project in launcher.Recent.Projects)
         {
-            Handle = topics[index], Pressed = selection == index,
-            AccessibilityName = $"Lesson {index + 1}, {titles[index]}"
-        };
-        return new Row(
-            new Column(
-                new Text("Enlight") { FontSize = 25 },
-                new Text("Warehouse induction") { FontSize = 17 },
-                new Text("COURSE OUTLINE") { FontSize = 12 },
-                Topic(0), Topic(1),
-                new TextField(draft, text => draft = text, "Enter a title")
+            var folder = Path.GetDirectoryName(project.Folder);
+            recent.Add(new Row(
+                new Button(() => launcher.OpenRecent(project),
+                    new Row(Draw(Icon.Book, Blue, 22), new Column(Heading(project.Name, 16), Hint($"{launcher.Recent.When(project)} · {folder}"))
+                        { FlexBasis = 0, FlexGrow = 1, MinWidth = 0, Gap = 3 }) { Gap = 12, AlignItems = AlignItems.Center })
                 {
-                    Key = $"title-{selection}", Handle = titleBox, Label = "Lesson title (F2)",
-                    AccessibilityName = "Lesson title", MaxLength = 80,
-                    OnSubmit = _ => SubmitTitle(), Invalid = titleError != null,
-                    Error = titleError ?? ""
+                    AlignItems = AlignItems.Stretch, FlexGrow = 1, MinWidth = 0, FlexBasis = 0,
+                    AccessibilityName = $"Open {project.Name} in {folder}", Padding = 12,
+                    BorderRadius = 8, BackgroundColor = Paper, HoverStyle = new Style { BackgroundColor = Mist }
                 },
-                new ActionButton("Apply title", SubmitTitle, ButtonVariant.Outline),
-                new Text("Preview only · edits are temporary") { FontSize = 12 },
-                new Column { FlexGrow = 1 },
-                new Text(status) { FontSize = 13 },
-                new ActionButton("Focus preview (F6)", EnterPreview, ButtonVariant.Outline)
-            ) { Padding = 20, Gap = 16, Width = 280 },
-            new Column { FlexGrow = 1 }
-        ) { FlexGrow = 1, OnKeyDown = key => !key.IsComposing && Navigate(key.Key) };
+                new Tooltip("Remove from recent courses", new IconButton(Draw(Icon.Close),
+                    $"Take {project.Name} off this list", () => launcher.Forget(project))))
+                { Key = project.Folder, Gap = 6, FlexShrink = 0, AlignItems = AlignItems.Center });
+        }
+        var create = Panel(Section(Icon.NewDocument, "New course"),
+            new TextField(launcher.Name, text => launcher.Name = text, "Course name")
+                { Label = "Course name", AccessibilityName = "New course name" },
+            Buttons("create",
+                new ActionButton("Create blank course", () => Run(() => launcher.CreateAsync(Templates.Blank)),
+                    ButtonVariant.Primary) { Leading = Draw(Icon.Plus, White) },
+                new ActionButton("Use starter course", () => Run(() => launcher.CreateAsync(Templates.Starter)),
+                    ButtonVariant.Outline) { Leading = Draw(Icon.Book) }),
+            Hint("The starter includes two sample lessons and a graded question."),
+            new Column(CourseTemplateList()) { Gap = 10, FlexShrink = 0 });
+        var open = Panel(Section(Icon.Folder, "Open a course"),
+            Buttons("open",
+                new ActionButton("Open course folder", () => Run(launcher.OpenAsync), ButtonVariant.Outline)
+                    { Leading = Draw(Icon.Folder) },
+                new ActionButton("Import archive", () => Run(launcher.ImportAsync), ButtonVariant.Outline)
+                    { Leading = Draw(Icon.Fetch) }),
+            Hint("Open an .enlight folder or restore a ZIP archive into a new folder."),
+            CatalogAllowed ? Buttons("catalog", new ActionButton("Course catalog", () => Do(() => ShowCatalog(true)), ButtonVariant.Outline)
+                { Leading = Draw(Icon.Shelf) }) : new Column(),
+            new Checkbox(launcher.Modules.SafeMode, on =>
+            {
+                launcher.Modules.SafeMode = on;
+                Rebuild();
+            }, "Safe mode for this session"),
+            Hint("If a course fails to open, try again with optional modules paused. Course settings stay unchanged."));
+        var body = new List<Blob>();
+        if (launcher.Message.Length > 0) body.Add(new Banner(launcher.Message, Tone.Info));
+        body.Add(Pair(new Column(create, open) { Gap = 20 }, Panel(recent)));
+        return Page("Courses", null, body);
     }
 
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     internal static int Run(bool probe, string? deployment = null, bool missingWorker = false)
     {
-        if (!File.Exists(Path.Combine(AppContext.BaseDirectory, "Enlight.Preview.dll")))
+        if (probe && !File.Exists(Path.Combine(AppContext.BaseDirectory, "Enlight.Probe.dll")))
         {
-            Console.Error.WriteLine("Run tools/Publish-Native.ps1 from the Windows developer shell to build the preview host.");
+            Console.Error.WriteLine("Run tools/Publish-Native.ps1 from the Windows developer shell to build the probes.");
             return 2;
         }
         Goo.Application.Configure("Enlight", "0.1.0", "dev.enlight.prototype");
-        var root = new Workspace();
+        var local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Enlight");
+        // A probe works on its own course and device settings, never the author's.
+        var scratch = probe ? deployment ?? Directory.CreateTempSubdirectory("enlight-probe-").FullName : null;
+        var picker = new WindowPicker();
+        using var launcher = new Launcher(scratch is null ? local : Path.Combine(scratch, "device"), picker,
+            new Timers(TimeProvider.System, new GooDispatcher()), TimeProvider.System);
+        using var preview = new StarlingPreview();
+        var root = new Workspace(launcher, preview);
+        var layoutFile = Path.Combine(scratch ?? local, "workspace.layout");
+        if (probe) root.CheckLayoutPreferences(layoutFile);
+        else root.LoadLayout(layoutFile);
         var window = new Window
         {
-            Title = "Enlight · Warehouse induction",
-            Root = root, Size = new LayoutSize(1050, 680), MinSize = new LayoutSize(720, 480),
+            Title = "Enlight", Icon = AppIcon,
+            Root = root, Size = new LayoutSize(1280, 800), MinSize = new LayoutSize(720, 480),
             InitiallyVisible = false
         };
-        int outcome = 1;
+        int outcome = probe ? 1 : 0;
         var checks = probe ? new CombinedProbe(deployment != null, missingWorker) : null;
         if (probe) Console.WriteLine($"AccessKit available: {Goo.Application.IsAccessibilityAvailable}");
         window.Open();
+        picker.Window = window;
         if (probe) window.UiScale = 1 / window.PixelScale;
-        root.topics[0].Focus();
-        var profile = deployment == null
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Enlight", "Preview")
-            : Path.Combine(deployment, "Preview");
-        Directory.CreateDirectory(profile);
-        int started = OpenPreview(window.NativeHandle.Handle, profile, probe ? 1 : 0);
+        var course = scratch is null ? null : Path.Combine(scratch, "Warehouse induction.enlight");
+        if (course != null)
+        {
+            Project.Create(course, Templates.Starter("Warehouse induction")).Dispose();
+            launcher.Open(course);
+            root.FocusSelected();
+        }
         if (!probe) window.Show(true);
         else
         {
@@ -148,32 +275,48 @@ internal sealed partial class Workspace : Cell
                 throw new InvalidOperationException("Could not place the offscreen test window.");
             window.Show(false);
         }
-        var deadline = Environment.TickCount64 + 30000;
+        var deadline = Environment.TickCount64 + 60000;
         using var timer = new Timer(_ => Goo.Application.Post(() =>
         {
             if (!window.IsOpen) return;
-            if (TakeFocusReturn() != 0)
+            root.Tick(window.PixelScale);
+            var state = root.preview.Status();
+            if (checks == null)
             {
-                root.focusReturns++;
-                root.topics[root.selection].Focus();
+                if (root.previewState != Starting || state == 0) return;
+                root.previewState = state == 1 ? "Local preview ready" : $"Preview failed ({state:X8})";
+                root.Rebuild();
+                return;
             }
-            if (root.status != "Starting local preview…") return;
-            int state = started < 0 ? started : PreviewStatus();
+            if (root.previewState != Starting) return;
             if (state == 0 && Environment.TickCount64 < deadline) return;
-            if (checks != null && state == 1)
+            if (state == 1)
             {
                 state = checks.Advance(window, root);
                 if (state == 0 && Environment.TickCount64 < deadline) return;
             }
-            if (state != 1) Console.Error.WriteLine($"Failed during {checks?.Stage ?? "startup"}");
+            if (state != 1)
+            {
+                Console.Error.WriteLine($"Failed during {checks.Stage}. Last editor key {root.lastEditorKey}, " +
+                    $"help open {root.guide != null}, outline focus {root.Handle(root.selected).IsFocused}, text input {window.Input.EditsText}, " +
+                    $"preview focus HRESULT {root.lastFocusResult?.ToString("X8") ?? "not requested"}, " +
+                    $"transfers {root.previewTransfers}, returns {root.focusReturns}.");
+            }
             outcome = state == 1 ? 0 : 1;
-            root.status = outcome == 0 ? "Local preview ready" : $"Preview failed ({state:X8})";
-            Console.WriteLine(root.status);
-            root.Rebuild();
-            if (probe) window.Close();
+            root.previewState = outcome == 0 ? "Local preview ready" : $"Preview failed ({state:X8})";
+            Console.WriteLine(root.previewState);
+            window.Close();
         }), null, 100, 200);
-        window.OnClosing = () => { ClosePreview(); return true; };
+        window.OnClosing = () =>
+        {
+            if ((!probe && (!root.ValidDraft() || !root.LeaveTranslation())) || !launcher.MayLeave()) return false;
+            if (!probe) root.SaveLayout(layoutFile);
+            return true;
+        };
         Goo.Application.Run(window);
+        launcher.Dispose();
+        if (course != null && outcome == 0) outcome = CheckCourse(course, scratch!, deployment != null);
+        if (scratch != null && deployment == null) Directory.Delete(scratch, true);
         return outcome;
     }
 }

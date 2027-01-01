@@ -18,6 +18,14 @@ public sealed class SaveCoordinator(Project project, ITimers timers) : IDisposab
         deadline ??= timers.After(TimeSpan.FromSeconds(15), () => Flush());
     }
 
+    // The author returned to the committed text, or the field no longer holds a usable value.
+    public void Discard()
+    {
+        DisposeTimer();
+        draft = null;
+        Failure = null;
+    }
+
     public bool Flush(bool manual = false)
     {
         DisposeTimer();
@@ -49,14 +57,7 @@ public sealed class SaveCoordinator(Project project, ITimers timers) : IDisposab
             if (result.Rejection != Rejection.None) throw new InvalidDataException($"Edit rejected: {result.Rejection}");
             current = result.State;
         }
-        var id = Guid.NewGuid();
-        var copy = current with
-        {
-            Header = current.Header with { Id = id, Revision = 0 },
-            Nodes = current.Nodes.Select(node => node.ParentId == current.Header.Id
-                ? node with { ParentId = id } : node).ToArray()
-        };
-        return project.Fork(destination, copy);
+        return project.Fork(destination, Project.FreshIdentity(current));
     }
 
     private void DisposeTimer()

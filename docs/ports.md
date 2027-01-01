@@ -58,7 +58,38 @@ src/Larik.Storage/Intents.cs | baaafe100a14027d1f3bf9c7c0ff0f0e1d159cc7 | C04 ·
 src/Larik.Storage/Open.cs | dae479df322ff078ae189e6205808cf1f9b0915f | C04 · Storage/MappingRetry.cs, reused WAL mapping retry and narrowed lock retry
 src/Larik.Storage/StorageFiles.cs | 9f9fb863b6e9ba5f05b7cec6de1044503726d714 | C05 · Inventory records, SHA-256 and verified staging
 src/Larik.Desktop/Binder.cs | fed9885e3b69a8874b40eb4dccddd18c25de464b | F04 · Adapted accessible title input and submit handling in Workspace.cs
+src/Larik.Desktop/Recents.cs | 3f8b1f86fd92efbb2e6e17ca8d8f63c6ee1d2e9a | C06 · Recents.cs without namespace, short place and clear list
+src/Larik.Desktop/Launcher.cs | c5dbc69263a432361fa86cc576ed2c0560f4ba0d | C06 · Launcher.cs, course lifecycle without rename, backups or view. H02 · Workspace.Start and ModuleDesk adapt the session safe mode toggle for optional modules
+src/Larik.Desktop/Desk.cs | f33884ec816c72ab85c235e037d0c96887d0482f | C06 · IPicker in Picker.cs. Desk.cs takes only the testable-window-actions pattern
+src/Larik.Desktop/WorkspaceWindow.cs | e70bb631932da86c780fb67c40e6d325276cb4f0 | C06 · WindowPicker in Picker.cs
+src/Larik.Desktop/GooDispatcher.cs | 743e18357fc21f70c0bbf937f0482971ff9c130e | C06 · Post only, in Picker.cs
 src/Larik.Desktop/CombinedProbe.cs | 024ebe27b036775dbf9db13654d05b2779f63ff9 | F06 · Per-stage time and allocation evidence in a nonblocking window probe
 src/Larik.Desktop/EditorBench.cs | de1510671c827ece4ca0119bbd6fed6be0d1c55b | F06 · Exercise real Goo text editing and verify retained input
 installer/Install.ps1 | b82e379cdb78deba6b5f53060738d1b4f1f7ad07 | F06 · Temporary per-user version directories without shortcuts
 installer/New-ReleaseManifest.ps1 | 69d1a2942565da45421c83dacef1bc8da7d62f77 | F06 · Local payload digest verification only. Signing remains R03.
+src/Larik.Protocol/Protocol.cs | 8ca7d2933138e26c5e102a305ddef2bb2583863c | L01 · Strict source-generated options in Contracts/Learner.cs, adds refusal of unknown and duplicate properties
+src/Larik.Contracts/Events.cs | 4ddc9034ed94370077ab985eefc3d164d3a29e9f | L01 · Discriminated record pattern only, learner events and messages in Contracts/Learner.cs
+tests/Larik.Tests/L03/SyncTests.cs | 3c0663722e82578ec11f926845ee6313aed3385e | L01 · Shared fixture comparison pattern only, L01/PlayerContractTests.cs and Player/test/contract.mjs
+src/Larik.Plugin.Abstractions/Larik.Plugin.Abstractions.csproj | 35e3d8428b7cfcc172d63391c605ca228f0e4703 | H01 · Plugin.Abstractions project, adds the Contracts reference
+src/Larik.Plugin.Abstractions/Modules.cs | 2800c577f4f335ff65f674386922095245cc8912 | H01 · HelpTopic unchanged. API level, command, field, context and plugin contracts adapted to declared contributions, new validator, activity, theme, navigation and publisher kinds. Manuscript contributions, events, settings and extension data left out
+src/Larik.Plugin.Hosting/Larik.Plugin.Hosting.csproj | 22afa1d705c7163f127c9194a8275741b593aad1 | H01 · Enlight project names
+src/Larik.Plugin.Hosting/HelpRules.cs | e9d95e5d61090219c0a0112fe28c55c8b6d0fa25 | H01 · Namespace change only
+src/Larik.Plugin.Hosting/PluginHost.cs | 188dda17c7d76a1dd7971d7e2c54c19e139138f3 | H01 · Atomic registration, limits, failure record and release over a bundled registry. Manifest checks and name reservation before module code runs. Listeners, settings and data access left out
+tests/Larik.Tests/D11/PluginTests.cs | 379564d1b23ade42e09633f19f918422d25c5f4d | H01 · Registration, help, API range, safe mode, time limit and failure cases rewritten in H01/PluginTests.cs
+src/Larik.Desktop/Updates.cs | e6be7be24dee8e823b3b9f35003845ca69b14489 | H02 · Signed list and digest verification in Plugin.Hosting/Packages.cs, over ZIP entries with a publisher-bound key. Install and rollback left out
+src/Larik.Scripting.Hosting/Packages.cs | 26cf5033156e1feffb0ab84c0d0c655cc85ad569 | H02 · Read-without-running and returned refusals only, in Plugin.Hosting/Packages.cs
+src/Larik.Scripting.Hosting/ScriptHost.cs | 3439e9e99083b52c26e3546cd8987ebc719ac087 | H03 · One sandboxed process for each run, bounded line reading, call limit and permission check at each request in Scripting.Hosting/ModuleWorker.cs and Plugin.Hosting/PackagedModules.cs. Proposals, events and storage left out
+src/Larik.Scripting.Jint/Interpreter.cs | 989f79b733ccaa713aa8949f35b8a3be91650e9e | H03 · Restricted engine and prelude with one bridge in Scripting.Worker/Interpreter.cs, with Enlight registration and requests
+src/Larik.Scripting.Worker/Program.cs | 84105b2e1995506c0aa3c2e7f64bc17b36dbdb50 | H03 · One JSON message on each line, as `--module` beside the F05 modes
+src/Larik.Plugin.Hosting/PluginHost.cs | 188dda17c7d76a1dd7971d7e2c54c19e139138f3 | H03 · Listeners with a bounded queue each, over declared contributions
+src/Larik.Desktop/Updates.cs | e6be7be24dee8e823b3b9f35003845ca69b14489 | H04 · Verify a copy before it takes its place, in Plugin.Hosting/ModuleStore.cs
+src/Larik.Desktop/ModulesView.cs | 883ec8e995bfc3a00269a6a55bbc33bb7b853da2 | H04 · Page of modules with search, adapted to versions, pins and approvals in Desktop/ModulesView.cs
+src/Larik.Scripting.Hosting/Grants.cs | c26dd4e67e691c1b7cdcefd6de3d14f9975e2fcf | H02 · Device-local grants bound to content and project in Plugin.Hosting/DeviceModules.cs. JSON file, folder in the key, a damaged file is an error
+src/Larik.Desktop/Outliner.cs | b04f7e8aefef85df4ce8f6428cd2c438acc52124 | U01 · A grip as drag source and placement by height in the row, in Desktop/Authoring.cs
+src/Larik.Desktop/HelpView.cs | 43430d475df7c17e9aa98ee9e682780e27fd2f00 | U01 · Grouped topic navigation and title-prioritized search adapted for the native Enlight help reader in Desktop/HelpView.cs and HelpGuide.cs
+src/Larik.Desktop/HelpTopics.cs | 5e0047084839b57183a1619cd9634987ad523cfa | U01 · Built-in and module topic organization adapted to course-specific guides and inert manifest text in Desktop/HelpGuide.cs
+src/Larik.Desktop/Look.cs | ecb4e0692c423b58b0cba02da765a731e32d842a | Desktop · selected SVG paths, icon cache, theme scope and recent-item row adapted in Studio.cs and Workspace.cs. Kit.Search adapted for Escape handling in HelpView.cs
+
+U02 took no further Larik source. It builds on the C04 asset import already recorded above. Larik's review templates and format bar solve different problems (review checklists, and rich-text spans in a document model Enlight does not have).
+src/Larik.Markdown/Parser.cs | 81b12c7370f75bba7cd390d42b80bcd4e1a1a2a6 | MD01 · From local commit 5177bf5: parser configuration and source locations only, in Enlight.Application/Markdown.cs. Manuscript directives, citations and YAML left out. D01 checks.
+src/Larik.Editor/Formatting.cs | b4215868f566aa1e41309eef2f36ed963b30f294 | MD02 · From local commit 5177bf5: now internal in Enlight.Desktop/Formatting.cs, with table and callout commands added. D02 checks.

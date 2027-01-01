@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Enlight.Application/Enlight.Application.csproj" />
+    <ProjectReference Include="../Enlight.Plugin.Hosting/Enlight.Plugin.Hosting.csproj" />
+  </ItemGroup>
+</Project>

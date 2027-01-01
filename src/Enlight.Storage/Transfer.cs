@@ -28,7 +28,7 @@ public sealed partial class Project
         Write(tx, "DELETE FROM module_pin");
         foreach (var pin in values)
         {
-            if (string.IsNullOrWhiteSpace(pin.ModuleId) || !Version.TryParse(pin.Version, out _) ||
+            if (string.IsNullOrWhiteSpace(pin.ModuleId) || !PinVersion().IsMatch(pin.Version) ||
                 pin.Sha256.Length != 64 || !pin.Sha256.All(char.IsAsciiHexDigitLower))
                 throw new InvalidDataException("Invalid module resolution.");
             Write(tx, "INSERT INTO module_pin VALUES($id,$version,$hash,$enabled)",
@@ -36,6 +36,31 @@ public sealed partial class Project
         }
         tx.Commit();
     }
+
+    // Modules use semantic versions, prereleases included.
+    [System.Text.RegularExpressions.GeneratedRegex(@"\A[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?\z")]
+    private static partial System.Text.RegularExpressions.Regex PinVersion();
+
+    public CourseTheme Theme
+    {
+        get
+        {
+            using var command = db.CreateCommand();
+            command.CommandText = "SELECT value FROM setting WHERE name='theme'";
+            return command.ExecuteScalar() is byte[] value ? DecodeTheme(value) : new();
+        }
+    }
+
+    public void SetTheme(CourseTheme theme)
+    {
+        using var tx = db.BeginTransaction();
+        Write(tx, "INSERT OR REPLACE INTO setting VALUES('theme',$value)",
+            ("$value", JsonSerializer.SerializeToUtf8Bytes(theme, ProjectJson.Default.CourseTheme)));
+        tx.Commit();
+    }
+
+    private static CourseTheme DecodeTheme(byte[] value) =>
+        JsonSerializer.Deserialize(value, ProjectJson.Default.CourseTheme) ?? new();
 
     private static string Digest(string file)
     {
@@ -114,7 +139,7 @@ public sealed partial class Project
 
     internal Project Fork(string destination, CourseContent copy)
     {
-        Install(destination, stage => CreateCopy(stage, copy, this).Dispose(), default);
+        Install(destination, stage => CreateCopy(stage, copy, root, Pins, Theme).Dispose(), default);
         return Open(destination);
     }
 

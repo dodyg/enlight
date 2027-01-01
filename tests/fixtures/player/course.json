@@ -1,0 +1,105 @@
+{
+ "schemaVersion": 1,
+ "courseId": "00000000-0000-0000-0000-000000000001",
+ "revision": 7,
+ "title": "Warehouse induction",
+ "nodes": [
+  {
+   "id": "00000000-0000-0000-0000-000000000002",
+   "parentId": "00000000-0000-0000-0000-000000000001",
+   "kind": "page",
+   "title": "Marked walkways",
+   "readingOrder": 0,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [],
+   "activity": null
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000003",
+   "parentId": "00000000-0000-0000-0000-000000000002",
+   "kind": "article",
+   "title": "Walkways",
+   "readingOrder": 0,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [],
+   "activity": null
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000004",
+   "parentId": "00000000-0000-0000-0000-000000000003",
+   "kind": "block",
+   "title": "Route",
+   "readingOrder": 0,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [],
+   "activity": null
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000005",
+   "parentId": "00000000-0000-0000-0000-000000000004",
+   "kind": "component",
+   "title": "Text",
+   "readingOrder": 0,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [
+    "00000000-0000-0000-0000-000000000007"
+   ],
+   "activity": {
+    "moduleId": "org.enlight.text",
+    "schemaVersion": 1,
+    "required": false,
+    "trigger": "view",
+    "data": {
+     "text": "Stay inside the marked route.",
+     "summary": "What if it is blocked?",
+     "detail": "Stop and report it. مرحبا"
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000006",
+   "parentId": "00000000-0000-0000-0000-000000000004",
+   "kind": "component",
+   "title": "Walkway check",
+   "readingOrder": 1,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [],
+   "activity": {
+    "moduleId": "org.enlight.quiz",
+    "schemaVersion": 1,
+    "required": true,
+    "trigger": "submit",
+    "data": {
+     "question": "The route is blocked. What do you do?",
+     "choices": [
+      "Stop and report it",
+      "Use the vehicle lane"
+     ],
+     "correct": [
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "assets": [
+  {
+   "id": "00000000-0000-0000-0000-000000000007",
+   "path": "assets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "mediaType": "image/png"
+  }
+ ],
+ "assessment": {
+  "questions": [
+   "00000000-0000-0000-0000-000000000006"
+  ],
+  "passPercent": 80,
+  "maxSubmissions": 2
+ }
+}

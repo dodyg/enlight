@@ -20,18 +20,21 @@ public sealed partial class Project
         {
             "image/png" => "png", "image/jpeg" => "jpg", "image/webp" => "webp",
             "video/mp4" => "mp4", "audio/mpeg" => "mp3", "audio/wav" => "wav",
-            "text/vtt" => "vtt", "text/plain" => "txt",
+            "text/vtt" => "vtt",
+            _ when ResourceFiles.Extension(type) is { } document => document,
             _ => throw new InvalidDataException("Unsupported media type.")
         };
         return $"assets/originals/{hash}.{extension}";
     }
 
-    private string Original(Asset asset)
+    private string Original(Asset asset) => Original(root, asset);
+
+    private static string Original(string root, Asset asset)
     {
         if (asset.RelativePath != Relative(asset.Sha256, asset.MediaType))
             throw new InvalidDataException("Invalid original path.");
         RejectLink(Path.Combine(root, "assets"));
-        RejectLink(Originals);
+        RejectLink(Path.Combine(root, "assets", "originals"));
         var file = Path.Combine(root, asset.RelativePath);
         if (File.Exists(file)) RejectLink(file);
         return file;
@@ -83,6 +86,7 @@ public sealed partial class Project
             CREATE TABLE IF NOT EXISTS module_pin(
                 id TEXT PRIMARY KEY, version TEXT NOT NULL, digest TEXT NOT NULL, enabled INTEGER NOT NULL
             ) STRICT;
+            CREATE TABLE IF NOT EXISTS setting(name TEXT PRIMARY KEY, value BLOB NOT NULL) STRICT;
             """;
         command.ExecuteNonQuery();
         RecoverImport(retained);

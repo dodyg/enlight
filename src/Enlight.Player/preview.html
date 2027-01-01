@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; media-src 'self'; connect-src 'self'; frame-src 'self' https://player.enlight.invalid">
+<title>Lesson preview</title>
+<style>
+html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;font:14px/1.45 "Segoe UI",system-ui,sans-serif;background:#edf1f8;color:#18253d}
+header,footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px}
+header{background:#f4f7fc;border-bottom:1px solid #dae2ef}
+strong{margin-right:auto;font-weight:600}
+header select,header button{font:inherit;color:inherit;background:white;border:1px solid #9aaac2;padding:4px 10px;border-radius:6px;cursor:pointer}
+/* The preview engine sizes a list to what it shows and draws the arrow over it, so room is kept for both. */
+#width{min-width:11em}
+header select:hover,header button:hover{border-color:#2553c9;background:#e6efff}
+:focus-visible{outline:3px solid #2553c9;outline-offset:2px}
+footer{justify-content:space-between;color:#495b76;font-size:13px}
+#stage{flex:1;overflow:auto;display:flex;justify-content:safe center;margin:clamp(6px,2vw,24px) clamp(6px,2vw,24px) 0}
+iframe{border:0;border-radius:10px;background:white;height:100%;flex:none}
+@media(max-width:430px){header,footer{padding:8px}strong{width:100%}}
+</style>
+</head>
+<body>
+<header>
+<strong id="heading">Live preview</strong>
+<label>Width <select id="width"><option value="100%">Fit</option><option value="360px">Mobile (360 px)</option><option value="768px">Tablet (768 px)</option><option value="1280px">Desktop (1280 px)</option></select></label>
+<button type="button" id="suspend">Suspend</button>
+<button type="button" id="reset">Reset attempt</button>
+</header>
+<div id="stage"></div>
+<footer><span id="status" role="status"></span><span id="clipped"></span><span>F6 · Return to outline</span></footer>
+<script type="module" src="dist/preview/host.js"></script>
+</body>
+</html>

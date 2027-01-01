@@ -25,3 +25,9 @@ Only the owning module may interpret or migrate the payload. Preserve unknown op
 The asset catalog records media type, lowercase SHA-256 and a normalized project-relative path such as `assets/originals/<digest>.png`. Reject absolute paths, traversal and links before access. A closed archive contains a consistent database backup, retained originals, manifest, inventory and `modules.lock.json` generated from module pins. Each pin has a module ID, exact version, SHA-256 and enabled flag.
 
 Publisher options occupy a separate collection keyed by publisher ID and preset UUID. Never attach them to course nodes. Keep the lockfile, extension data, upload history, user grants, credentials and learner attempts out of learner-visible data. Missing optional modules remain inert and editable elsewhere. See [domain invariants](domain-invariants.md).
+
+The assessment changes only through the `assessment` edit, which refuses an empty question list, a repeated or non-question ID, a pass mark outside 0–100 and submissions outside 1–5. Undo, redo and return to the last save carry it.
+
+A block may carry `paired`, and a question payload `feedbackCorrect` and `feedbackIncorrect`. Each is written only when used, so a course without them is unchanged. A player from before these fields refuses a document with a `paired` block. An earlier shell opens such a project, ignores the fields and drops them if it rewrites that block or question. No build has been released.
+
+Project settings that are not course content are in the `setting` table, one row per name. `theme` holds the player theme as JSON. They are copied by Save As and travel in archives. A project without the table has the default.

@@ -1,0 +1,477 @@
+{
+ "schemaVersion": 1,
+ "courseId": "00000000-0000-0000-0000-000000000001",
+ "revision": 3,
+ "title": "Warehouse induction",
+ "nodes": [
+  {
+   "id": "00000000-0000-0000-0000-000000000010",
+   "parentId": "00000000-0000-0000-0000-000000000001",
+   "kind": "page",
+   "title": "Safety equipment",
+   "readingOrder": 0,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [],
+   "activity": null
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000011",
+   "parentId": "00000000-0000-0000-0000-000000000010",
+   "kind": "article",
+   "title": "Safety equipment article",
+   "readingOrder": 0,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [],
+   "activity": null
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000012",
+   "parentId": "00000000-0000-0000-0000-000000000011",
+   "kind": "block",
+   "title": "Safety equipment block",
+   "readingOrder": 0,
+   "prerequisites": [],
+   "links": [
+    "00000000-0000-0000-0000-000000000030"
+   ],
+   "assetIds": [],
+   "activity": null
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000013",
+   "parentId": "00000000-0000-0000-0000-000000000012",
+   "kind": "component",
+   "title": "Entrance signs",
+   "readingOrder": 0,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [],
+   "activity": {
+    "moduleId": "org.enlight.text",
+    "schemaVersion": 1,
+    "required": true,
+    "trigger": "acknowledge",
+    "data": {
+     "text": "Check the signs at the entrance.\n\nThen put on your vest. مرحبا",
+     "summary": "What should I wear?",
+     "detail": "Safety footwear and a high-visibility vest."
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000014",
+   "parentId": "00000000-0000-0000-0000-000000000012",
+   "kind": "component",
+   "title": "Zones",
+   "readingOrder": 1,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [],
+   "activity": {
+    "moduleId": "org.enlight.accordion",
+    "schemaVersion": 1,
+    "required": true,
+    "trigger": "open",
+    "data": {
+     "sections": [
+      {
+       "title": "Loading bay",
+       "body": "Wear a hard hat."
+      },
+      {
+       "title": "Cold store",
+       "body": "Wear a thermal jacket."
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000015",
+   "parentId": "00000000-0000-0000-0000-000000000012",
+   "kind": "component",
+   "title": "Vest",
+   "readingOrder": 2,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [
+    "00000000-0000-0000-0000-000000000101"
+   ],
+   "activity": {
+    "moduleId": "org.enlight.image",
+    "schemaVersion": 1,
+    "required": false,
+    "trigger": "view",
+    "data": {
+     "alt": "A yellow high-visibility vest",
+     "decorative": false,
+     "caption": "Wear it zipped."
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000016",
+   "parentId": "00000000-0000-0000-0000-000000000012",
+   "kind": "component",
+   "title": "Warm-up",
+   "readingOrder": 3,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [],
+   "activity": {
+    "moduleId": "org.enlight.quiz",
+    "schemaVersion": 1,
+    "required": true,
+    "trigger": "submit",
+    "data": {
+     "question": "Which footwear is allowed?",
+     "choices": [
+      "Safety boots",
+      "Sandals"
+     ],
+     "correct": [
+      0
+     ]
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000020",
+   "parentId": "00000000-0000-0000-0000-000000000001",
+   "kind": "page",
+   "title": "Demonstration",
+   "readingOrder": 0,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [],
+   "activity": null
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000021",
+   "parentId": "00000000-0000-0000-0000-000000000020",
+   "kind": "article",
+   "title": "Demonstration article",
+   "readingOrder": 0,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [],
+   "activity": null
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000022",
+   "parentId": "00000000-0000-0000-0000-000000000021",
+   "kind": "block",
+   "title": "Demonstration block",
+   "readingOrder": 0,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [],
+   "activity": null
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000023",
+   "parentId": "00000000-0000-0000-0000-000000000022",
+   "kind": "component",
+   "title": "Alarm sound",
+   "readingOrder": 0,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [
+    "00000000-0000-0000-0000-000000000102"
+   ],
+   "activity": {
+    "moduleId": "org.enlight.audio",
+    "schemaVersion": 1,
+    "required": true,
+    "trigger": "ended",
+    "data": {
+     "caption": "The evacuation alarm",
+     "transcript": "Three short tones."
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000024",
+   "parentId": "00000000-0000-0000-0000-000000000022",
+   "kind": "component",
+   "title": "Lifting demonstration",
+   "readingOrder": 1,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [
+    "00000000-0000-0000-0000-000000000103",
+    "00000000-0000-0000-0000-000000000104"
+   ],
+   "activity": {
+    "moduleId": "org.enlight.video",
+    "schemaVersion": 1,
+    "required": false,
+    "trigger": "view",
+    "data": {
+     "caption": "Lift with your legs",
+     "transcript": "Bend your knees, keep your back straight."
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000030",
+   "parentId": "00000000-0000-0000-0000-000000000001",
+   "kind": "page",
+   "title": "Assessment",
+   "readingOrder": 0,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [],
+   "activity": null
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000031",
+   "parentId": "00000000-0000-0000-0000-000000000030",
+   "kind": "article",
+   "title": "Assessment article",
+   "readingOrder": 0,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [],
+   "activity": null
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000032",
+   "parentId": "00000000-0000-0000-0000-000000000031",
+   "kind": "block",
+   "title": "Assessment block",
+   "readingOrder": 0,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [],
+   "activity": null
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000033",
+   "parentId": "00000000-0000-0000-0000-000000000032",
+   "kind": "component",
+   "title": "Question 1",
+   "readingOrder": 0,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [],
+   "activity": {
+    "moduleId": "org.enlight.quiz",
+    "schemaVersion": 1,
+    "required": true,
+    "trigger": "submit",
+    "data": {
+     "question": "The route is blocked. What do you do?",
+     "choices": [
+      "Stop and report it",
+      "Use the vehicle lane"
+     ],
+     "correct": [
+      0
+     ]
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000034",
+   "parentId": "00000000-0000-0000-0000-000000000032",
+   "kind": "component",
+   "title": "Question 2",
+   "readingOrder": 1,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [],
+   "activity": {
+    "moduleId": "org.enlight.quiz",
+    "schemaVersion": 1,
+    "required": true,
+    "trigger": "submit",
+    "data": {
+     "question": "Where do you walk?",
+     "choices": [
+      "Between the racks",
+      "On the marked walkway"
+     ],
+     "correct": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000035",
+   "parentId": "00000000-0000-0000-0000-000000000032",
+   "kind": "component",
+   "title": "Question 3",
+   "readingOrder": 2,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [],
+   "activity": {
+    "moduleId": "org.enlight.multiple-response",
+    "schemaVersion": 1,
+    "required": true,
+    "trigger": "submit",
+    "data": {
+     "question": "Which are required on the floor?",
+     "choices": [
+      "Vest",
+      "Headphones",
+      "Safety boots"
+     ],
+     "correct": [
+      0,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000036",
+   "parentId": "00000000-0000-0000-0000-000000000032",
+   "kind": "component",
+   "title": "Question 4",
+   "readingOrder": 3,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [],
+   "activity": {
+    "moduleId": "org.enlight.quiz",
+    "schemaVersion": 1,
+    "required": true,
+    "trigger": "submit",
+    "data": {
+     "question": "Who may drive a forklift?",
+     "choices": [
+      "Anyone",
+      "Trained operators"
+     ],
+     "correct": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000037",
+   "parentId": "00000000-0000-0000-0000-000000000032",
+   "kind": "component",
+   "title": "Question 5",
+   "readingOrder": 4,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [],
+   "activity": {
+    "moduleId": "org.enlight.quiz",
+    "schemaVersion": 1,
+    "required": true,
+    "trigger": "submit",
+    "data": {
+     "question": "What does the alarm mean?",
+     "choices": [
+      "Leave by the nearest exit",
+      "Finish your task"
+     ],
+     "correct": [
+      0
+     ]
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000040",
+   "parentId": "00000000-0000-0000-0000-000000000001",
+   "kind": "page",
+   "title": "Wrap-up",
+   "readingOrder": 0,
+   "prerequisites": [
+    "00000000-0000-0000-0000-000000000030"
+   ],
+   "links": [],
+   "assetIds": [],
+   "activity": null
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000041",
+   "parentId": "00000000-0000-0000-0000-000000000040",
+   "kind": "article",
+   "title": "Wrap-up article",
+   "readingOrder": 0,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [],
+   "activity": null
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000042",
+   "parentId": "00000000-0000-0000-0000-000000000041",
+   "kind": "block",
+   "title": "Wrap-up block",
+   "readingOrder": 0,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [],
+   "activity": null
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000043",
+   "parentId": "00000000-0000-0000-0000-000000000042",
+   "kind": "component",
+   "title": "Summary",
+   "readingOrder": 0,
+   "prerequisites": [],
+   "links": [],
+   "assetIds": [],
+   "activity": {
+    "moduleId": "org.enlight.text",
+    "schemaVersion": 1,
+    "required": false,
+    "trigger": "view",
+    "data": {
+     "text": "You have reached the end.",
+     "summary": "",
+     "detail": ""
+    }
+   }
+  }
+ ],
+ "assets": [
+  {
+   "id": "00000000-0000-0000-0000-000000000101",
+   "path": "assets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "mediaType": "image/png"
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000102",
+   "path": "assets/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.wav",
+   "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "mediaType": "audio/wav"
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000103",
+   "path": "assets/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.mp4",
+   "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "mediaType": "video/mp4"
+  },
+  {
+   "id": "00000000-0000-0000-0000-000000000104",
+   "path": "assets/dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.vtt",
+   "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+   "mediaType": "text/vtt"
+  }
+ ],
+ "assessment": {
+  "questions": [
+   "00000000-0000-0000-0000-000000000033",
+   "00000000-0000-0000-0000-000000000034",
+   "00000000-0000-0000-0000-000000000035",
+   "00000000-0000-0000-0000-000000000036",
+   "00000000-0000-0000-0000-000000000037"
+  ],
+  "passPercent": 80,
+  "maxSubmissions": 3
+ }
+}
