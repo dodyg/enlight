@@ -18,6 +18,7 @@ internal sealed partial class Workspace
         asked = null;
         passMark = shown?.Course.Assessment?.PassPercent.ToString(CultureInfo.InvariantCulture) ?? "";
         look = shown?.Theme ?? new();
+        shelf = null;
         launcher.Say("");
         ShowPreview(!open && shown is not null ? 1 : 0);
         Reload();
@@ -120,10 +121,7 @@ internal sealed partial class Workspace
 
     private Blob CoursePage(Desk desk)
     {
-        var column = new List<Blob>();
-        if (launcher.Message.Length > 0) column.Add(new Banner(launcher.Message, Tone.Info));
-
-        column.Add(Section(Icon.Bullets, "Course checks"));
+        var column = new List<Blob> { Section(Icon.Bullets, "Course checks") };
         var findings = desk.Findings;
         if (findings.Length == 0) column.Add(new Banner("No issues blocking completion.", Tone.Info));
         for (var i = 0; i < findings.Length; i++)
@@ -163,7 +161,8 @@ internal sealed partial class Workspace
         }
         foreach (var weak in CourseRules.Contrast(desk.Theme)) column.Add(new Banner(weak, Tone.Warning));
 
-        column.Add(Heading("Completion and score"));
+        var checks = Panel(column);
+        column = [Section(Icon.Ticked, "Completion and score")];
         Expected(column, desk);
         if (desk.Course.Assessment is { } assessment)
         {
@@ -189,10 +188,21 @@ internal sealed partial class Workspace
         }
         else column.Add(new Text("Mark a question as graded under its Completion rules to add an assessment.") { FontSize = 13 });
 
+        var left = new List<Blob> { checks, Panel(column) };
+        var options = new List<Blob>();
         var theme = new List<Blob>();
-        if (!desk.ReadOnly && Tools.Active(DesktopModules.Appearance)) ThemeRows(theme, desk);
+        if (!desk.ReadOnly)
+        {
+            LearnerRows(options, desk);
+            if (Tools.Active(DesktopModules.Appearance)) ThemeRows(theme, desk);
+        }
+        if (options.Count > 0)
+            left.Add(Panel([Section(Icon.Eye, "Learner options"),
+                Hint("What this course offers its learners. A brand kit never changes these."), .. options]));
+        var side = new Column([.. left]) { Gap = 22, FlexShrink = 0 };
+        var body = theme.Count == 0 ? side : Pair(side, Panel(theme));
         return Page("Course settings", () => ShowCourseSettings(false),
-            theme.Count == 0 ? Panel(column) : Pair(Panel(column), Panel(theme)));
+            launcher.Message.Length > 0 ? [new Banner(launcher.Message, Tone.Info), body] : [body]);
     }
 
     private int Percent() => int.TryParse(passMark, CultureInfo.InvariantCulture, out var value) ? value : -1;
@@ -200,9 +210,16 @@ internal sealed partial class Workspace
     private void ThemeRows(List<Blob> column, Desk desk)
     {
         column.Add(Section(Icon.Pencil, "Appearance"));
-        column.Add(Hint("Changes apply to the learner view and preserve preview answers."));
-        column.Add(new Checkbox(!look.HideProgress, value => SetLook(look with { HideProgress = !value }),
-            "Show the learner's progress"));
+        var kits = Tools.Active(DesktopModules.Brands);
+        column.Add(Hint(kits
+            ? "How the course looks to learners. Start from a brand kit, then adjust any part of it. Preview answers are kept."
+            : "How the course looks to learners. Preview answers are kept."));
+        if (kits)
+        {
+            KitRows(column, desk);
+            column.Add(Heading("Adjust the look"));
+            column.Add(Hint("These show what the kit filled in. Changing one affects this course only, never the kit."));
+        }
         column.Add(Heading("Theme", 14));
         column.Add(Choice("colours", look.Preset, v => SetLook(look with { Preset = v }),
             ("light", "Light"), ("dark", "Dark")));
@@ -239,8 +256,12 @@ internal sealed partial class Workspace
                 ButtonVariant.Ghost)));
         foreach (var weak in CourseRules.Contrast(desk.Theme)) column.Add(new Banner(weak, Tone.Warning));
 
-        CoverRows(column, desk);
-        BrandRows(column, desk);
+        LogoRows(column, desk);
+        if (kits) SaveKitRows(column, desk);
+    }
+
+    private void LogoRows(List<Blob> column, Desk desk)
+    {
         column.Add(Heading("Logo", 14));
         var logo = look.Logo is { } id ? desk.FindAsset(id) : null;
         column.Add(new Text(logo is null ? "No logo." : "A logo is set.") { FontSize = 13 });

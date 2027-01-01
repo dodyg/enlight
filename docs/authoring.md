@@ -74,7 +74,7 @@ Moving keeps a node's ID, so links and prerequisites still point to it. Undo sel
 - A block's editor can show its components in **two columns**. They read left to right, then down, and become one column where the preview is narrow.
 - Under **Offers a button that goes to**, a lesson, article, block or component links to other lessons. A linked lesson cannot be deleted until the link is cleared.
 
-A question's **Properties** also take optional feedback for a correct and for a wrong answer, shown after "Correct." or "Not correct.". **Course → Appearance** can hide the learner's progress bar.
+A question's **Properties** also take optional feedback for a correct and for a wrong answer, shown after "Correct." or "Not correct.". **Course → Learner options** can hide the learner's progress bar.
 
 ## Questions
 
@@ -195,9 +195,21 @@ In the outline, turn on **Show reading and focus order**. The preview adds teal 
 
 At 360, 768 and 1280 px, try Tab and Shift+Tab, operate controls using only the keyboard and listen to names and heading order with a screen reader. Check radio groups, media and framed controls directly because browser behavior can differ from the numbered candidates. Use F6 to return to the outline. Turn off the overlay to review unobstructed text and focus indicators.
 
-## Theme
+## Appearance and brand kits
 
-Under **Course → Appearance**, choose a light or dark theme, typeface, spacing and logo. The swatches show the applied accent, background and text colours. Enter a hex value and choose **Apply colours**. Clear a field to use its preset value. A colour pair below 4.5 to 1 contrast is flagged. The theme belongs to the project, not to the course: it makes no revision, undo leaves it, and the preview restyles without loading the player again, so the attempt goes on.
+**Course → Appearance** is how the course looks. A brand kit is a ready-made look that fills those settings in, so the panel runs in that order:
+
+1. **Brand kit** applies a kit in one step. There are sixteen built-in kits, light and dark, and your saved ones. Each card is a small lesson in the kit's own colours, typeface and spacing, and the one in use is marked.
+2. **Adjust the look** holds the settings the kit filled in: theme, typeface, spacing and colours, and the logo. The swatches show the applied colours. Enter a hex value and choose **Apply colours**, or clear a field to use its preset value. A colour pair below 4.5 to 1 contrast is flagged.
+3. **Save as a brand kit** keeps the look and logo on this device for other courses.
+
+| | Set by a brand kit | Where |
+|---|---|---|
+| Theme, typeface, spacing, colours | Yes | Appearance |
+| Logo | Only by a saved kit that has one | Appearance |
+| Progress bar, cover, certificate, learner tools, question reporting | Never | Learner options |
+
+A course takes a copy of the kit. Adjusting the course never changes the kit, and replacing or removing a kit never changes a course. The look belongs to the project, not to the course: it makes no revision, undo leaves it, and the preview restyles without loading the player again, so the attempt goes on.
 
 ## More question types
 
@@ -211,9 +223,9 @@ Short answer, number, fill in the blanks, sorting, matching, ordering, image que
 
 A timeline, a step-by-step process, a carousel and a glossary are lists of titled parts. A carousel item may show a picture with its description; a learner moves with Previous, Next or the arrow keys, and nothing moves on its own. The first use of a glossary term in a lesson opens its meaning. A branching scenario starts each step with `#` and a name, then its text, then a `-> choice => step` line for each way on. A scenario that leads nowhere or cannot end is refused. It is not scored.
 
-## Brand kits, certificates and learner tools
+## Learner options
 
-A brand kit keeps colours, typeface and logo on this device and applies them to any course. The gallery has sixteen built-in looks, light and dark, each drawn as a small lesson in its own colours, typeface and spacing, with the one in use marked. Saved kits are drawn the same way. A course can have a cover picture and a printable completion certificate, which is not proof of identity. **Offer search, bookmarks and notes** adds learner tools that stay in the learner's browser and never reach the learning system.
+**Course → Learner options** decides what the course offers. It can show the learner's progress, have a cover picture above the first lesson, and give a printable completion certificate, which is not proof of identity. **Offer search, bookmarks and notes** adds learner tools that stay in the learner's browser and never reach the learning system.
 
 ## Checking a course
 

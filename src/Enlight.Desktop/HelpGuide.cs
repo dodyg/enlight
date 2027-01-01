@@ -287,14 +287,23 @@ internal sealed class HelpGuide
                 ("Grade", "Mark it as graded to count it in the score. A survey is never scored.")
             ], "Typed answers count only when they match your list, ignoring capitals and spare spaces unless you add case: exact. Nothing is marked by a person.",
             "true false short numeric blanks categorize matching ordering survey likert image question"),
-        new("brand-kits", "Build lessons", "Brand kits, covers and certificates",
-            "Reuse a look across courses, add a cover and offer a printable certificate.",
+        new("brand-kits", "Build lessons", "Appearance and brand kits",
+            "Appearance is how this course looks. A brand kit is a ready-made look that fills in the Appearance settings in one step.",
             [
-                ("Look", "In Course settings pick a look from the gallery, where each is drawn in its own colours, typeface and spacing, or set your own and Save this look as a kit."),
-                ("Cover", "Choose a cover picture and say what it shows."),
-                ("Certificate", "Turn on the printable certificate. It appears when the learner completes, and passes if the course is graded.")
-            ], "Kits are kept on this device. A certificate is made by the learner's browser and verifies nothing.",
-            "brand kit theme palette cover certificate print"),
+                ("Start from a kit", "Open Course → Appearance. Under Brand kit, choose Light kits, Dark kits or Saved kits, then a card. Each card is drawn in the kit's own colours, typeface and spacing. The one in use has a tick."),
+                ("See what it changes", "A kit sets the theme, typeface, spacing and colours. A saved kit with a logo sets the logo too. Otherwise the course keeps its own. The cover, certificate and everything else under Learner options never change."),
+                ("Adjust the look", "Change any setting under Adjust the look. It affects this course only. Once the look differs from every kit, the page says it is your own. Choose the kit again to go back to it."),
+                ("Save your own kit", "Under Save as a brand kit, type a name and choose Save this look. It then appears under Saved kits in every course on this device. Saving under the same name replaces the kit.")
+            ], "A course takes a copy of the kit. Replacing or removing a kit later leaves the courses that used it as they are. Undo does not take back a change of look.",
+            "brand kit theme palette appearance typeface font spacing colour color logo dark light gallery"),
+        new("learner-options", "Build lessons", "Cover, certificate and progress",
+            "Learner options in Course settings decide what the course offers its learners. Brand kits leave them alone.",
+            [
+                ("Show progress", "Clear Show the learner's progress to leave the progress bar out of the course."),
+                ("Add a cover", "Choose a cover picture and say what it shows. It appears above the first lesson."),
+                ("Offer a certificate", "Turn on the printable certificate. It appears when the learner completes, and passes if the course is graded.")
+            ], "A certificate is made by the learner's browser and verifies nothing. Options for search, notes and question reporting appear here while their modules are on.",
+            "cover picture certificate print progress bar learner options"),
         new("sequences", "Build lessons", "Timelines and processes",
             "Show events in date order, or walk a learner through steps.",
             [
@@ -349,7 +358,7 @@ internal sealed class HelpGuide
         new("learner-tools", "Build lessons", "Learner tools",
             "Offer search, bookmarks and personal notes in the published course.",
             [
-                ("Turn on", "In Course settings tick Offer search, bookmarks and notes."),
+                ("Turn on", "In Course settings, under Learner options, tick Offer search, bookmarks and notes."),
                 ("Use", "A learner opens Tools to search the course, mark lessons and write notes."),
                 ("Keep", "They stay in that browser only. The learning system never receives them, and clearing the browser loses them.")
             ], "Where the browser refuses storage, they last until the page is closed.", "search bookmark notes learner tools"),
@@ -385,6 +394,7 @@ internal sealed class HelpGuide
         new("course", "Assessment", "Completion and scoring",
             "Completion tracks required work. Passing tracks the best assessment result. A learner can pass before finishing a required activity.",
             [
+                ("Find your way around Course settings", "Course checks lists problems. Completion and score sets how the course is passed. Learner options sets what learners are offered. Appearance sets the look, starting from a brand kit. See Appearance and brand kits for the last one."),
                 ("Choose what counts", "Select an activity and open Completion rules. Turn on Required to complete and choose when it counts, if options appear. Check that learners can reach it."),
                 ("Set the pass mark", "Mark the questions to score as Graded. Open Course, review Completion and score, enter a percentage and choose Set the pass mark. Choose the number of submissions allowed."),
                 ("Rehearse a retry", "With five graded questions, 80% and two submissions, get three right for 60%. Choose Try again and get four right for 80%. The best score counts."),
@@ -403,7 +413,7 @@ internal sealed class HelpGuide
                 ("Use learner navigation", "Press F6 to enter preview. Open Menu and choose a lesson, or use the learner navigation buttons. Escape closes the menu. F6 returns to the editor."),
                 ("Compare layouts", "Use Width to switch between Fit, Mobile (360 px), Tablet (768 px) and Desktop (1280 px). A wider choice than the pane scrolls. Check lists, media, columns and long answer choices."),
                 ("Resume an attempt", "In Preview mode or the detached window, answer part of a quiz and choose Suspend, then Resume. Verify the previous answers and progress. Reset attempt starts over without deleting authored content. Changing mode keeps the attempt."),
-                ("Style the course", "Open Course → Appearance to change the theme, typeface, spacing, colors, logo or progress display. Check contrast warnings and preview the result.")
+                ("Style the course", "Open Course → Appearance to choose a brand kit or change the theme, typeface, spacing, colors or logo. The progress display is under Learner options. Check contrast warnings and preview the result.")
             ], "Preview is local. Check scoring and resume again in your actual learning management system (LMS).", "mobile phone branding theme colour reset"),
         new("access", "Review and deliver", "Accessibility review",
             "Check what a learner can understand and operate without a mouse.",

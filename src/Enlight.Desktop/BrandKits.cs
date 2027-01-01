@@ -84,14 +84,14 @@ internal sealed class BrandKitStore(string folder)
 
 internal sealed partial class Desk
 {
-    /// <summary>Gives the course the kit's look. The cover and certificate stay the course's own.</summary>
+    /// <summary>Gives the course the kit's look. Its cover, certificate and learner options stay its own.</summary>
     public Edited ApplyBrand(BrandKit kit, string? logoPath)
     {
         var next = kit.Theme with
         {
             Cover = Theme.Cover, CoverAlt = Theme.CoverAlt,
             Certificate = Theme.Certificate, CertificateNote = Theme.CertificateNote, LearnerTools = Theme.LearnerTools,
-            ReportQuestions = Theme.ReportQuestions,
+            ReportQuestions = Theme.ReportQuestions, HideProgress = Theme.HideProgress,
             Logo = Theme.Logo, LogoAlt = Theme.LogoAlt,
         };
         if (logoPath is not null)
@@ -108,11 +108,14 @@ internal sealed partial class Workspace
 {
     private string kitName = "";
 
-    private void BrandRows(List<Blob> column, Desk desk)
+    // The kits on view: light, dark or saved. Null follows the look in use.
+    private string? shelf;
+
+    private static bool SameLook(CourseTheme one, CourseTheme other) => one.Preset == other.Preset && one.Font == other.Font
+        && one.Spacing == other.Spacing && CourseRules.Colours(one) == CourseRules.Colours(other);
+
+    private void KitRows(List<Blob> column, Desk desk)
     {
-        if (!Tools.Active(DesktopModules.Brands)) return;
-        column.Add(Heading("Brand kits", 14));
-        column.Add(Hint("A kit keeps colours, typeface, spacing and logo, to use on other courses on this device."));
         void Apply(BrandKit kit, string? logo) => Do(() =>
         {
             if (desk.ApplyBrand(kit, logo).Problem is { } problem) launcher.Say(problem);
@@ -122,29 +125,39 @@ internal sealed partial class Workspace
                 launcher.Say($"“{kit.Name}” applied.");
             }
         });
-        foreach (var (preset, label) in new[] { ("light", "Light"), ("dark", "Dark") })
-        {
-            column.Add(Hint(label));
-            column.Add(Buttons($"gallery-{preset}", [.. BrandKitStore.Gallery.Where(kit => kit.Theme.Preset == preset)
-                .Select(kit => KitCard(kit, $"Use the {kit.Name} look", desk.Theme, () => Apply(kit, null)))]));
-        }
         var saved = launcher.Brands.All();
-        if (saved.Length > 0)
-        {
-            column.Add(Hint("Saved on this device"));
+        var used = BrandKitStore.Gallery.Concat(saved).FirstOrDefault(kit => SameLook(kit.Theme, desk.Theme));
+        column.Add(Heading("Brand kit"));
+        column.Add(Hint("A kit fills in the theme, typeface, spacing and colours below in one step. A saved kit brings its logo too."));
+        column.Add(new Text(used is null ? "In use: your own look, which matches no kit." : $"In use: {used.Name}.") { FontSize = 13 });
+        var open = shelf ?? (used is not null && saved.Contains(used) ? "saved" : desk.Theme.Preset);
+        column.Add(Choice("brand kits", open, value => { shelf = value; Rebuild(); },
+            ("light", "Light kits"), ("dark", "Dark kits"), ("saved", "Saved kits")));
+        if (open != "saved")
+            column.Add(Buttons($"gallery-{open}", [.. BrandKitStore.Gallery.Where(kit => kit.Theme.Preset == open)
+                .Select(kit => KitCard(kit, $"Use the {kit.Name} look", desk.Theme, () => Apply(kit, null)))]));
+        else if (saved.Length == 0)
+            column.Add(Hint("No saved kits yet. Adjust the look, then save it as a brand kit at the end of this panel."));
+        else
             column.Add(Buttons("saved-kits", [.. saved.Select(kit => (Blob)new Column(
                 KitCard(kit, $"Use the {kit.Name} brand kit", desk.Theme, () => Apply(kit, launcher.Brands.LogoPath(kit))),
                 new ActionButton("Remove", () => { launcher.Brands.Remove(kit.Name); Rebuild(); }, ButtonVariant.Ghost)
                     { AccessibilityName = $"Remove the {kit.Name} brand kit" }) { Key = kit.Name, Gap = 4 })]));
-        }
+    }
+
+    private void SaveKitRows(List<Blob> column, Desk desk)
+    {
+        column.Add(Heading("Save as a brand kit"));
+        column.Add(Hint("Keeps this look and logo on this device for other courses. Saving under the name of a saved kit replaces it. Courses already using it stay as they are."));
         column.Add(new TextField(kitName, text => kitName = text, "Name of a new kit")
             { Label = "Brand kit name", AccessibilityName = "Brand kit name", MaxLength = 60 });
         column.Add(Buttons("save-kit", new ActionButton("Save this look", () =>
         {
             var logo = desk.Theme.Logo is { } id && desk.FindAsset(id) is { } held
                 ? Path.Combine(desk.Folder, held.RelativePath) : null;
-            launcher.Say(launcher.Brands.Save(kitName, desk.Theme, logo) ?? "Brand kit saved.");
-            kitName = "";
+            var problem = launcher.Brands.Save(kitName, desk.Theme, logo);
+            launcher.Say(problem ?? "Brand kit saved.");
+            if (problem is null) (kitName, shelf) = ("", "saved");
             Rebuild();
         }, ButtonVariant.Outline)));
     }
@@ -162,8 +175,7 @@ internal sealed partial class Workspace
         var theme = kit.Theme;
         var (background, text, accent) = CourseRules.Colours(theme with
             { Background = Valid(theme.Background), Text = Valid(theme.Text), Accent = Valid(theme.Accent) });
-        var used = theme.Preset == current.Preset && theme.Font == current.Font && theme.Spacing == current.Spacing
-            && CourseRules.Colours(theme) == CourseRules.Colours(current);
+        var used = SameLook(theme, current);
         var font = theme.Font switch { "serif" => "Georgia", "mono" => "Consolas", _ => "Segoe UI" };
         var sample = new Column(
             new Text("Lesson title") { FontFamily = font, FontSize = 15, FontWeight = 700, Color = Paint(text) },
@@ -186,8 +198,12 @@ internal sealed partial class Workspace
         };
     }
 
-    private void CoverRows(List<Blob> column, Desk desk)
+    private void LearnerRows(List<Blob> column, Desk desk)
     {
+        var appearance = Tools.Active(DesktopModules.Appearance);
+        if (appearance)
+            column.Add(new Checkbox(!look.HideProgress, value => SetLook(look with { HideProgress = !value }),
+                "Show the learner's progress"));
         if (Tools.Active(DesktopModules.LearnerTools))
             column.Add(new Checkbox(look.LearnerTools, value => SetLook(look with { LearnerTools = value }),
                 "Offer search, bookmarks and notes"));
@@ -198,6 +214,12 @@ internal sealed partial class Workspace
             if (look.ReportQuestions)
                 column.Add(Hint("SCORM 1.2 and 2004 receive the question's ID, type, response and result. Not sent: wording, time taken and points. HTML5 sends nothing."));
         }
+        if (appearance) CoverRows(column, desk);
+        if (Tools.Active(DesktopModules.Certificates)) CertificateRows(column);
+    }
+
+    private void CoverRows(List<Blob> column, Desk desk)
+    {
         column.Add(Heading("Cover", 14));
         column.Add(Hint(look.Cover is null ? "No cover picture." : "A cover is shown above the first lesson."));
         var actions = new List<Blob>
@@ -217,8 +239,10 @@ internal sealed partial class Workspace
             actions.Add(new ActionButton("Remove the cover", () => SetLook(look with { Cover = null, CoverAlt = "" }), ButtonVariant.Ghost));
         }
         column.Add(Buttons("cover", [.. actions]));
+    }
 
-        if (!Tools.Active(DesktopModules.Certificates)) return;
+    private void CertificateRows(List<Blob> column)
+    {
         column.Add(Heading("Certificate", 14));
         column.Add(new Checkbox(look.Certificate, value => SetLook(look with { Certificate = value }),
             "Offer a printable certificate on completion"));

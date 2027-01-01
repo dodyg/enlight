@@ -33,16 +33,27 @@ public sealed class BrandTests : HeadlessEditor
         Must(launcher!.Brands.Save("Odd", new("light", "no colour"), null) is null, "It is saved.");
         Must(launcher.Brands.Save("Acme", new("dark", "#e0a8f0"), null) is null, "It is saved.");
         Click(AccessibilityRole.Button, "Course");
-        foreach (var kit in BrandKitStore.Gallery)
-            Must(Has(AccessibilityRole.Button, $"Use the {kit.Name} look"), $"{kit.Name} is shown.");
+        foreach (var (shelf, preset) in new[] { ("Light kits", "light"), ("Dark kits", "dark") })
+        {
+            Click(AccessibilityRole.Button, $"brand kits: {shelf}");
+            foreach (var kit in BrandKitStore.Gallery.Where(k => k.Theme.Preset == preset))
+                Must(Has(AccessibilityRole.Button, $"Use the {kit.Name} look"), $"{kit.Name} is shown.");
+        }
+        Click(AccessibilityRole.Checkbox, "Show the learner's progress");
+        Must(Desk.Theme.HideProgress, "Progress is hidden.");
+        Click(AccessibilityRole.Button, "brand kits: Saved kits");
         Must(Has(AccessibilityRole.Button, "Use the Odd brand kit"), "A kit with a wrong colour is still drawn.");
+        Click(AccessibilityRole.Button, "brand kits: Dark kits");
         Click(AccessibilityRole.Button, "Use the Library look");
         Must(Desk.Theme is { Preset: "dark", Font: "serif", Spacing: "roomy", Accent: "#e3c178" }, "It is applied.");
+        Must(Desk.Theme.HideProgress, "A kit leaves the learner options alone.");
         Must(Has(AccessibilityRole.Button, "Use the Library look, in use"), "The look in use is marked.");
         if (Environment.GetEnvironmentVariable("ENLIGHT_SHOT") is { } shot) host!.Capture().SavePng(shot);
+        Click(AccessibilityRole.Button, "typeface: Sans");
+        Must(!Has(AccessibilityRole.Button, "Use the Library look, in use"), "An adjusted look is no longer the kit's.");
+        Click(AccessibilityRole.Button, "brand kits: Saved kits");
         Click(AccessibilityRole.Button, "Use the Acme brand kit");
         Must(Has(AccessibilityRole.Button, "Use the Acme brand kit, in use"), "So is a saved kit.");
-        Must(!Has(AccessibilityRole.Button, "Use the Library look, in use"), "Only one is marked.");
     }
 }
 
