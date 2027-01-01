@@ -4,6 +4,7 @@ import { loadComponents } from './components.js';
 import { contractVersion, parse, type PlayerMessage } from './contract.js';
 import { createPlayer, type Player, type Theme } from './player.js';
 import { themeFrom } from './theme.js';
+import { say } from './words.js';
 
 const query = new URLSearchParams(location.search);
 const courseId = query.get('course') ?? '';
@@ -54,7 +55,7 @@ addEventListener('message', async event => {
     } catch (error) {
         const note = document.createElement('p');
         note.setAttribute('role', 'alert');
-        note.textContent = `This course cannot be shown. ${error instanceof Error ? error.message : ''}`;
+        note.textContent = `${say('This course cannot be shown.')} ${error instanceof Error ? error.message : ''}`;
         root.replaceChildren(note);
     }
 });

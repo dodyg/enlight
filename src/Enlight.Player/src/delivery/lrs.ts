@@ -5,6 +5,7 @@ import { loadComponents, type Components } from '../components.js';
 import { parse, type LearnerCourse, type LearnerEvent, type SessionState } from '../contract.js';
 import { createPlayer, type Player } from '../player.js';
 import { themeFrom } from '../theme.js';
+import { say } from '../words.js';
 import { decode, encode } from './codec.js';
 
 export type Launch = {
@@ -50,6 +51,8 @@ export function deliver(launch: () => Promise<Launch>) {
     const problem = document.getElementById('problem')!;
     const log = document.getElementById('diagnostics')!;
     const leave = document.getElementById('leave') as HTMLButtonElement;
+    leave.textContent = say('Save and exit');
+    document.querySelector('#tracking summary')!.textContent = say('Tracking messages');
 
     let session: Launch;
     let call: ReturnType<typeof caller>;
@@ -170,10 +173,10 @@ export function deliver(launch: () => Promise<Launch>) {
         ok = await send() && ok;
         ok = ok && await keep('enlight.told', JSON.stringify(told), closing);
         dirty ||= !ok;
-        status.textContent = ok ? 'Progress saved.' : 'Progress may not be saved.';
+        status.textContent = ok ? say('Progress saved.') : say('Progress may not be saved.');
         if (ok) problem.hidden = true;
-        else alertWith('The learning system did not accept your progress. It is kept here; try again before you leave.',
-            ['Retry', () => { void save(); }]);
+        else alertWith(say('The learning system did not accept your progress. It is kept here; try again before you leave.'),
+            [say('Retry'), () => { void save(); }]);
         return ok;
     }
 
@@ -187,7 +190,7 @@ export function deliver(launch: () => Promise<Launch>) {
     function changed(next: SessionState) {
         state = next;
         dirty = true;
-        status.textContent = readOnly ? 'Review: nothing is recorded.' : 'Not saved yet.';
+        status.textContent = readOnly ? say('Review: nothing is recorded.') : say('Not saved yet.');
     }
 
     function happened(event: LearnerEvent) {
@@ -206,6 +209,7 @@ export function deliver(launch: () => Promise<Launch>) {
     let components: Components = new Map();
 
     function show(saved: SessionState | null, theme: string) {
+        document.title = course.title;
         const look = themeFrom(theme) ?? undefined;
         reporting = look?.reports === true;
         player = createPlayer(root, { course, state: saved, theme: look, onEvent: happened, onState: changed, components });
@@ -233,13 +237,13 @@ export function deliver(launch: () => Promise<Launch>) {
             theme = await file('theme.json');
             if (course.nodes.some(n => n.activity && !builtIn.has(n.activity.moduleId))) components = await loadComponents();
         } catch {
-            alertWith('This course cannot be opened. Its files are incomplete.', ['Retry', () => { void start(); }]);
+            alertWith(say('This course cannot be opened. Its files are incomplete.'), [say('Retry'), () => { void start(); }]);
             return;
         }
         try {
             session ??= await launch();
         } catch {
-            alertWith('This course was not started by a learning system that can track it. Start it again from there.');
+            alertWith(say('This course was not started by a learning system that can track it. Start it again from there.'));
             return;
         }
         call = caller(session.endpoint, session.authorization);
@@ -249,15 +253,15 @@ export function deliver(launch: () => Promise<Launch>) {
             kept = await read('enlight.attempt') as { kept?: string } | null;
             told = { ...told, ...await read('enlight.told') as Partial<Told> | null };
         } catch {
-            alertWith('Your saved progress could not be read.', ['Retry', () => { void start(); }]);
+            alertWith(say('Your saved progress could not be read.'), [say('Retry'), () => { void start(); }]);
             return;
         }
         // cmi5 starts every session with initialized; xAPI says it once for each launch too.
         waiting.push(statement('initialized', {}, session.cmi5 ? 'defined' : ''));
         if (!await send()) {
             waiting.length = 0;
-            alertWith('The learning system refused to start tracking. Your progress would not be recorded.',
-                ['Retry', () => { void start(); }]);
+            alertWith(say('The learning system refused to start tracking. Your progress would not be recorded.'),
+                [say('Retry'), () => { void start(); }]);
             return;
         }
         let saved: SessionState | null = null;
@@ -265,8 +269,8 @@ export function deliver(launch: () => Promise<Launch>) {
             try {
                 saved = decode(kept.kept, course);
             } catch {
-                alertWith('Your saved progress cannot be read. Starting again replaces it.',
-                    ['Start again', () => { problem.hidden = true; show(null, theme); }]);
+                alertWith(say('Your saved progress cannot be read. Starting again replaces it.'),
+                    [say('Start again'), () => { problem.hidden = true; show(null, theme); }]);
                 return;
             }
         }
@@ -298,7 +302,7 @@ export function deliver(launch: () => Promise<Launch>) {
                 player?.resume();
                 return;
             }
-            status.textContent = readOnly ? 'You can close this window.' : 'Saved. You can close this window.';
+            status.textContent = readOnly ? say('You can close this window.') : say('Saved. You can close this window.');
             const back = session.cmi5?.returnURL;
             if (back && /^https?:\/\//i.test(back)) location.assign(back);
         });

@@ -158,6 +158,14 @@ public sealed class RulesTests : IDisposable
         await Assert.That(await preview.Page.EvaluateAsync<string>("() => window.enlightPreview.state.attemptId"))
             .IsEqualTo(attempt);
 
+        // Another language makes the player again, with the same attempt.
+        await preview.Page.EvaluateAsync(PreviewScript.Theme(Templates.Starter("x"), chosen with { Language = "fr" }));
+        await Assertions.Expect(player.Locator(".enl-skip")).ToHaveTextAsync("Aller à la leçon");
+        await Assertions.Expect(player.Locator(".enl-disclosure").First).ToHaveAttributeAsync("aria-expanded", "true");
+        await preview.Until("window.enlightPreview.ready");
+        await Assert.That(await preview.Page.EvaluateAsync<string>("() => window.enlightPreview.state.attemptId"))
+            .IsEqualTo(attempt);
+
         // The theme also holds when the player is launched again.
         await preview.Click("Reset attempt");
         await preview.Until("window.enlightPreview.ready");

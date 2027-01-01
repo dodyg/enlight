@@ -2,6 +2,7 @@
 // refreshes them, as the rest of the player does.
 import type { Activity, CourseAsset } from './course.js';
 import { codes, typed, type Session } from './session.js';
+import { say, type Phrase } from './words.js';
 
 type Host = { domId(id: string): string; url(asset: CourseAsset): string };
 
@@ -26,8 +27,8 @@ export function drawExercise(activity: Activity, box: HTMLElement, session: Sess
     const fieldset = make('fieldset', {}, make('legend', { dir: 'auto' }, module.question));
     const feedback = make('p', { class: 'enl-feedback', role: 'status', tabindex: '-1' });
     const set: ((selected: readonly number[], locked: boolean) => void)[] = [];
-    const hint = (text: string) => fieldset.append(make('p', { class: 'enl-hint' },
-        module.kind === 'survey' ? text : `${text} ${graded ? 'Graded.' : 'Practice, not graded.'}`));
+    const hint = (phrase: Phrase) => fieldset.append(make('p', { class: 'enl-hint' },
+        module.kind === 'survey' ? say(phrase) : `${say(phrase)} ${say(graded ? 'Graded.' : 'Practice, not graded.')}`));
     // A box keeps the learner's spelling while it has the focus.
     const field = (label: string, most: number, change: () => void) => {
         const input = make('input', { type: 'text', maxlength: String(most), 'aria-label': label, dir: 'auto', autocomplete: 'off' });
@@ -41,7 +42,7 @@ export function drawExercise(activity: Activity, box: HTMLElement, session: Sess
     // A row of answers to choose from for each thing asked about.
     const table = (things: string[], options: string[]) => {
         const lists = things.map(thing => {
-            const list = make('select', {}, make('option', { value: '-1' }, 'Choose…'),
+            const list = make('select', {}, make('option', { value: '-1' }, say('Choose…')),
                 ...options.map((option, i) => make('option', { value: String(i) }, option)));
             list.addEventListener('change', () => session.select(id, lists.map(l => Number(l.value))));
             fieldset.append(make('label', { class: 'enl-row' }, make('span', { dir: 'auto' }, thing), list));
@@ -58,13 +59,13 @@ export function drawExercise(activity: Activity, box: HTMLElement, session: Sess
         table(module.choices, module.options);
     } else if (module.form === 'text' || module.form === 'number') {
         hint(module.form === 'number' ? 'Type a number.' : 'Type your answer.');
-        const input = field('Your answer', 60, () => session.select(id, codes(input.value)));
+        const input = field(say('Your answer'), 60, () => session.select(id, codes(input.value)));
         if (module.form === 'number') input.setAttribute('inputmode', 'decimal');
         fieldset.append(input);
         set.push((selected, locked) => show(input, typed(selected), locked));
     } else if (module.form === 'blanks') {
         hint('Fill in every gap.');
-        const gaps: HTMLInputElement[] = module.accepted.map((_, i) => field(`Gap ${i + 1}`, 30,
+        const gaps: HTMLInputElement[] = module.accepted.map((_, i) => field(say('Gap {0}', i + 1), 30,
             () => session.select(id, codes(gaps.map(g => g.value.replaceAll('\n', ' ')).join('\n')))));
         fieldset.append(make('p', { class: 'enl-passage', dir: 'auto' },
             ...module.parts.flatMap((part, i) => i < gaps.length ? [part, gaps[i]!] : [part])));
@@ -87,12 +88,12 @@ export function drawExercise(activity: Activity, box: HTMLElement, session: Sess
                 if (to < 0 || to >= order.length) return;
                 [order[at], order[to]] = [order[to]!, order[at]!];
                 session.select(id, order);
-                moved.textContent = `${choice}: now step ${to + 1} of ${order.length}.`;
+                moved.textContent = say('{0}: now step {1} of {2}.', choice, to + 1, order.length);
                 (by < 0 ? up : down).focus();
             };
             const up = action('↑', 'enl-up', () => move(-1)), down = action('↓', 'enl-down', () => move(1));
-            up.setAttribute('aria-label', `Move up: ${choice}`);
-            down.setAttribute('aria-label', `Move down: ${choice}`);
+            up.setAttribute('aria-label', say('Move up: {0}', choice));
+            down.setAttribute('aria-label', say('Move down: {0}', choice));
             return { line: make('li', {}, make('span', { dir: 'auto' }, choice), up, down), up, down };
         });
         fieldset.append(list, moved);
@@ -113,7 +114,7 @@ export function drawExercise(activity: Activity, box: HTMLElement, session: Sess
             const mark = action(String(i + 1), 'enl-spot', () => session.select(id, [i]));
             mark.style.left = `${place.x}%`;
             mark.style.top = `${place.y}%`;
-            mark.setAttribute('aria-label', `Place ${i + 1}: ${place.title}`);
+            mark.setAttribute('aria-label', say('Place {0}: {1}', i + 1, place.title));
             return mark;
         });
         const radios = places.map((place, i) => {
@@ -134,27 +135,27 @@ export function drawExercise(activity: Activity, box: HTMLElement, session: Sess
     box.classList.add('enl-question');
     box.append(fieldset);
     if (module.kind === 'question' && module.hint)
-        box.append(make('details', { class: 'enl-question-hint' }, make('summary', {}, 'Show a hint'), make('p', { dir: 'auto' }, module.hint)));
+        box.append(make('details', { class: 'enl-question-hint' }, make('summary', {}, say('Show a hint')), make('p', { dir: 'auto' }, module.hint)));
     box.append(feedback);
 
     const first = () => box.querySelector<HTMLElement>('input, select, button')?.focus();
     let check: HTMLButtonElement | undefined, again: HTMLButtonElement | undefined;
     if (module.kind === 'survey') {
-        check = action('Send answers', 'enl-check', () => { session.respond(id); feedback.focus(); });
+        check = action(say('Send answers'), 'enl-check', () => { session.respond(id); feedback.focus(); });
         box.append(check);
     } else if (!graded) {
-        check = action('Check answer', 'enl-check', () => { session.check(id); feedback.focus(); });
-        again = action('Try again', 'enl-again', () => { session.tryAgain(id); first(); });
+        check = action(say('Check answer'), 'enl-check', () => { session.check(id); feedback.focus(); });
+        again = action(say('Try again'), 'enl-again', () => { session.tryAgain(id); first(); });
         box.append(check, again);
     }
     return () => {
         const selected = session.selected(id), submitted = session.isSubmitted(id);
         set.forEach(apply => apply(selected, submitted || graded && session.awaitsStart));
-        if (module.kind === 'survey') feedback.textContent = submitted ? 'Thank you. Your answers are recorded.' : '';
+        if (module.kind === 'survey') feedback.textContent = submitted ? say('Thank you. Your answers are recorded.') : '';
         else {
             const right = submitted && session.isCorrect(id);
             const extra = right ? module.feedbackCorrect : module.feedbackIncorrect;
-            feedback.textContent = submitted ? `${right ? 'Correct.' : 'Not correct.'}${extra && ` ${extra}`}` : '';
+            feedback.textContent = submitted ? `${say(right ? 'Correct.' : 'Not correct.')}${extra && ` ${extra}`}` : '';
         }
         if (check) {
             check.hidden = submitted;

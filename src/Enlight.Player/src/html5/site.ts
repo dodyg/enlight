@@ -4,11 +4,13 @@ import { loadComponents, type Components } from '../components.js';
 import { parse, type LearnerCourse, type SessionState } from '../contract.js';
 import { createPlayer } from '../player.js';
 import { themeFrom } from '../theme.js';
+import { say } from '../words.js';
 
 const root = document.getElementById('root')!;
 const footer = document.getElementById('progress')!;
 const status = document.getElementById('saved')!;
 const problem = document.getElementById('problem')!;
+document.getElementById('restart')!.textContent = say('Start again');
 
 const builtIn = new Set(['text', 'formatted', 'quiz', 'multiple-response', 'accordion', 'tabs', 'flashcards', 'image', 'audio', 'video', 'hotspots', 'interactive-video']
     .map(name => `org.enlight.${name}`));
@@ -34,8 +36,8 @@ async function start() {
         if (course.nodes.some(n => n.activity && !builtIn.has(n.activity.moduleId))) components = await loadComponents();
     } catch {
         fail(location.protocol === 'file:'
-            ? 'A browser cannot open this course from a folder. Put the files on a web server.'
-            : 'This course cannot be opened. Its files are incomplete.');
+            ? say('A browser cannot open this course from a folder. Put the files on a web server.')
+            : say('This course cannot be opened. Its files are incomplete.'));
         return;
     }
     // One attempt for each revision: a changed course starts afresh.
@@ -51,11 +53,12 @@ async function start() {
     const keep = (state: SessionState) => {
         try {
             localStorage.setItem(key, JSON.stringify(state));
-            status.textContent = 'Your progress is kept in this browser.';
+            status.textContent = say('Your progress is kept in this browser.');
         } catch {
-            status.textContent = 'This browser keeps no progress. It is lost when you close the page.';
+            status.textContent = say('This browser keeps no progress. It is lost when you close the page.');
         }
     };
+    document.title = course.title;
     const show = (state: SessionState | null) => createPlayer(root, {
         course, state, theme: themeFrom(theme) ?? undefined, components, onEvent: () => { }, onState: keep,
     });
@@ -68,7 +71,7 @@ async function start() {
     }
     footer.hidden = false;
     if (!player.session.pending) keep(player.session.snapshot());
-    if (!kept) status.textContent = 'This browser keeps no progress. It is lost when you close the page.';
+    if (!kept) status.textContent = say('This browser keeps no progress. It is lost when you close the page.');
     document.getElementById('restart')!.addEventListener('click', () => {
         try { localStorage.removeItem(key); } catch { /* Nothing was kept. */ }
         location.reload();

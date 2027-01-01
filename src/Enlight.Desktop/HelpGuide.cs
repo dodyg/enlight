@@ -230,7 +230,7 @@ internal sealed class HelpGuide
                 ("Keep it up to date", "When the original changes, open the translation and run Translate the course again. Changed texts are marked Outdated and show what they said before. Update the translation, or choose Still correct."),
                 ("Link an earlier copy", "For a copy made with Save as, choose Choose the original. Texts that already differ count as translated. Do the same if the original was moved."),
                 ("Use a translator", "In the translated copy, Export XLIFF writes a file for a translation tool. Import the returned file there. Out-of-date texts and lost placeholders are named and left alone.")
-            ], "A part added to the original later is marked Not in the translation. Add it to the translation in the editor. The course title, media files and the player's own buttons are not translated.",
+            ], "A part added to the original later is marked Not in the translation. Add it to the translation in the editor. The player's buttons follow the course language, which the translation sets for you. The course title and media files are not translated.",
             "translate xliff language localise multilingual bilingual side by side compare outdated"),
         new("review-comments", "Build lessons", "Offline review",
             "Comment on parts, approve a revision and exchange the file.",
@@ -299,9 +299,10 @@ internal sealed class HelpGuide
                 ("Save your own kit", "Under Save as a brand kit, type a name and choose Save this look. It then appears under Saved kits in every course on this device. Saving under the same name replaces the kit.")
             ], "A course takes a copy of the kit. Replacing or removing a kit later leaves the courses that used it as they are. Undo does not take back a change of look.",
             "brand kit theme palette appearance typeface font spacing colour color logo dark light gallery"),
-        new("learner-options", "Build lessons", "Cover, certificate and progress",
+        new("learner-options", "Build lessons", "Language, cover, certificate and progress",
             "Learner options in Course settings decide what the course offers its learners. Brand kits leave them alone.",
             [
+                ("Choose the language", "Under Course language, choose the language the course is written in, or type a code such as pt-BR. The player's buttons and messages change to it, and published pages are marked with it. The player speaks English, French, Spanish, German, Portuguese, Indonesian and Arabic. In any other language its buttons stay English."),
                 ("Show progress", "Clear Show the learner's progress to leave the progress bar out of the course."),
                 ("Add a cover", "Choose a cover picture and say what it shows. It appears above the first lesson."),
                 ("Offer a certificate", "Turn on the printable certificate. It appears when the learner completes, and passes if the course is graded.")

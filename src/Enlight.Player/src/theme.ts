@@ -32,5 +32,6 @@ export function themeFrom(json: string): Theme | null {
     if (typeof asked['certificate'] === 'string') made.certificate = asked['certificate'].slice(0, 300);
     made.tools = asked['tools'] === true;
     made.reports = asked['reports'] === true;
+    if (typeof asked['language'] === 'string' && /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(asked['language'])) made.language = asked['language'];
     return made;
 }

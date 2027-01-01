@@ -91,7 +91,7 @@ internal sealed partial class Desk
         {
             Cover = Theme.Cover, CoverAlt = Theme.CoverAlt,
             Certificate = Theme.Certificate, CertificateNote = Theme.CertificateNote, LearnerTools = Theme.LearnerTools,
-            ReportQuestions = Theme.ReportQuestions, HideProgress = Theme.HideProgress,
+            Language = Theme.Language, ReportQuestions = Theme.ReportQuestions, HideProgress = Theme.HideProgress,
             Logo = Theme.Logo, LogoAlt = Theme.LogoAlt,
         };
         if (logoPath is not null)
@@ -214,8 +214,24 @@ internal sealed partial class Workspace
             if (look.ReportQuestions)
                 column.Add(Hint("SCORM 1.2 and 2004 receive the question's ID, type, response and result. Not sent: wording, time taken and points. HTML5 sends nothing."));
         }
+        LanguageRows(column);
         if (appearance) CoverRows(column, desk);
         if (Tools.Active(DesktopModules.Certificates)) CertificateRows(column);
+    }
+
+    private void LanguageRows(List<Blob> column)
+    {
+        var saved = shown!.Theme.Language;
+        column.Add(Heading("Course language", 14));
+        column.Add(Hint("The language this course is written in. The player's buttons and messages use it, and published pages are marked with it for screen readers and browsers. Your own text is not translated."));
+        column.Add(Choice("course language", CourseLanguage.Primary(saved), v => SetLook(look with { Language = v }),
+            [.. CourseLanguage.Spoken.Select(l => (l.Code, l.Name))]));
+        column.Add(new TextField(look.Language, text => look = look with { Language = text.Trim() }, "Such as pt-BR or ja")
+            { Label = "Language code", AccessibilityName = "Language code", MaxLength = 20, OnSubmit = _ => SetLook(look) });
+        column.Add(Buttons("language-code", new ActionButton("Save the language code", () => SetLook(look), ButtonVariant.Outline)));
+        if (saved.Length == 0) column.Add(Hint("Not chosen yet. The player uses English."));
+        else if (!CourseLanguage.IsSpoken(saved))
+            column.Add(new Banner($"The player has no words in “{saved}”, so its buttons stay English. Pages are still marked “{saved}”.", Tone.Info));
     }
 
     private void CoverRows(List<Blob> column, Desk desk)

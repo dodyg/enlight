@@ -268,6 +268,8 @@ internal sealed partial class Desk
             return Edited.Refused("The logo is an image from the library.");
         if (theme.Cover is { } cover && FindAsset(cover)?.MediaType.StartsWith("image/", StringComparison.Ordinal) != true)
             return Edited.Refused("The cover is an image from the library.");
+        if (theme.Language.Length > 0 && (theme.Language.Length > 20 || !CourseLanguage.IsCode(theme.Language)))
+            return Edited.Refused("Write the language as a code, such as fr or pt-BR.");
         if (theme.CertificateNote.Length > 300) return Edited.Refused("The certificate note is at most 300 characters.");
         try
         {

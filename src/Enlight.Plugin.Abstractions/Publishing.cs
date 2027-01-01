@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text.Json;
 using Enlight.Contracts;
 
 namespace Enlight.Plugin.Abstractions;
@@ -47,6 +48,15 @@ public sealed class PublicationSnapshot(
         using var bytes = new MemoryStream();
         stream.CopyTo(bytes);
         return LearnerJson.Read(bytes.ToArray(), LearnerJson.Default.LearnerCourse);
+    }
+
+    /// <summary>The language the course is written in, or "und" (undetermined) when its author has not said.</summary>
+    public string Language()
+    {
+        if (Files.FirstOrDefault(f => f.Path == ThemePath) is not { } theme) return "und";
+        using var stream = theme.Open();
+        using var json = JsonDocument.Parse(stream);
+        return json.RootElement.TryGetProperty("language", out var language) ? language.GetString()! : "und";
     }
 }
 

@@ -89,7 +89,9 @@ public static class Snapshot
 
         try
         {
-            foreach (var (path, content) in Player(source.PlayerFolder)) files[path] = content;
+            foreach (var (path, content) in Player(source.PlayerFolder))
+                files[path] = theme.Language.Length > 0 && path.EndsWith(".html", StringComparison.Ordinal)
+                    ? Marked(content, theme.Language) : content;
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
         {
@@ -120,6 +122,17 @@ public static class Snapshot
         if (Convert.ToHexStringLower(SHA256.HashData(content)) != asset.Sha256)
             throw new InvalidDataException("A file of the course has changed since it was added.");
         return ($"assets/{name}", content);
+    }
+
+    // A page says its language before any script runs, as screen readers and crawlers need.
+    private static byte[] Marked(byte[] page, string language)
+    {
+        const string tag = "<html lang=\"en\">";
+        var text = Encoding.UTF8.GetString(page);
+        if (!CourseLanguage.IsCode(language) || !text.Contains(tag, StringComparison.Ordinal))
+            throw new InvalidDataException("A page cannot be marked with its language.");
+        return Encoding.UTF8.GetBytes(text.Replace(tag,
+            $"<html lang=\"{language}\"{(CourseLanguage.RightToLeft(language) ? " dir=\"rtl\"" : "")}>", StringComparison.Ordinal));
     }
 
     // The delivery pages and all they load, followed from their markup through every import. The editor's preview

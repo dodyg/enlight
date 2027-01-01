@@ -22,7 +22,7 @@ public static class XapiPublishers
     public static PublisherContribution CreateCmi5() => Create(Cmi5, "cmi5", Cmi5Launch, "cmi5", Structure, WriteStructure);
 
     private static PublisherContribution Create(string id, string name, string launch, string adapter, string manifest,
-        Action<XmlWriter, LearnerCourse> write) =>
+        Action<XmlWriter, LearnerCourse, string> write) =>
         new(id, name, 1, new(Completion: true, Success: true, Score: true, Resume: true, QuestionReports: true),
             new(Saved), (snapshot, _) => SavedProgress.Check(snapshot, Saved, name),
             (job, cancellation) =>
@@ -32,7 +32,7 @@ public static class XapiPublishers
                 using var bytes = new MemoryStream();
                 using (var xml = XmlWriter.Create(bytes, new()
                     { Encoding = new UTF8Encoding(false), Indent = true, NewLineChars = "\n" }))
-                    write(xml, job.Snapshot.Course());
+                    write(xml, job.Snapshot.Course(), job.Snapshot.Language());
                 files.Add(new(manifest, bytes.ToArray()));
                 return Task.FromResult(new Package(files, launch));
             });
@@ -40,7 +40,7 @@ public static class XapiPublishers
     private static string Title(LearnerCourse course) => string.Concat(course.Title.EnumerateRunes()
         .Where(r => r.Value is >= 0x20 and not (0xFFFE or 0xFFFF)));
 
-    private static void WriteTincan(XmlWriter xml, LearnerCourse course)
+    private static void WriteTincan(XmlWriter xml, LearnerCourse course, string language)
     {
         const string ns = "http://projecttincan.com/tincan.xsd";
         var title = Title(course);
@@ -53,7 +53,7 @@ public static class XapiPublishers
         foreach (var (element, value) in new[] { ("description", title), ("launch", XapiLaunch) })
         {
             xml.WriteStartElement(element, ns);
-            xml.WriteAttributeString("lang", "und");
+            xml.WriteAttributeString("lang", language);
             xml.WriteString(value);
             xml.WriteEndElement();
         }
@@ -62,7 +62,7 @@ public static class XapiPublishers
         xml.WriteEndElement();
     }
 
-    private static void WriteStructure(XmlWriter xml, LearnerCourse course)
+    private static void WriteStructure(XmlWriter xml, LearnerCourse course, string language)
     {
         const string ns = "https://w3id.org/xapi/profiles/cmi5/v1/CourseStructure.xsd";
         var title = Title(course);
@@ -70,7 +70,7 @@ public static class XapiPublishers
         {
             xml.WriteStartElement(element, ns);
             xml.WriteStartElement("langstring", ns);
-            xml.WriteAttributeString("lang", "und");
+            xml.WriteAttributeString("lang", language);
             xml.WriteString(title);
             xml.WriteEndElement();
             xml.WriteEndElement();

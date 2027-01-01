@@ -37,11 +37,13 @@ internal sealed partial class Desk
         File.Move(fresh, TranslationPath(folder), overwrite: true);
     }
 
-    /// <summary>Saves a copy to translate and links it to this course.</summary>
+    /// <summary>Saves a copy to translate, in the other language, and links it to this course.</summary>
     public void StartTranslation(string destination, string from, string to, LearnerModule[] modules)
     {
         if (!Flush()) throw new IOException("The last edit could not be saved.");
         SaveAs(destination);
+        if (CourseLanguage.IsCode(to))
+            using (var copy = Project.Open(destination)) copy.SetTheme(copy.Theme with { Language = to });
         Keep(destination, new(Project.ReadOnly(destination).Committed.Header.Id, course.Header.Id, Folder, from, to,
             Translations.Basis(course, modules)));
     }
@@ -60,6 +62,7 @@ internal sealed partial class Desk
         Keep(Folder, known?.Original == original.Committed.Header.Id ? known with { Folder = original.Folder }
             : new(course.Header.Id, original.Committed.Header.Id, original.Folder, from, to,
                 Translations.Basis(original.Committed, modules)));
+        if (Theme.Language.Length == 0 && CourseLanguage.IsCode(to)) SetTheme(Theme with { Language = to });
         return null;
     }
 

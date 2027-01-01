@@ -1,6 +1,7 @@
 // Timelines, processes and glossaries: named parts, each drawn as its kind reads best.
 import type { Activity, Course, CourseAsset } from './course.js';
 import type { Session } from './session.js';
+import { say } from './words.js';
 
 type Host = { domId(id: string): string; prose(text: string): HTMLElement[]; url(asset: CourseAsset): string };
 
@@ -33,7 +34,6 @@ export function drawParts(activity: Activity, box: HTMLElement, session: Session
     if (module.kind === 'scenario') return scenario(activity, box, session, host);
     if (module.kind !== 'process' && module.kind !== 'carousel') return () => { };
     const carousel = module.kind === 'carousel';
-    const noun = carousel ? 'Item' : 'Step';
     const count = module.sections.length;
     const position = make('p', { class: 'enl-hint', role: 'status' });
     const panels = module.kind === 'carousel'
@@ -51,10 +51,11 @@ export function drawParts(activity: Activity, box: HTMLElement, session: Session
         });
         return button;
     };
-    const back = move(carousel ? 'Previous' : 'Back', -1), forward = move(carousel ? 'Next' : 'Next step', 1);
+    const back = move(say(carousel ? 'Previous' : 'Back'), -1), forward = move(say(carousel ? 'Next' : 'Next step'), 1);
     box.append(position, ...panels, make('div', { class: 'enl-pager' }, back, forward));
     if (carousel) box.addEventListener('keydown', event => {
-        const by = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
+        const turned = getComputedStyle(box).direction === 'rtl' ? -1 : 1;
+        const by = event.key === 'ArrowLeft' ? -turned : event.key === 'ArrowRight' ? turned : 0;
         if (!by) return;
         event.preventDefault();
         (by < 0 ? back : forward).click();
@@ -63,7 +64,7 @@ export function drawParts(activity: Activity, box: HTMLElement, session: Session
         const open = session.data(id).open;
         at = Array.isArray(open) ? open[0] ?? 0 : 0;
         panels.forEach((panel, i) => { panel.hidden = i !== at; });
-        position.textContent = `${noun} ${at + 1} of ${count}`;
+        position.textContent = say(carousel ? 'Item {0} of {1}' : 'Step {0} of {1}', at + 1, count);
         back.setAttribute('aria-disabled', String(at === 0));
         forward.setAttribute('aria-disabled', String(at === count - 1));
     };
@@ -88,7 +89,7 @@ function scenario(activity: Activity, box: HTMLElement, session: Session, host: 
         };
         panel.replaceChildren(...host.prose(step.text),
             ...step.choices.length ? [make('div', { class: 'enl-choices' }, ...step.choices.map(c => go(c.label, c.to)))]
-                : [make('p', {}, make('strong', {}, 'The end.')), go('Start the scenario again', 0)]);
+                : [make('p', {}, make('strong', {}, say('The end.'))), go(say('Start the scenario again'), 0)]);
         if (moved) panel.focus();
     };
 }
@@ -109,7 +110,7 @@ export function markTerms(content: HTMLElement, course: Course, domId: (id: stri
     const dialog = make('dialog', { class: 'enl-definition', id: domId('definition'), 'aria-labelledby': domId('definition-term') });
     const heading = make('h3', { id: domId('definition-term'), dir: 'auto' });
     const body = make('p', { dir: 'auto' });
-    const close = make('button', { type: 'button' }, 'Close');
+    const close = make('button', { type: 'button' }, say('Close'));
     close.addEventListener('click', () => dialog.close());
     dialog.append(heading, body, close);
 

@@ -38,6 +38,8 @@ function measure() {
 }
 addEventListener('resize', measure);
 
+let language: string | undefined;
+
 const preview = {
     /** True once the player of the current course has reported where it is. */
     ready: false,
@@ -53,6 +55,14 @@ const preview = {
         const asked = `#${encodeURIComponent(JSON.stringify(next))}`;
         if (asked === theme) return;
         theme = asked;
+        // The player takes its words when it is made, so another language makes it again with the same attempt.
+        const spoken = language;
+        language = (next as { language?: string }).language;
+        if (shown && spoken !== language) {
+            shown.pageId = state?.bookmark?.pageId ?? shown.pageId;
+            load();
+            return;
+        }
         if (frame && shown) frame.src = address();
         if (player) void look().then(next => { if (next) player?.setTheme(next); });
     },

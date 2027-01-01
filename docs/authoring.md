@@ -207,7 +207,7 @@ At 360, 768 and 1280 px, try Tab and Shift+Tab, operate controls using only the 
 |---|---|---|
 | Theme, typeface, spacing, colours | Yes | Appearance |
 | Logo | Only by a saved kit that has one | Appearance |
-| Progress bar, cover, certificate, learner tools, question reporting | Never | Learner options |
+| Language, progress bar, cover, certificate, learner tools, question reporting | Never | Learner options |
 
 A course takes a copy of the kit. Adjusting the course never changes the kit, and replacing or removing a kit never changes a course. The look belongs to the project, not to the course: it makes no revision, undo leaves it, and the preview restyles without loading the player again, so the attempt goes on.
 
@@ -227,6 +227,15 @@ A timeline, a step-by-step process, a carousel and a glossary are lists of title
 
 **Course → Learner options** decides what the course offers. It can show the learner's progress, have a cover picture above the first lesson, and give a printable completion certificate, which is not proof of identity. **Offer search, bookmarks and notes** adds learner tools that stay in the learner's browser and never reach the learning system.
 
+### Course language
+
+**Course → Learner options → Course language** says which language the course is written in. It does two things:
+
+- The player's buttons, messages and screen reader labels use that language. The preview shows it at once. English, French, Spanish, German, Portuguese, Indonesian and Arabic are built in, and a regional code such as `fr-CA` uses its language. In any other language they stay English.
+- Published pages are marked with the code (`<html lang="fr-CA">`), so screen readers pronounce the text correctly and browsers hyphenate and offer translation properly. Arabic, Hebrew, Persian, Urdu and other right-to-left languages also turn the page around. The xAPI and cmi5 manifests carry the code. SCORM manifests do not state it.
+
+Your own text is not translated by this; see [Translation](#translation). Until a language is chosen, pages are marked as English, as before. The details of a failed tracking call are for support staff and stay in English, and so does the label of a module that draws its own content.
+
 ## Translation
 
 A translation is a course of its own. In the original, run **Translate the course** and choose **Start a translation**. Enlight saves a linked copy and opens it with the original on the left and the translation on the right. Each text is marked:
@@ -242,7 +251,7 @@ Translations are saved as you type, and the original is only read. A translation
 
 The link is kept in `translation.json` in the translated course's folder. It is not carried by an archive, a package or **Save as**; choose the original again there.
 
-**Export XLIFF** and **Import a translation** exchange the same texts with a translation tool. On import, a segment whose source changed, or that lost a code or address placeholder, is left alone. Enlight does not translate by itself. The course title, media and the player's own buttons are not translated.
+**Export XLIFF** and **Import a translation** exchange the same texts with a translation tool. On import, a segment whose source changed, or that lost a code or address placeholder, is left alone. Enlight does not translate by itself. The course title and media are not translated. The player's own buttons follow the course language, which starting a translation sets on the copy. See [Course language](#course-language).
 
 ## Checking a course
 

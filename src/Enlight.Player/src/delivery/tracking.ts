@@ -4,6 +4,7 @@ import { loadComponents, type Components } from '../components.js';
 import { parse, type LearnerCourse, type LearnerEvent, type SessionState } from '../contract.js';
 import { createPlayer, type Player } from '../player.js';
 import { themeFrom } from '../theme.js';
+import { say } from '../words.js';
 import { decode, encode } from './codec.js';
 
 export type Edition = {
@@ -62,6 +63,8 @@ export function deliver(edition: Edition) {
     const problem = document.getElementById('problem')!;
     const log = document.getElementById('diagnostics')!;
     const leave = document.getElementById('leave') as HTMLButtonElement;
+    leave.textContent = say('Save and exit');
+    document.querySelector('#tracking summary')!.textContent = say('Tracking messages');
 
     let api: Api | null = null;
     let player: Player | null = null;
@@ -133,10 +136,10 @@ export function deliver(edition: Edition) {
         const ok = values(state) && call(edition.commit, () => api![edition.commit]!(''));
         dirty = !ok;
         failed = !ok;
-        status.textContent = ok ? 'Progress saved.' : 'Progress may not be saved.';
+        status.textContent = ok ? say('Progress saved.') : say('Progress may not be saved.');
         if (ok) problem.hidden = true;
-        else alertWith('The learning system did not accept your progress. It is kept here; try again before you leave.',
-            ['Retry', () => { save(); }]);
+        else alertWith(say('The learning system did not accept your progress. It is kept here; try again before you leave.'),
+            [say('Retry'), () => { save(); }]);
         return ok;
     }
 
@@ -156,7 +159,7 @@ export function deliver(edition: Edition) {
     function changed(next: SessionState) {
         state = next;
         dirty = true;
-        if (!failed) status.textContent = readOnly ? 'Review: nothing is recorded.' : 'Not saved yet.';
+        if (!failed) status.textContent = readOnly ? say('Review: nothing is recorded.') : say('Not saved yet.');
     }
 
     // S04: at once after a page change, a submission or a change of outcome; the rest at the next checkpoint.
@@ -198,6 +201,7 @@ export function deliver(edition: Edition) {
     let components: Components = new Map();
 
     function show(saved: SessionState | null, theme: string) {
+        document.title = course.title;
         const look = themeFrom(theme) ?? undefined;
         reporting = look?.reports === true;
         player = createPlayer(root, {
@@ -220,14 +224,14 @@ export function deliver(edition: Edition) {
             // Only a course with another module's activity comes with their code.
             if (course.nodes.some(n => n.activity && !builtIn.has(n.activity.moduleId))) components = await loadComponents();
         } catch {
-            alertWith('This course cannot be opened. Its files are incomplete.', ['Retry', () => { void start(); }]);
+            alertWith(say('This course cannot be opened. Its files are incomplete.'), [say('Retry'), () => { void start(); }]);
             return;
         }
         api ??= findApi();
         if (!open && (!api || !call(edition.initialize, () => api![edition.initialize]!('')))) {
-            alertWith(api ? 'The learning system refused to start tracking. Your progress would not be recorded.'
-                : 'No learning system was found. Your progress would not be recorded.',
-                ['Retry', () => { void start(); }], ['Exit', () => window.close()]);
+            alertWith(api ? say('The learning system refused to start tracking. Your progress would not be recorded.')
+                : say('No learning system was found. Your progress would not be recorded.'),
+                [say('Retry'), () => { void start(); }], [say('Exit'), () => window.close()]);
             return;
         }
         api = api!;
@@ -238,17 +242,17 @@ export function deliver(edition: Edition) {
         let saved: SessionState | null = null;
         // Starting anew now would write over progress that may be there.
         if (kept === null) {
-            alertWith('Your saved progress could not be read.',
-                ['Retry', () => { void start(); }], ['Exit', () => { finish(false); window.close(); }]);
+            alertWith(say('Your saved progress could not be read.'),
+                [say('Retry'), () => { void start(); }], [say('Exit'), () => { finish(false); window.close(); }]);
             return;
         }
         if (kept) {
             try {
                 saved = decode(kept, course);
             } catch {
-                alertWith('Your saved progress cannot be read. Starting again replaces it.',
-                    ['Start again', () => { problem.hidden = true; show(null, theme); }],
-                    ['Exit', () => { finish(false); window.close(); }]);
+                alertWith(say('Your saved progress cannot be read. Starting again replaces it.'),
+                    [say('Start again'), () => { problem.hidden = true; show(null, theme); }],
+                    [say('Exit'), () => { finish(false); window.close(); }]);
                 return;
             }
         }
@@ -262,7 +266,7 @@ export function deliver(edition: Edition) {
             return;
         }
         leave.disabled = true;
-        status.textContent = readOnly ? 'You can close this window.' : 'Saved. You can close this window.';
+        status.textContent = readOnly ? say('You can close this window.') : say('Saved. You can close this window.');
     });
     setInterval(() => { if (dirty) save(); }, 30_000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && dirty) save(); });

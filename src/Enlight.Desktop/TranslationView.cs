@@ -30,7 +30,7 @@ internal sealed partial class Workspace
     private void ShowTranslation()
     {
         if (!Tools.Active(DesktopModules.Translation) || shown is not { } desk || !Apply()) return;
-        (translationReport, translateFrom) = ("", language);
+        (translationReport, translateFrom) = ("", desk.Theme.Language is { Length: > 0 } own ? own : language);
         // Opening the page closes the one before, which writes what was typed there.
         OpenTool(new("Translation", TranslationPage, () =>
         {
@@ -151,7 +151,7 @@ internal sealed partial class Workspace
 
     private async Task StartTranslation(Desk desk)
     {
-        if (translateTo.Length == 0) { launcher.Say("Say which language to translate to."); return; }
+        if (!CourseLanguage.IsCode(translateTo)) { launcher.Say("Write the language to translate to as a code, such as fr-FR."); return; }
         if (await launcher.ChooseSaveAsync("Save the translation as", $"{desk.Name} {translateTo}.enlight") is not { } chosen) return;
         var folder = chosen.EndsWith(".enlight", StringComparison.OrdinalIgnoreCase) ? chosen : chosen + ".enlight";
         desk.StartTranslation(folder, translateFrom, translateTo, TranslatedModules(desk));

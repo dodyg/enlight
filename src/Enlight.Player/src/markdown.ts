@@ -1,6 +1,7 @@
 // Draws the content that the author's Markdown means. The nodes are checked when the course is loaded, text is
 // only ever set as text and no node becomes markup of the author's choosing. Keep in step with Markdown.cs.
 import type { Data } from './contract.js';
+import { say, type Phrase } from './words.js';
 
 export type MarkdownNode = {
     type: string; text?: string; href?: string; level?: number; checked?: boolean; children?: MarkdownNode[];
@@ -56,7 +57,8 @@ export function highlight(source: string, language?: string): [kind: string, tex
     return made;
 }
 
-const callouts = new Set(['note', 'tip', 'important', 'warning', 'caution']);
+const callouts = new Map<string, Phrase>([['note', 'Note'], ['tip', 'Tip'], ['important', 'Important'], ['warning', 'Warning'],
+    ['caution', 'Caution']]);
 const web = /^(https?:|mailto:)/i;
 const identity = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
@@ -133,14 +135,14 @@ export function drawMarkdown(nodes: MarkdownNode[], options: MarkdownOptions): N
             case 'callout': {
                 const kind = callouts.has(node.text ?? '') ? node.text! : 'note';
                 return make('div', { class: `enl-callout enl-callout-${kind}`, role: 'note' },
-                    make('p', { class: 'enl-callout-label' }, kind[0]!.toUpperCase() + kind.slice(1)), ...all(children));
+                    make('p', { class: 'enl-callout-label' }, say(callouts.get(kind)!)), ...all(children));
             }
             case 'ul': return make('ul', {}, ...all(children));
             case 'ol': return make('ol', node.level !== undefined ? { start: String(node.level) } : {}, ...all(children));
             case 'li': {
                 if (node.checked === undefined) return make('li', { dir: 'auto' }, ...all(children));
                 // Part of the text, not an activity: it cannot be ticked and nothing is recorded.
-                const mark = make('span', { class: 'enl-task', role: 'img', 'aria-label': node.checked ? 'Done:' : 'To do:' },
+                const mark = make('span', { class: 'enl-task', role: 'img', 'aria-label': say(node.checked ? 'Done:' : 'To do:') },
                     node.checked ? '☑' : '☐');
                 return make('li', { class: 'enl-task-item', dir: 'auto' }, mark, ' ', ...all(children));
             }
@@ -149,7 +151,7 @@ export function drawMarkdown(nodes: MarkdownNode[], options: MarkdownOptions): N
                 const head = rows.filter(r => r.children?.every(c => c.type === 'th'));
                 const body = rows.filter(r => !head.includes(r));
                 // A wide table scrolls on its own, reachable by keyboard.
-                return make('div', { class: 'enl-table', tabindex: '0', role: 'region', 'aria-label': 'Table' },
+                return make('div', { class: 'enl-table', tabindex: '0', role: 'region', 'aria-label': say('Table') },
                     make('table', {}, make('thead', {}, ...all(head)), make('tbody', {}, ...all(body))));
             }
             case 'row': return make('tr', {}, ...all(children));
@@ -170,16 +172,16 @@ export function drawMarkdown(nodes: MarkdownNode[], options: MarkdownOptions): N
             case 'componentRef': return options.component(node.href ?? '') ?? document.createTextNode('');
             case 'footnoteRef': {
                 const n = node.level ?? 0;
-                return make('sup', {}, jump(`${options.prefix}-note-${n}`, String(n), `Footnote ${n}`,
+                return make('sup', {}, jump(`${options.prefix}-note-${n}`, String(n), say('Footnote {0}', n),
                     `${options.prefix}-ref-${n}`));
             }
             case 'footnotes':
-                return make('section', { class: 'enl-footnotes', 'aria-label': 'Footnotes' },
+                return make('section', { class: 'enl-footnotes', 'aria-label': say('Footnotes') },
                     make('ol', {}, ...all(children)));
             case 'footnote': {
                 const n = node.level ?? 0;
                 return make('li', { id: `${options.prefix}-note-${n}`, value: String(n), tabindex: '-1' }, ...all(children),
-                    jump(`${options.prefix}-ref-${n}`, '↩', `Back to the text of footnote ${n}`));
+                    jump(`${options.prefix}-ref-${n}`, '↩', say('Back to the text of footnote {0}', n)));
             }
             default: return document.createTextNode('');
         }

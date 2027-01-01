@@ -9,6 +9,7 @@ import { drawExercise } from './exercise.js';
 import { learnerTools } from './tools.js';
 import { drawInteraction } from './interactions.js';
 import { drawParts, markTerms } from './parts.js';
+import { directionOf, say, speak, spoken } from './words.js';
 
 export type Theme = {
     background?: string; surface?: string; text?: string; muted?: string; accent?: string; accentText?: string;
@@ -23,6 +24,8 @@ export type Theme = {
     tools?: boolean;
     /** Each graded answer is reported beside the score. */
     reports?: boolean;
+    /** The language of the course, which the player speaks too. Taken when the player is made. */
+    language?: string;
 };
 
 export const themes = {
@@ -94,6 +97,10 @@ const prose = (text: string): HTMLElement[] => text.split(/\n\s*\n/).filter(p =>
 let players = 0;
 
 export function createPlayer(root: HTMLElement, options: PlayerOptions): Player {
+    const language = options.theme?.language ?? 'en';
+    speak(language);
+    root.lang = language;
+    root.dir = directionOf(language);
     const course = loadCourse(options.course, options.components);
     const session = new Session(course, options.state ?? null,
         { event: options.onEvent, state: options.onState }, options.newId);
@@ -106,16 +113,16 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
 
     const logo = element('img', { class: 'enl-logo', hidden: true, alt: '' });
     const progressText = element('span', { class: 'enl-progress-text' });
-    const bar = element('progress', { 'aria-label': 'Required activities done' });
-    const toggleMenu = button('Menu', () => setMenu(!menuOpen()),
+    const bar = element('progress', { 'aria-label': say('Required activities done') });
+    const toggleMenu = button(say('Menu'), () => setMenu(!menuOpen()),
         { class: 'enl-menu-button', 'aria-expanded': 'false', 'aria-controls': domId('menu') });
     const progressBox = element('div', { class: 'enl-progress' }, bar, progressText);
-    const menu = element('nav', { id: domId('menu'), class: 'enl-menu', 'aria-label': 'Course menu' });
+    const menu = element('nav', { id: domId('menu'), class: 'enl-menu', 'aria-label': say('Course menu') });
     const main = element('main', { id: domId('main'), class: 'enl-main', tabindex: '-1' });
     const skip = element('a', {
         href: `#${domId('main')}`, class: 'enl-skip',
         click: e => { e.preventDefault(); main.focus(); },
-    }, 'Skip to lesson');
+    }, say('Skip to lesson'));
     const kit = learnerTools(course, { go: (pageId: string) => go(pageId), current: () => pageId, domId,
         unlocked: id => session.unlocked(id) });
     const shell = element('div', { class: 'enl-player' },
@@ -139,26 +146,30 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
 
     const cover = element('img', { class: 'enl-cover', alt: '' });
     let note: string | undefined;
-    const learner = element('input', { type: 'text', maxlength: '80', 'aria-label': 'Your name', autocomplete: 'name' });
+    const learner = element('input', { type: 'text', maxlength: '80', 'aria-label': say('Your name'), autocomplete: 'name' });
     const named = element('p', { class: 'enl-certificate-name' });
     const noted = element('p', {});
     const earned = element('p', {});
     learner.addEventListener('input', () => { named.textContent = learner.value; });
     const certificate = element('section', { class: 'enl-certificate', hidden: true },
-        element('h3', {}, 'Certificate of completion'), element('label', { class: 'enl-no-print' }, 'Your name ', learner),
+        element('h3', {}, say('Certificate of completion')), element('label', { class: 'enl-no-print' }, `${say('Your name')} `, learner),
         named, element('p', { dir: 'auto' }, course.source.title), earned, noted,
-        element('p', { class: 'enl-hint' }, 'Made on this device. It is not a verified record of your learning system.'),
-        button('Print certificate', () => print(), { class: 'enl-no-print enl-print' }));
+        element('p', { class: 'enl-hint' }, say('Made on this device. It is not a verified record of your learning system.')),
+        button(say('Print certificate'), () => print(), { class: 'enl-no-print enl-print' }));
+    const today = () => {
+        // An English course without a region, or a tag the browser does not know, takes the browser's own form.
+        try { return new Date().toLocaleDateString(spoken() === 'en' ? undefined : spoken()); } catch { return new Date().toLocaleDateString(); }
+    };
     function certify() {
         certificate.hidden = note === undefined || session.pending
             || session.completion !== 'completed' || session.success === 'failed';
         noted.textContent = note ?? '';
-        earned.textContent = `Completed ${new Date().toLocaleDateString()}`
-            + (session.bestPercent === null ? '' : ` with a score of ${Math.floor(session.bestPercent)}%`);
+        earned.textContent = session.bestPercent === null ? say('Completed {0}', today())
+            : say('Completed {0} with a score of {1}%', today(), Math.floor(session.bestPercent));
     }
 
     function setTheme(theme: Theme) {
-        const { logo: brand, progress, cover: picture, certificate: offered, tools, reports: _, ...values } = theme;
+        const { logo: brand, progress, cover: picture, certificate: offered, tools, reports: _, language: __, ...values } = theme;
         kit.button.hidden = !tools;
         if (!tools) kit.panel.hidden = true;
         note = offered;
@@ -199,7 +210,7 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
                     if (node.id === pageId) link.setAttribute('aria-current', 'page');
                     else link.removeAttribute('aria-current');
                     const complete = course.required.some(a => a.pageId === node.id) && session.satisfied(node.id);
-                    note.textContent = locked ? '(locked)' : complete ? '(done)' : '';
+                    note.textContent = locked ? say('(locked)') : complete ? say('(done)') : '';
                 });
                 list.append(element('li', {}, link));
             }
@@ -211,7 +222,7 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
     function gate(node: CourseNode, content: HTMLElement): HTMLElement {
         if (!node.prerequisites.length) return content;
         const titles = node.prerequisites.map(id => `“${course.node(id)!.title}”`).join(', ');
-        const note = element('p', { class: 'enl-locked' }, `Complete ${titles} to unlock this part.`);
+        const note = element('p', { class: 'enl-locked' }, say('Complete {0} to unlock this part.', titles));
         updates.push(() => {
             const locked = !session.unlocked(node.id);
             content.hidden = locked;
@@ -230,7 +241,7 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             while (page && page.kind !== 'page') page = course.node(page.parentId);
             if (!page) continue;
             const destination = page.id;
-            const link = button(`Go to ${target.title}`, () => go(destination, activity?.id ?? null));
+            const link = button(say('Go to {0}', target.title), () => go(destination, activity?.id ?? null));
             updates.push(() => { link.disabled = !session.unlocked(target.id); });
             list.append(element('li', {}, link));
         }
@@ -268,7 +279,7 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
         for (const [label, step] of [['Previous', -1], ['Next', 1]] as const) {
             const target = course.pages[at + step];
             if (!target) continue;
-            const move = button(label, () => go(target.id), { class: `enl-${label.toLowerCase()}` });
+            const move = button(say(label), () => go(target.id), { class: `enl-${label.toLowerCase()}` });
             updates.push(() => { move.disabled = !session.unlocked(target.id); });
             pager.append(move);
         }
@@ -343,12 +354,12 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
                     'aria-label': node.title, ended: () => session.mediaEnded(id),
                 });
                 if (module.captions)
-                    media.append(element('track', { kind: 'captions', src: url(module.captions), label: 'Captions', default: true }));
+                    media.append(element('track', { kind: 'captions', src: url(module.captions), label: say('Captions'), default: true }));
                 if (module.kind === 'video' && module.poster) media.setAttribute('poster', url(module.poster));
                 box.append(element('figure', {}, media,
                     ...module.caption ? [element('figcaption', { dir: 'auto' }, module.caption)] : []));
                 if (module.transcript)
-                    box.append(element('details', {}, element('summary', {}, 'Transcript'), ...prose(module.transcript)));
+                    box.append(element('details', {}, element('summary', {}, say('Transcript')), ...prose(module.transcript)));
                 break;
             }
             case 'interactive':
@@ -451,7 +462,7 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             session.card(id, list[(list.indexOf(current()) + step + list.length) % list.length]!);
             refresh();
         };
-        const turn = button('Turn card', () => {
+        const turn = button(say('Turn card'), () => {
             turned = !turned;
             session.card(id, current(), turned ? { turned: true } : {});
             refresh();
@@ -461,25 +472,25 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             session.card(id, at, { known });
             move(1);
         };
-        const knew = button('I knew it', () => mark(true)), not = button('See again', () => mark(false));
-        const only = button('Only cards to see again', () => { again = !again; turned = false; refresh(); });
+        const knew = button(say('I knew it'), () => mark(true)), not = button(say('See again'), () => mark(false));
+        const only = button(say('Only cards to see again'), () => { again = !again; turned = false; refresh(); });
         function refresh() {
             const at = current(), list = deck(), { known } = session.cards(id);
             if (again && !list.length) again = false;
             const card = cards[at]!;
-            position.textContent = `Card ${deck().indexOf(at) + 1} of ${deck().length}`;
+            position.textContent = say('Card {0} of {1}', deck().indexOf(at) + 1, deck().length);
             front.textContent = card.title;
             back.replaceChildren(...turned ? prose(card.body) : []);
-            turn.textContent = turned ? 'Show the front' : 'Turn card';
+            turn.textContent = turned ? say('Show the front') : say('Turn card');
             knew.hidden = not.hidden = !turned;
             only.setAttribute('aria-pressed', String(again));
             only.hidden = !again && (!known.length || known.length === cards.length);
-            summary.textContent = `${known.length} of ${cards.length} known.`;
+            summary.textContent = say('{0} of {1} known.', known.length, cards.length);
         }
         updates.push(refresh);
         return element('div', {}, position, element('div', { class: 'enl-card' }, front, back),
-            element('div', { class: 'enl-card-actions' }, button('Previous card', () => move(-1)), turn,
-                button('Next card', () => move(1)), knew, not), summary, only);
+            element('div', { class: 'enl-card-actions' }, button(say('Previous card'), () => move(-1)), turn,
+                button(say('Next card'), () => move(1)), knew, not), summary, only);
     }
 
     // One panel shows at a time. Arrow keys, Home and End move between the tabs.
@@ -533,7 +544,7 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
         const list = element('ol', { class: 'enl-places' });
         module.sections.forEach((spot, index) => {
             const marker = button(String(index + 1), () => session.toggle(id, index), {
-                class: 'enl-spot', 'aria-label': `Place ${index + 1}: ${spot.title}`,
+                class: 'enl-spot', 'aria-label': say('Place {0}: {1}', index + 1, spot.title),
                 'aria-controls': domId(`${id}-${index}`), style: `left:${spot.x}%;top:${spot.y}%`,
             });
             picture.append(marker);
@@ -557,9 +568,9 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             ended: () => session.mediaEnded(id),
         });
         if (module.captions)
-            video.append(element('track', { kind: 'captions', src: url(module.captions), label: 'Captions', default: true }));
+            video.append(element('track', { kind: 'captions', src: url(module.captions), label: say('Captions'), default: true }));
         if (module.poster) video.setAttribute('poster', url(module.poster));
-        const panel = element('div', { class: 'enl-cue', role: 'region', 'aria-label': 'Video stop', tabindex: '-1', hidden: true });
+        const panel = element('div', { class: 'enl-cue', role: 'region', 'aria-label': say('Video stop'), tabindex: '-1', hidden: true });
         const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
         let open = -1, last = 0;
 
@@ -575,24 +586,24 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
                     type: multiple ? 'checkbox' : 'radio', name: domId(`cue-${id}-${index}`),
                 }));
                 const feedback = element('p', { class: 'enl-feedback', role: 'status' });
-                const go_ = button('Continue', resume, { class: 'enl-continue', hidden: !session.video(id).done.includes(index) });
-                const check = button('Check answer', () => {
+                const go_ = button(say('Continue'), resume, { class: 'enl-continue', hidden: !session.video(id).done.includes(index) });
+                const check = button(say('Check answer'), () => {
                     const chosen = inputs.flatMap((input, i) => input.checked ? [i] : []);
                     if (!chosen.length) return;
                     const right = chosen.length === cue.correct.length && cue.correct.every(i => chosen.includes(i));
-                    feedback.textContent = right ? 'Correct.' : 'Not correct. You can try again.';
+                    feedback.textContent = right ? say('Correct.') : say('Not correct. You can try again.');
                     session.passed(id, index);
                     go_.hidden = false;
                 }, { class: 'enl-check' });
-                parts.push(element('fieldset', {}, element('legend', {}, multiple ? 'Choose every correct answer.' : 'Choose one answer.'),
+                parts.push(element('fieldset', {}, element('legend', {}, multiple ? say('Choose every correct answer.') : say('Choose one answer.')),
                     ...cue.choices.map((choice, i) => element('label', {}, inputs[i]!, element('span', { dir: 'auto' }, choice)))),
                     feedback, check, go_);
             } else {
                 if (cue.kind === 'link') {
                     const target = course.pages.find(p => p.id.toLowerCase() === cue.page);
-                    if (target) parts.push(button(`Go to ${target.title}`, () => { session.passed(id, index); go(target.id); }));
+                    if (target) parts.push(button(say('Go to {0}', target.title), () => { session.passed(id, index); go(target.id); }));
                 }
-                parts.push(button('Continue', () => { session.passed(id, index); resume(); }, { class: 'enl-continue' }));
+                parts.push(button(say('Continue'), () => { session.passed(id, index); resume(); }, { class: 'enl-continue' }));
             }
             panel.replaceChildren(...parts);
             panel.hidden = false;
@@ -624,18 +635,18 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
 
         const list = element('ol', { class: 'enl-cues' });
         module.cues.forEach((cue, index) => {
-            const kind = { question: 'Question', note: 'Note', link: 'Link' }[cue.kind];
+            const kind = say(({ question: 'Question', note: 'Note', link: 'Link' } as const)[cue.kind]);
             const note = element('span', { class: 'enl-note' });
             list.append(element('li', {}, button(`${clock(cue.at)} · ${kind}: ${cue.title}`, () => { show(index); panel.focus(); }), ' ', note));
             updates.push(() => {
-                note.textContent = !session.video(id).done.includes(index) ? '' : cue.kind === 'question' ? '(answered)' : '(seen)';
+                note.textContent = !session.video(id).done.includes(index) ? '' : cue.kind === 'question' ? say('(answered)') : say('(seen)');
             });
         });
         return [
             element('figure', {}, video,
                 ...module.caption ? [element('figcaption', { dir: 'auto' }, module.caption)] : []),
             panel, ...module.cues.length ? [list] : [],
-            ...module.transcript ? [element('details', {}, element('summary', {}, 'Transcript'), ...prose(module.transcript))] : [],
+            ...module.transcript ? [element('details', {}, element('summary', {}, say('Transcript')), ...prose(module.transcript))] : [],
         ];
     }
 
@@ -681,25 +692,25 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
         const { id, trigger, required, graded, module } = activity;
         if (module.kind === 'question' || module.kind === 'survey' || !required) return;
         const hint = {
-            view: '', acknowledge: '', completed: module.kind === 'interactive' ? 'Answer the questions in the video to complete this.'
-                : module.kind === 'flashcards' ? 'Turn every card to complete this.' : '', ended: `Play the ${module.kind === 'interactive' ? 'video' : module.kind} to the end to complete this.`,
-            open: module.kind === 'tabs' ? 'Visit every tab to complete this.' : 'Open every section to complete this.', submit: '',
+            view: '', acknowledge: '', completed: module.kind === 'interactive' ? say('Answer the questions in the video to complete this.')
+                : module.kind === 'flashcards' ? say('Turn every card to complete this.') : '', ended: say(module.kind === 'audio' ? 'Play the audio to the end to complete this.' : 'Play the video to the end to complete this.'),
+            open: module.kind === 'tabs' ? say('Visit every tab to complete this.') : say('Open every section to complete this.'), submit: '',
         }[trigger];
         const state = element('p', { class: 'enl-state', role: 'status' });
         if (trigger === 'acknowledge') {
-            const done = button('Mark as done', () => session.acknowledge(id), { class: 'enl-acknowledge' });
+            const done = button(say('Mark as done'), () => session.acknowledge(id), { class: 'enl-acknowledge' });
             // aria-disabled rather than disabled, so keyboard focus stays where it was.
             updates.push(() => done.setAttribute('aria-disabled', String(session.isDone(id))));
             box.append(done);
         }
-        updates.push(() => { state.textContent = session.isDone(id) ? 'Completed' : graded ? '' : hint; });
+        updates.push(() => { state.textContent = session.isDone(id) ? say('Completed') : graded ? '' : hint; });
         box.append(state);
     }
 
     function question(activity: Activity, box: HTMLElement) {
         const { module, id, graded } = activity;
         if (module.kind !== 'question') return;
-        const hint = `${module.multiple ? 'Choose every correct answer.' : 'Choose one answer.'} ${graded ? 'Graded.' : 'Practice, not graded.'}`;
+        const hint = `${module.multiple ? say('Choose every correct answer.') : say('Choose one answer.')} ${graded ? say('Graded.') : say('Practice, not graded.')}`;
         const inputs = module.choices.map((_, index) => element('input', {
             type: module.multiple ? 'checkbox' : 'radio', name: domId(`q-${id}`), value: String(index),
             change: () => session.select(id, inputs.flatMap((input, i) => input.checked ? [i] : [])),
@@ -714,8 +725,8 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
         let order = '';
         let check: HTMLButtonElement | undefined, again: HTMLButtonElement | undefined;
         if (!graded) {
-            check = button('Check answer', () => { session.check(id); feedback.focus(); }, { class: 'enl-check' });
-            again = button('Try again', () => { session.tryAgain(id); inputs[0]!.focus(); }, { class: 'enl-again' });
+            check = button(say('Check answer'), () => { session.check(id); feedback.focus(); }, { class: 'enl-check' });
+            again = button(say('Try again'), () => { session.tryAgain(id); inputs[0]!.focus(); }, { class: 'enl-again' });
             box.append(check, again);
         }
         updates.push(() => {
@@ -731,7 +742,7 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             });
             const right = submitted && session.isCorrect(id);
             const extra = right ? module.feedbackCorrect : module.feedbackIncorrect;
-            feedback.textContent = submitted ? `${right ? 'Correct.' : 'Not correct.'}${extra && ` ${extra}`}` : '';
+            feedback.textContent = submitted ? `${say(right ? 'Correct.' : 'Not correct.')}${extra && ` ${extra}`}` : '';
             if (check) {
                 check.hidden = submitted;
                 check.disabled = !selected.length;
@@ -741,7 +752,7 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
     }
 
     function hintOf(hint: string) {
-        return hint ? [element('details', { class: 'enl-question-hint' }, element('summary', {}, 'Show a hint'),
+        return hint ? [element('details', { class: 'enl-question-hint' }, element('summary', {}, say('Show a hint')),
             element('p', { dir: 'auto' }, hint))] : [];
     }
 
@@ -749,15 +760,15 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
         const limit = course.source.assessment!.rules;
         const clock = element('p', { class: 'enl-clock' });
         const extra = element('input', { type: 'checkbox' });
-        const extraLabel = element('label', {}, extra, ' I need extra time (half as much again)');
-        const begin = button('Start the assessment', () => {
+        const extraLabel = element('label', {}, extra, ` ${say('I need extra time (half as much again)')}`);
+        const begin = button(say('Start the assessment'), () => {
             session.startTimer(extra.checked);
             (main.querySelector<HTMLElement>('.enl-question :is(input, select, button):not(:disabled)') ?? status).focus();
         }, { class: 'enl-start' });
         const clockText = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
         const status = element('p', { role: 'status', tabindex: '-1', class: 'enl-result' });
-        const submit = button('Submit answers', () => { session.submit(); status.focus(); }, { class: 'enl-submit' });
-        const retry = button('Try again', () => {
+        const submit = button(say('Submit answers'), () => { session.submit(); status.focus(); }, { class: 'enl-submit' });
+        const retry = button(say('Try again'), () => {
             session.retry();
             (main.querySelector<HTMLElement>('.enl-question :is(input, select, button):not(:disabled)') ?? status).focus();
         }, { class: 'enl-retry' });
@@ -766,31 +777,30 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             const best = session.bestPercent;
             let text: string;
             if (a.submitted) {
-                text = `You scored ${percent(a.percent!, a.passPercent)} (${a.correct} of ${a.total}). `
-                    + `The pass mark is ${a.passPercent}%. ${a.percent! >= a.passPercent ? 'Passed' : 'Not passed'}.`
-                    + ` Best score ${percent(best!, a.passPercent)}.`
-                    + ` ${attempts(a.remaining)}`
-                    + (session.completion === 'completed' ? '' : ' Other required activities are still to do.');
+                text = [say('You scored {0} ({1} of {2}).', percent(a.percent!, a.passPercent), a.correct, a.total),
+                    say('The pass mark is {0}%.', a.passPercent), say(a.percent! >= a.passPercent ? 'Passed.' : 'Not passed.'),
+                    say('Best score {0}.', percent(best!, a.passPercent)), attempts(a.remaining),
+                    ...session.completion === 'completed' ? [] : [say('Other required activities are still to do.')]].join(' ');
             } else {
-                text = `${a.answered} of ${a.total} graded questions answered. The pass mark is ${a.passPercent}%. `
-                    + attempts(a.remaining)
-                    + (best === null ? '' : ` Best score ${percent(best, a.passPercent)}.`);
+                text = [say('{0} of {1} graded questions answered.', a.answered, a.total), say('The pass mark is {0}%.', a.passPercent),
+                    attempts(a.remaining), ...best === null ? [] : [say('Best score {0}.', percent(best, a.passPercent))]].join(' ');
             }
             status.textContent = text;
             const waiting = session.awaitsStart && !a.submitted && a.remaining > 0;
             begin.hidden = !waiting;
             extraLabel.hidden = !waiting || !limit?.extraTime;
             clock.hidden = !limit?.minutes || a.submitted || a.remaining === 0;
-            clock.textContent = waiting ? `You have ${limit?.minutes} minutes once you start.`
-                : `Time left ${clockText(session.timeLeft)}. Unanswered questions count as wrong when it ends.`;
+            clock.textContent = waiting ? say('You have {0} minutes once you start.', limit?.minutes ?? 0)
+                : say('Time left {0}. Unanswered questions count as wrong when it ends.', clockText(session.timeLeft));
             submit.hidden = a.submitted || a.remaining === 0;
             submit.disabled = !a.canSubmit;
             retry.hidden = !a.canRetry;
         });
-        return element('section', { class: 'enl-assessment' }, element('h3', {}, 'Assessment'), clock, extraLabel, begin, status, submit, retry);
+        return element('section', { class: 'enl-assessment' }, element('h3', {}, say('Assessment')), clock, extraLabel, begin, status, submit, retry);
     }
 
-    const attempts = (left: number) => left === 0 ? 'No submissions left.' : `${left} submission${left === 1 ? '' : 's'} left.`;
+    const attempts = (left: number) => left === 0 ? say('No submissions left.')
+        : left === 1 ? say('1 submission left.') : say('{0} submissions left.', left);
     // Rounded, unless rounding would show a failed score as the pass mark.
     const percent = (value: number, pass: number) =>
         `${value < pass && Math.round(value) >= pass ? (Math.floor(value * 10) / 10).toFixed(1) : Math.round(value)}%`;
@@ -811,8 +821,9 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
             bar.max = total || 1;
             bar.value = done;
             const outcome = session.completion === 'completed'
-                ? ` Course completed${session.success === 'unknown' ? '' : `, ${session.success}`}.` : '';
-            progressText.textContent = total ? `${done} of ${total} required activities done.${outcome}` : '';
+                ? ` ${say(session.success === 'passed' ? 'Course completed, passed.'
+                    : session.success === 'failed' ? 'Course completed, failed.' : 'Course completed.')}` : '';
+            progressText.textContent = total ? say('{0} of {1} required activities done.', done, total) + outcome : '';
         } while (again);
         refreshing = false;
     }
@@ -832,11 +843,11 @@ export function createPlayer(root: HTMLElement, options: PlayerOptions): Player 
         progressText.textContent = '';
         bar.value = 0;
         main.replaceChildren(
-            element('h2', {}, 'This course has been updated'),
-            element('p', {}, 'Your saved progress is from an earlier version. Continue with what still applies, or start again.'),
+            element('h2', {}, say('This course has been updated')),
+            element('p', {}, say('Your saved progress is from an earlier version. Continue with what still applies, or start again.')),
             element('div', { class: 'enl-pager' },
-                button('Continue with saved progress', () => { session.accept(); open(true); }, { class: 'enl-accept' }),
-                button('Start again', () => { session.restart(); open(true); }, { class: 'enl-discard' })));
+                button(say('Continue with saved progress'), () => { session.accept(); open(true); }, { class: 'enl-accept' }),
+                button(say('Start again'), () => { session.restart(); open(true); }, { class: 'enl-discard' })));
     }
 
     const unsubscribe = session.subscribe(() => {

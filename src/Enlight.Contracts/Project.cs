@@ -77,6 +77,8 @@ public sealed record CourseTheme(string Preset = "light", string? Accent = null,
     public bool LearnerTools { get; init; }
     /// <summary>Each graded answer is reported to a learning system that takes it, beside the score.</summary>
     public bool ReportQuestions { get; init; }
+    /// <summary>The language the course is written in, such as fr-CA. Empty when its author has not said.</summary>
+    public string Language { get; init; } = "";
 }
 
 public sealed record ModulePin(string ModuleId, string Version, string Sha256, bool Enabled);

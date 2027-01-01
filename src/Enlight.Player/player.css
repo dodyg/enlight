@@ -10,7 +10,7 @@
 }
 .enl-player [hidden] { display: none !important; }
 .enl-player :focus-visible { outline: 3px solid var(--enl-accent); outline-offset: 2px; }
-.enl-skip { position: absolute; left: -999rem; }
+.enl-skip { position: absolute; inset-inline-start: -999rem; }
 .enl-skip:focus { position: static; display: inline-block; margin: 0.5rem; color: var(--enl-accent); }
 
 .enl-header {

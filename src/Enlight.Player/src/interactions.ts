@@ -1,6 +1,7 @@
 import type { Activity, CourseAsset } from './course.js';
 import type { MarkdownNode } from './markdown.js';
 import type { Session } from './session.js';
+import { say } from './words.js';
 
 type Host = { domId(id: string): string; formatted(nodes: MarkdownNode[], index: number): Node[]; url(asset: CourseAsset): string };
 
@@ -54,7 +55,7 @@ export function drawInteraction(activity: Activity, box: HTMLElement, session: S
         slider.min = '0';
         slider.max = '100';
         slider.dir = 'ltr';
-        slider.setAttribute('aria-label', 'Compare images');
+        slider.setAttribute('aria-label', say('Compare images'));
         slider.oninput = () => act(slider.valueAsNumber);
         const labels = tag('div', '', 'enl-compare-labels');
         for (const [i, s] of sections.entries()) {
@@ -84,7 +85,7 @@ export function drawInteraction(activity: Activity, box: HTMLElement, session: S
             list.append(li);
         });
         box.append(list, status);
-        return () => { status.textContent = state().seen.length + ' of ' + sections.length + ' downloads requested'; };
+        return () => { status.textContent = say('{0} of {1} downloads requested', state().seen.length, sections.length); };
     }
 
     if (form === 'checklist' || form === 'reveal') {
@@ -117,7 +118,7 @@ export function drawInteraction(activity: Activity, box: HTMLElement, session: S
             const { values, seen } = state();
             controls.forEach((update, i) => update(values[i] === 0));
             const count = form === 'checklist' ? values.filter(v => v === 0).length : seen.length;
-            status.textContent = count + ' of ' + sections.length + (form === 'checklist' ? ' tasks checked' : ' cards revealed');
+            status.textContent = say(form === 'checklist' ? '{0} of {1} tasks checked' : '{0} of {1} cards revealed', count, sections.length);
         };
     }
 
@@ -159,8 +160,8 @@ export function drawInteraction(activity: Activity, box: HTMLElement, session: S
                 targets.querySelectorAll('.enl-target').forEach(n => n.classList.remove('enl-target'));
             };
             const select = tag('select');
-            select.setAttribute('aria-label', 'Destination for ' + s.title);
-            select.add(new Option('Choose a zone', '-1'));
+            select.setAttribute('aria-label', say('Destination for {0}', s.title));
+            select.add(new Option(say('Choose a zone'), '-1'));
             select.options[0].disabled = true;
             for (const name of choices) select.add(new Option(name, String(zones.indexOf(name))));
             select.onchange = () => act(i, Number(select.value));
@@ -168,7 +169,7 @@ export function drawInteraction(activity: Activity, box: HTMLElement, session: S
             rows.append(item);
             return select;
         });
-        box.append(tag('p', 'Drag each item to its zone or choose a destination.'), rows, targets, status);
+        box.append(tag('p', say('Drag each item to its zone or choose a destination.')), rows, targets, status);
         return () => {
             const { values } = state();
             const placed = values.filter(v => zones[v] !== undefined).length;
@@ -179,8 +180,8 @@ export function drawInteraction(activity: Activity, box: HTMLElement, session: S
                 select.value = String(zones.indexOf(zone));
                 if (zone) places[choices.indexOf(zone)].append(tag('li', sections[i].title));
             });
-            status.textContent = placed < sections.length ? placed + ' of ' + sections.length + ' placed'
-                : correct === sections.length ? 'All items are in the correct zones.' : correct + ' correct. Try moving another item.';
+            status.textContent = placed < sections.length ? say('{0} of {1} placed', placed, sections.length)
+                : correct === sections.length ? say('All items are in the correct zones.') : say('{0} correct. Try moving another item.', correct);
         };
     }
 
@@ -196,15 +197,15 @@ export function drawInteraction(activity: Activity, box: HTMLElement, session: S
                 const same = delta < 0 ? up : down;
                 (same.disabled ? delta < 0 ? down : up : same).focus();
             };
-            const up = button('Move up', () => move(-1)), down = button('Move down', () => move(1));
-            up.setAttribute('aria-label', 'Move ' + s.title + ' up');
-            down.setAttribute('aria-label', 'Move ' + s.title + ' down');
+            const up = button(say('Move up'), () => move(-1)), down = button(say('Move down'), () => move(1));
+            up.setAttribute('aria-label', say('Move {0} up', s.title));
+            down.setAttribute('aria-label', say('Move {0} down', s.title));
             const text = tag('div');
             text.append(tag('strong', s.title), ...host.formatted(s.body, i), up, down);
             row.append(image(i), text);
             return { row, up, down };
         });
-        box.append(tag('p', 'Move the pictures into the correct order.'), list, status);
+        box.append(tag('p', say('Move the pictures into the correct order.')), list, status);
         let previous = '';
         return () => {
             const { values } = state();
@@ -216,8 +217,8 @@ export function drawInteraction(activity: Activity, box: HTMLElement, session: S
                 card.down.disabled = position === values.length - 1;
                 list.append(card.row);
             });
-            status.textContent = values.every((v, i) => v === i) ? 'Correct order.'
-                : 'Current order: ' + values.map(v => sections[v].title).join(', ') + '. Keep arranging.';
+            status.textContent = values.every((v, i) => v === i) ? say('Correct order.')
+                : say('Current order: {0}. Keep arranging.', values.map(v => sections[v].title).join(', '));
         };
     }
 
@@ -239,7 +240,7 @@ export function drawInteraction(activity: Activity, box: HTMLElement, session: S
                     act(to);
                     controls[to].focus();
                 });
-                visit.setAttribute('aria-label', 'From ' + s.title + ' to ' + sections[to].title);
+                visit.setAttribute('aria-label', say('From {0} to {1}', s.title, sections[to].title));
                 visit.className = 'enl-connection';
                 node.append(visit);
             }
@@ -305,8 +306,8 @@ export function drawInteraction(activity: Activity, box: HTMLElement, session: S
     if (form === 'chart') {
         const details = tag('details'), table = tag('table');
         const header = table.createTHead().insertRow();
-        for (const heading of ['Label', 'Value', 'Annotation']) {
-            const cell = tag('th', heading);
+        for (const heading of ['Label', 'Value', 'Annotation'] as const) {
+            const cell = tag('th', say(heading));
             cell.scope = 'col';
             header.append(cell);
         }
@@ -317,7 +318,7 @@ export function drawInteraction(activity: Activity, box: HTMLElement, session: S
             row.insertCell().textContent = String(s.value);
             row.insertCell().append(...host.formatted(s.body, i));
         });
-        details.append(tag('summary', 'Data table'), table);
+        details.append(tag('summary', say('Data table')), table);
         box.append(details);
     }
     let current = -1;
@@ -334,7 +335,7 @@ export function drawInteraction(activity: Activity, box: HTMLElement, session: S
             const s = sections[selected];
             explanation.replaceChildren(...s ? [tag('strong', s.title), ...host.formatted(s.body, sections.length + selected)] : []);
         }
-        status.textContent = seen.length + ' of ' + sections.length + (form === 'chart' ? ' points explored' : ' nodes explored');
+        status.textContent = say(form === 'chart' ? '{0} of {1} points explored' : '{0} of {1} nodes explored', seen.length, sections.length);
     };
 
 }
